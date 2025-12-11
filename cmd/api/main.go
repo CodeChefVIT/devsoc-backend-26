@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 
+	"github.com/Advik-Gupta/devsoc-backend-26/pkg/router"
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v4"
 )
@@ -26,6 +27,8 @@ func main() {
 	if port == "" {
 		port = "8080"
 	}
+
+	router.RegisterRoute(e)
 
 	log.Println("Server running on port", port)
 	e.Logger.Fatal(e.Start(":" + port))
