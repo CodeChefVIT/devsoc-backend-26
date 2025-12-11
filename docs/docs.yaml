@@ -40,6 +40,8 @@ components:
         - id
         - name
         - email
+        - phone_no
+        - reg_no
         - gender
         - hostel_block
         - room_no
