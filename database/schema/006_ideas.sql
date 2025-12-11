@@ -1,0 +1,14 @@
+-- +goose Up
+CREATE TABLE ideas (
+  id UUID PRIMARY KEY UNIQUE NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL,
+  track TEXT NOT NULL,
+  team_id UUID NOT NULL,
+  is_selected BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- +goose Down
+DROP TABLE ideas;
