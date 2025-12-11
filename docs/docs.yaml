@@ -1,0 +1,176 @@
+openapi: 1.0.0
+info:
+  title: DevSoc Backend 2026
+  description: The API documentation for devsoc backend 2026
+servers:
+  - url: https://localhost:8080
+    description: Local Host
+paths:
+
+components:
+  schemas:
+
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        team_id: { type: string, format: uuid, nullable: true }
+        name: { type: string }
+        email: { type: string }
+        phone_no:
+          type: string
+          maxLength: 10
+          nullable: true
+        reg_no:
+          type: string
+          nullable: true
+        gender:
+          type: string
+          maxLength: 1
+        hostel_block: { type: string }
+        room_no: { type: integer }
+        github_profile: { type: string }
+        password: { type: string }
+        role: { type: string }
+        is_leader: { type: boolean }
+        is_verified: { type: boolean }
+        is_banned: { type: boolean }
+        is_profile_complete: { type: boolean }
+      required:
+        - id
+        - name
+        - email
+        - gender
+        - hostel_block
+        - room_no
+        - github_profile
+        - password
+        - role
+        - is_leader
+        - is_verified
+        - is_banned
+        - is_profile_complete
+
+    Team:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        team_size: { type: integer }
+        round_qualified: { type: integer, default: 0 }
+        code: { type: string }
+        is_banned: { type: boolean }
+        total_score: { type: integer, default: 0 }
+      required:
+        - id
+        - name
+        - team_size
+        - code
+        - is_banned
+        - total_score
+
+    Score:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        team_id: { type: string, format: uuid }
+        design: { type: integer, default: 0 }
+        implementation: { type: integer, default: 0 }
+        presentation: { type: integer, default: 0 }
+        round: { type: integer, default: 0 }
+        panel:
+          type: object
+      required:
+        - id
+        - team_id
+        - design
+        - implementation
+        - presentation
+        - round
+        - panel
+
+    Comment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        team_id: { type: string, format: uuid }
+        comment:
+          type: object
+        created_by: { type: string }
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - team_id
+        - comment
+        - created_by
+        - created_at
+
+    Submission:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        track: { type: string }
+        github_link: { type: string }
+        figma_link: { type: string }
+        other_link: { type: string }
+        team_id: { type: string, format: uuid }
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - description
+        - track
+        - github_link
+        - figma_link
+        - other_link
+        - team_id
+        - created_at
+
+    Idea:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        track: { type: string }
+        team_id: { type: string, format: uuid }
+        is_selected: { type: boolean, default: false }
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - description
+        - track
+        - team_id
+        - is_selected
+        - created_at
+        - updated_at
+
+    Log:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        body:
+          type: object
+        created_by: { type: string }
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - body
+        - created_by
+        - created_at
