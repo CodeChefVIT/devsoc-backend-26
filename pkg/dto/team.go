@@ -1,0 +1,13 @@
+package dto
+
+type CreateTeamRequest struct {
+	Name string `json:"name" validate:"required"`
+}
+
+type UpdateTeamRequest struct {
+	Name           *string `json:"name"`
+	TeamSize       *int32  `json:"team_size" validate:"omitempty,gt=0"`
+	RoundQualified *int32  `json:"round_qualified" validate:"omitempty,gte=0"`
+	IsBanned       *bool   `json:"is_banned"`
+	TotalScore     *int32  `json:"total_score" validate:"omitempty,gte=0"`
+}
