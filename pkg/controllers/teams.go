@@ -3,8 +3,8 @@ package controllers
 import (
 	"net/http"
 
-	"github.com/CodeChefVIT/devsoc-backend-26/internal/db"
-	"github.com/CodeChefVIT/devsoc-backend-26/internal/db/sqlc"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/google/uuid"
