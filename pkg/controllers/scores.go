@@ -14,68 +14,99 @@ import (
 )
 
 func SetScore(c echo.Context) error {
-	var req dto.CreateScoreStruct
-	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()})
-	}
+    ctx := c.Request().Context()
 
-	teamUUID, err := uuid.Parse(req.TeamID)
-	if err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "invalid team_id"})
-	}
+    var req dto.CreateScoreStruct
+    if err := c.Bind(&req); err != nil {
+        return c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()})
+    }
 
-	var design int32 = 0
-	if req.Design != nil {
-		design = *req.Design
-	}
+    teamUUIDRaw, err := uuid.Parse(req.TeamID)
+    if err != nil {
+        return c.JSON(http.StatusBadRequest, echo.Map{"error": "invalid team_id"})
+    }
 
-	var implementation int32 = 0
-	if req.Implementation != nil {
-		implementation = *req.Implementation
-	}
+    teamUUID := pgtype.UUID{
+        Bytes: teamUUIDRaw,
+        Valid: true,
+    }
 
-	var presentation int32 = 0
-	if req.Presentation != nil {
-		presentation = *req.Presentation
-	}
+    if req.Round == nil {
+        return c.JSON(http.StatusBadRequest, echo.Map{"error": "round kaun daalega re"})
+    }
+    roundVal := *req.Round
 
-	
-	if req.Round == nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "round kaun daalega re"})
-	}
-	roundVal := *req.Round
-	if len(req.Panel) == 0 {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "chupke chupke review na daale re"})
-	}
+    if len(req.Panel) == 0 {
+        return c.JSON(http.StatusBadRequest, echo.Map{"error": "chupke chupke review na daale re"})
+    }
 
-	params := sqlc.CreateScoreParams{
-		ID: pgtype.UUID{
-			Bytes: uuid.New(),
-			Valid: true,
-		},
-		TeamID: pgtype.UUID{
-			Bytes: teamUUID,
-			Valid: true,
-		},
-		Design:         design,
-		Implementation: implementation,
-		Presentation:   presentation,
-		Round:          roundVal,
-		Panel:          req.Panel,
-	}
+    team, err := db.Queries.GetTeamById(ctx, teamUUID)
+    if err != nil {
+        return c.JSON(http.StatusNotFound, echo.Map{"error": "team hai hi nahi TwT"})
+    }
 
-	score, err := db.Queries.CreateScore(c.Request().Context(), params)
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"error": err.Error()})
-	}
+    if !team.RoundQualified.Valid {
+        return c.JSON(http.StatusBadRequest, echo.Map{"error": "team qualification not set"})
+    }
 
-	var panel json.RawMessage = json.RawMessage(score.Panel)
-	return c.JSON(http.StatusOK, echo.Map{
-		"id":             score.ID,
-		"round":          score.Round,
-		"design":         score.Design,
-		"implementation": score.Implementation,
-		"presentation":   score.Presentation,
-		"panel":          panel,
-	})
+    if roundVal > team.RoundQualified.Int32 {
+        return c.JSON(http.StatusBadRequest, echo.Map{"error": "team not qualified for this round"})
+    }
+
+    _, err = db.Queries.GetScoreByTeamAndRound(ctx, sqlc.GetScoreByTeamAndRoundParams{
+        TeamID: teamUUID,
+        Round:  roundVal,
+    })
+
+    if err == nil {
+        return c.JSON(http.StatusBadRequest, echo.Map{"error": "score for this round already exists"})
+    }
+
+    if err.Error() != "no rows in result set" {
+        return c.JSON(http.StatusInternalServerError, echo.Map{"error": err.Error()})
+    }
+
+    var design int32
+    if req.Design != nil {
+        design = *req.Design
+    }
+
+    var implementation int32
+    if req.Implementation != nil {
+        implementation = *req.Implementation
+    }
+
+    var presentation int32
+    if req.Presentation != nil {
+        presentation = *req.Presentation
+    }
+
+    params := sqlc.CreateScoreParams{
+        ID: pgtype.UUID{
+            Bytes: uuid.New(),
+            Valid: true,
+        },
+        TeamID:         teamUUID,
+        Design:         design,
+        Implementation: implementation,
+        Presentation:   presentation,
+        Round:          roundVal,
+        Panel:          req.Panel,
+    }
+
+    score, err := db.Queries.CreateScore(ctx, params)
+    if err != nil {
+        return c.JSON(http.StatusInternalServerError, echo.Map{"error": err.Error()})
+    }
+
+    var panel json.RawMessage = json.RawMessage(score.Panel)
+
+    return c.JSON(http.StatusOK, echo.Map{
+        "id":             score.ID,
+        "round":          score.Round,
+        "design":         score.Design,
+        "implementation": score.Implementation,
+        "presentation":   score.Presentation,
+        "panel":          panel,
+    })
 }
