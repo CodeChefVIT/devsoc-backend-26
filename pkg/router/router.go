@@ -11,4 +11,5 @@ func RegisterRoute(e *echo.Echo) {
 	api := e.Group("")
 	
 	teamRoutes(api)
+	ScoreRoutes(api)
 }
