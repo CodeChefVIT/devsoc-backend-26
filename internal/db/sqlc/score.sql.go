@@ -57,3 +57,29 @@ func (q *Queries) CreateScore(ctx context.Context, arg CreateScoreParams) (Score
 	)
 	return i, err
 }
+
+const getScoreByTeamAndRound = `-- name: GetScoreByTeamAndRound :one
+SELECT id, team_id, design, implementation, presentation, round, panel
+FROM score
+WHERE team_id = $1 AND round = $2
+`
+
+type GetScoreByTeamAndRoundParams struct {
+	TeamID pgtype.UUID
+	Round  int32
+}
+
+func (q *Queries) GetScoreByTeamAndRound(ctx context.Context, arg GetScoreByTeamAndRoundParams) (Score, error) {
+	row := q.db.QueryRow(ctx, getScoreByTeamAndRound, arg.TeamID, arg.Round)
+	var i Score
+	err := row.Scan(
+		&i.ID,
+		&i.TeamID,
+		&i.Design,
+		&i.Implementation,
+		&i.Presentation,
+		&i.Round,
+		&i.Panel,
+	)
+	return i, err
+}

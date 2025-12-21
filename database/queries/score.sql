@@ -10,3 +10,7 @@ INSERT INTO score (
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
+-- name: GetScoreByTeamAndRound :one
+SELECT *
+FROM score
+WHERE team_id = $1 AND round = $2;
