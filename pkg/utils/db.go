@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/CodeChefVIT/devsoc-backend-26/internal/db"
-	"github.com/CodeChefVIT/devsoc-backend-26/internal/db/sqlc"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
