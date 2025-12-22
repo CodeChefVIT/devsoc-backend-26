@@ -69,7 +69,7 @@ type Team struct {
 
 type User struct {
 	ID                pgtype.UUID
-	TeamID            pgtype.UUID
+	TeamID            string
 	Name              string
 	Email             string
 	PhoneNo           string
@@ -78,7 +78,6 @@ type User struct {
 	HostelBlock       string
 	RoomNo            int32
 	GithubProfile     string
-	Password          string
 	Role              string
 	IsLeader          bool
 	IsVerified        bool
