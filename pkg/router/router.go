@@ -13,4 +13,5 @@ func RegisterRoute(e *echo.Echo) {
 	teamRoutes(api)
 	seedRoutes(api, nil)
 	authRoutes(api)
+	ScoreRoutes(api)
 }

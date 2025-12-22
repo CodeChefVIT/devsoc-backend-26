@@ -1,0 +1,12 @@
+package router
+
+import (
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/controllers"
+	"github.com/labstack/echo/v4"
+)
+
+func ScoreRoutes(api *echo.Group) {
+	score := api.Group("/score")
+
+	score.POST("", controllers.SetScore)
+}
