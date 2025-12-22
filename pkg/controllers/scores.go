@@ -154,3 +154,36 @@ func GetScoresByRound(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, resp)
 }
+
+func GetScoresByTeam(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	teamIDRaw, err := uuid.Parse(c.Param("team_id"))
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "invalid team_id"})
+	}
+
+	teamID := pgtype.UUID{
+		Bytes: teamIDRaw,
+		Valid: true,
+	}
+
+	scores, err := db.Queries.GetScoresByTeam(ctx, teamID)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": err.Error()})
+	}
+    var resp []echo.Map
+    for _, score := range scores {
+		resp = append(resp, echo.Map{
+			"id":             score.ID,
+			"team_name":      score.TeamName,
+			"round":          score.Round,
+			"design":         score.Design,
+			"implementation": score.Implementation,
+			"presentation":   score.Presentation,
+			"panel":          json.RawMessage(score.Panel),
+		})
+	}
+
+	return c.JSON(http.StatusOK, resp)
+}

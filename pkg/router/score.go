@@ -11,4 +11,5 @@ func ScoreRoutes(api *echo.Group) {
 	score.POST("", controllers.SetScore)
 	score.GET("", controllers.GetAllScores)
 	score.GET("/:round", controllers.GetScoresByRound)
+	score.GET("/team/:team_id", controllers.GetScoresByTeam)
 }
