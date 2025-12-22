@@ -4,11 +4,10 @@ import (
 	"net/http"
 	"strconv"
 
-	"encoding/json"
-
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
@@ -96,15 +95,8 @@ func SetScore(c echo.Context) error {
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"error": err.Error()})
 	}
-	return c.JSON(http.StatusOK, echo.Map{
-		"id":             score.ID,
-		"team_name":      score.TeamName,
-		"round":          score.Round,
-		"design":         score.Design,
-		"implementation": score.Implementation,
-		"presentation":   score.Presentation,
-		"panel":          json.RawMessage(score.Panel),
-	})
+
+	return c.JSON(http.StatusOK, utils.ToScoreResponse(score))
 }
 
 func GetAllScores(c echo.Context) error {
@@ -115,21 +107,14 @@ func GetAllScores(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"error": err.Error()})
 	}
 
-	var resp []echo.Map
+	resp := make([]dto.ScoreResponse, 0, len(scores))
 	for _, score := range scores {
-		resp = append(resp, echo.Map{
-			"id":             score.ID,
-			"team_name":      score.TeamName,
-			"round":          score.Round,
-			"design":         score.Design,
-			"implementation": score.Implementation,
-			"presentation":   score.Presentation,
-			"panel":          json.RawMessage(score.Panel),
-		})
+		resp = append(resp, utils.ToScoreResponse(score))
 	}
 
 	return c.JSON(http.StatusOK, resp)
 }
+
 func GetScoresByRound(c echo.Context) error {
 	ctx := c.Request().Context()
 
@@ -139,17 +124,13 @@ func GetScoresByRound(c echo.Context) error {
 	}
 
 	scores, err := db.Queries.GetScoresByRound(ctx, int32(round))
-	var resp []echo.Map
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": err.Error()})
+	}
+
+	resp := make([]dto.ScoreResponse, 0, len(scores))
 	for _, score := range scores {
-		resp = append(resp, echo.Map{
-			"id":             score.ID,
-			"team_name":      score.TeamName,
-			"round":          score.Round,
-			"design":         score.Design,
-			"implementation": score.Implementation,
-			"presentation":   score.Presentation,
-			"panel":          json.RawMessage(score.Panel),
-		})
+		resp = append(resp, utils.ToScoreResponse(score))
 	}
 
 	return c.JSON(http.StatusOK, resp)
@@ -172,17 +153,10 @@ func GetScoresByTeam(c echo.Context) error {
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"error": err.Error()})
 	}
-    var resp []echo.Map
-    for _, score := range scores {
-		resp = append(resp, echo.Map{
-			"id":             score.ID,
-			"team_name":      score.TeamName,
-			"round":          score.Round,
-			"design":         score.Design,
-			"implementation": score.Implementation,
-			"presentation":   score.Presentation,
-			"panel":          json.RawMessage(score.Panel),
-		})
+
+	resp := make([]dto.ScoreResponse, 0, len(scores))
+	for _, score := range scores {
+		resp = append(resp, utils.ToScoreResponse(score))
 	}
 
 	return c.JSON(http.StatusOK, resp)
