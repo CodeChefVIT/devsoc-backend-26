@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"net/http"
+	"strconv"
 
 	"encoding/json"
 
@@ -114,6 +115,30 @@ func GetAllScores(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"error": err.Error()})
 	}
 
+	var resp []echo.Map
+	for _, score := range scores {
+		resp = append(resp, echo.Map{
+			"id":             score.ID,
+			"team_name":      score.TeamName,
+			"round":          score.Round,
+			"design":         score.Design,
+			"implementation": score.Implementation,
+			"presentation":   score.Presentation,
+			"panel":          json.RawMessage(score.Panel),
+		})
+	}
+
+	return c.JSON(http.StatusOK, resp)
+}
+func GetScoresByRound(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	round, err := strconv.Atoi(c.Param("round"))
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "invalid round"})
+	}
+
+	scores, err := db.Queries.GetScoresByRound(ctx, int32(round))
 	var resp []echo.Map
 	for _, score := range scores {
 		resp = append(resp, echo.Map{
