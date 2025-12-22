@@ -1,6 +1,9 @@
 package dto
 
-import "encoding/json"
+import (
+	"encoding/json"
+	//"github.com/google/uuid"
+)
 
 type CreateScoreStruct struct {
 	TeamID         string          `json:"team_id" validate:"required"`

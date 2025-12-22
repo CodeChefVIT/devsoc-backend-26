@@ -38,6 +38,7 @@ type Log struct {
 type Score struct {
 	ID             pgtype.UUID
 	TeamID         pgtype.UUID
+	TeamName       string
 	Design         int32
 	Implementation int32
 	Presentation   int32

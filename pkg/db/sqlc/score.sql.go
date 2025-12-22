@@ -15,19 +15,21 @@ const createScore = `-- name: CreateScore :one
 INSERT INTO score (
     id,
     team_id,
+    team_name,
     design,
     implementation,
     presentation,
     round,
     panel
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, team_id, design, implementation, presentation, round, panel
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, team_id, team_name, design, implementation, presentation, round, panel
 `
 
 type CreateScoreParams struct {
 	ID             pgtype.UUID
 	TeamID         pgtype.UUID
+	TeamName       string
 	Design         int32
 	Implementation int32
 	Presentation   int32
@@ -39,6 +41,7 @@ func (q *Queries) CreateScore(ctx context.Context, arg CreateScoreParams) (Score
 	row := q.db.QueryRow(ctx, createScore,
 		arg.ID,
 		arg.TeamID,
+		arg.TeamName,
 		arg.Design,
 		arg.Implementation,
 		arg.Presentation,
@@ -49,6 +52,7 @@ func (q *Queries) CreateScore(ctx context.Context, arg CreateScoreParams) (Score
 	err := row.Scan(
 		&i.ID,
 		&i.TeamID,
+		&i.TeamName,
 		&i.Design,
 		&i.Implementation,
 		&i.Presentation,
@@ -69,7 +73,7 @@ func (q *Queries) DeleteScore(ctx context.Context, id pgtype.UUID) error {
 }
 
 const getAllScores = `-- name: GetAllScores :many
-SELECT id, team_id, design, implementation, presentation, round, panel FROM score
+SELECT id, team_id, team_name, design, implementation, presentation, round, panel FROM score
 `
 
 func (q *Queries) GetAllScores(ctx context.Context) ([]Score, error) {
@@ -84,6 +88,7 @@ func (q *Queries) GetAllScores(ctx context.Context) ([]Score, error) {
 		if err := rows.Scan(
 			&i.ID,
 			&i.TeamID,
+			&i.TeamName,
 			&i.Design,
 			&i.Implementation,
 			&i.Presentation,
@@ -101,7 +106,7 @@ func (q *Queries) GetAllScores(ctx context.Context) ([]Score, error) {
 }
 
 const getScoreByID = `-- name: GetScoreByID :one
-SELECT id, team_id, design, implementation, presentation, round, panel FROM score
+SELECT id, team_id, team_name, design, implementation, presentation, round, panel FROM score
 WHERE id = $1
 `
 
@@ -111,6 +116,7 @@ func (q *Queries) GetScoreByID(ctx context.Context, id pgtype.UUID) (Score, erro
 	err := row.Scan(
 		&i.ID,
 		&i.TeamID,
+		&i.TeamName,
 		&i.Design,
 		&i.Implementation,
 		&i.Presentation,
@@ -121,7 +127,7 @@ func (q *Queries) GetScoreByID(ctx context.Context, id pgtype.UUID) (Score, erro
 }
 
 const getScoreByTeamAndRound = `-- name: GetScoreByTeamAndRound :one
-SELECT id, team_id, design, implementation, presentation, round, panel
+SELECT id, team_id, team_name, design, implementation, presentation, round, panel
 FROM score
 WHERE team_id = $1 AND round = $2
 `
@@ -137,6 +143,7 @@ func (q *Queries) GetScoreByTeamAndRound(ctx context.Context, arg GetScoreByTeam
 	err := row.Scan(
 		&i.ID,
 		&i.TeamID,
+		&i.TeamName,
 		&i.Design,
 		&i.Implementation,
 		&i.Presentation,
@@ -147,7 +154,7 @@ func (q *Queries) GetScoreByTeamAndRound(ctx context.Context, arg GetScoreByTeam
 }
 
 const getScoresByRound = `-- name: GetScoresByRound :many
-SELECT id, team_id, design, implementation, presentation, round, panel FROM score
+SELECT id, team_id, team_name, design, implementation, presentation, round, panel FROM score
 WHERE round = $1
 `
 
@@ -163,6 +170,7 @@ func (q *Queries) GetScoresByRound(ctx context.Context, round int32) ([]Score, e
 		if err := rows.Scan(
 			&i.ID,
 			&i.TeamID,
+			&i.TeamName,
 			&i.Design,
 			&i.Implementation,
 			&i.Presentation,
@@ -180,7 +188,7 @@ func (q *Queries) GetScoresByRound(ctx context.Context, round int32) ([]Score, e
 }
 
 const getScoresByTeam = `-- name: GetScoresByTeam :many
-SELECT id, team_id, design, implementation, presentation, round, panel FROM score
+SELECT id, team_id, team_name, design, implementation, presentation, round, panel FROM score
 WHERE team_id = $1
 `
 
@@ -196,6 +204,7 @@ func (q *Queries) GetScoresByTeam(ctx context.Context, teamID pgtype.UUID) ([]Sc
 		if err := rows.Scan(
 			&i.ID,
 			&i.TeamID,
+			&i.TeamName,
 			&i.Design,
 			&i.Implementation,
 			&i.Presentation,
@@ -216,7 +225,7 @@ const updatePanel = `-- name: UpdatePanel :one
 UPDATE score
 SET panel = $2
 WHERE id = $1
-RETURNING id, team_id, design, implementation, presentation, round, panel
+RETURNING id, team_id, team_name, design, implementation, presentation, round, panel
 `
 
 type UpdatePanelParams struct {
@@ -230,6 +239,7 @@ func (q *Queries) UpdatePanel(ctx context.Context, arg UpdatePanelParams) (Score
 	err := row.Scan(
 		&i.ID,
 		&i.TeamID,
+		&i.TeamName,
 		&i.Design,
 		&i.Implementation,
 		&i.Presentation,
@@ -246,7 +256,7 @@ SET
     implementation = $3,
     presentation = $4
 WHERE id = $1
-RETURNING id, team_id, design, implementation, presentation, round, panel
+RETURNING id, team_id, team_name, design, implementation, presentation, round, panel
 `
 
 type UpdateScoreParams struct {
@@ -267,6 +277,7 @@ func (q *Queries) UpdateScore(ctx context.Context, arg UpdateScoreParams) (Score
 	err := row.Scan(
 		&i.ID,
 		&i.TeamID,
+		&i.TeamName,
 		&i.Design,
 		&i.Implementation,
 		&i.Presentation,
