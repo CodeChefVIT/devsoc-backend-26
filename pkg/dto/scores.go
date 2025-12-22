@@ -23,4 +23,8 @@ type ScoreResponse struct {
 	Presentation   int32           `json:"presentation"`
 	Panel          json.RawMessage `json:"panel"`
 }
-
+type UpdateScoreStruct struct {
+	Design         int32 `json:"design"`
+	Implementation int32 `json:"implementation"`
+	Presentation   int32 `json:"presentation"`
+}

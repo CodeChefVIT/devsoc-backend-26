@@ -12,4 +12,6 @@ func ScoreRoutes(api *echo.Group) {
 	score.GET("", controllers.GetAllScores)
 	score.GET("/:round", controllers.GetScoresByRound)
 	score.GET("/team/:team_id", controllers.GetScoresByTeam)
+	score.PATCH("/:id", controllers.UpdateScore)
+	score.DELETE("/:id", controllers.DeleteScore)
 }
