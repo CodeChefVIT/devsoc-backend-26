@@ -62,14 +62,16 @@ func (q *Queries) CreateScore(ctx context.Context, arg CreateScoreParams) (Score
 	return i, err
 }
 
-const deleteScore = `-- name: DeleteScore :exec
+const deleteScore = `-- name: DeleteScore :one
 DELETE FROM score
 WHERE id = $1
+RETURNING id
 `
 
-func (q *Queries) DeleteScore(ctx context.Context, id pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, deleteScore, id)
-	return err
+func (q *Queries) DeleteScore(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, deleteScore, id)
+	err := row.Scan(&id)
+	return id, err
 }
 
 const getAllScores = `-- name: GetAllScores :many
