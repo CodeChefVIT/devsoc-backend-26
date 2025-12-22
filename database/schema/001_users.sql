@@ -1,7 +1,7 @@
 -- +goose Up
 CREATE TABLE users (
   id UUID PRIMARY KEY NOT NULL,
-  team_id UUID,
+  team_id TEXT NOT NULL,
   name TEXT NOT NULL,
   email TEXT UNIQUE NOT NULL,
   phone_no VARCHAR(10) UNIQUE NOT NULL,
@@ -10,7 +10,6 @@ CREATE TABLE users (
   hostel_block TEXT NOT NULL,
   room_no INT NOT NULL,
   github_profile TEXT NOT NULL,
-  password TEXT NOT NULL,
   role TEXT NOT NULL,
   is_leader BOOLEAN NOT NULL,
   is_verified BOOLEAN NOT NULL,
