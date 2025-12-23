@@ -4,11 +4,11 @@ import (
 	"strconv"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
-	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
 )
 
-func ParseLimitAndCursor(c echo.Context,defaultLimit int32) (int32, uuid.UUID, error) {
+func ParseLimitAndCursor(c echo.Context,defaultLimit int32) (int32, pgtype.UUID, error) {
 	limitStr := c.QueryParam("limit")
 	cursorStr := c.QueryParam("cursor")
 
@@ -16,18 +16,17 @@ func ParseLimitAndCursor(c echo.Context,defaultLimit int32) (int32, uuid.UUID, e
 	if limitStr != "" {
 		lt, err := strconv.Atoi(limitStr)
 		if err != nil || lt <= 0 {
-			return 0,uuid.Nil,err
+			return 0,pgtype.UUID{},err
 		}
 		limit = int32(lt)
 	}
-	var cursor uuid.UUID
-	var err error
+	var cursor pgtype.UUID
 	if cursorStr == "" {
-		cursor = uuid.Nil
+		cursor = pgtype.UUID{Valid: false}
 	} else {
-		cursor, err = uuid.Parse(cursorStr)
+		err := cursor.Scan(cursorStr) 
 		if err != nil {
-			return 0, uuid.Nil, err
+			return 0,pgtype.UUID{}, err
 		}
 	}
 
@@ -35,16 +34,14 @@ func ParseLimitAndCursor(c echo.Context,defaultLimit int32) (int32, uuid.UUID, e
 }
 
 
-func GetNextCursor(items []sqlc.Idea) uuid.NullUUID {
+func GetNextCursor(items []sqlc.Idea) pgtype.UUID{
 	if len(items) == 0 {
-		return uuid.NullUUID{Valid: false}
+		return pgtype.UUID{Valid: false}
 	}
-	lastID := uuid.Nil
-	if items[len(items)-1].ID.Valid {
-		lastID = items[len(items)-1].ID.Bytes
+	last := items[len(items)-1].ID
+	if last.Valid {
+			return pgtype.UUID{Valid: false}
+		}
+		return last
 	}
-	return uuid.NullUUID{
-		UUID:  lastID,
-		Valid: true,
-	}
-}
+
