@@ -59,19 +59,19 @@ func (q *Queries) DeleteIdea(ctx context.Context, id pgtype.UUID) error {
 }
 
 const getAllIdeas = `-- name: GetAllIdeas :many
-SELECT id, title, description, track, team_id, is_selected, created_at, updated_at from ideas
-WHERE id >$1
+SELECT id, title, description, track, team_id, is_selected, created_at, updated_at FROM ideas
+WHERE ($1::uuid IS NULL OR id > $1::uuid)
 ORDER BY id
-LIMIT $2::INTEGER
+LIMIT $2
 `
 
 type GetAllIdeasParams struct {
-	ID      pgtype.UUID
-	Column2 int32
+	Column1 pgtype.UUID
+	Limit   int32
 }
 
 func (q *Queries) GetAllIdeas(ctx context.Context, arg GetAllIdeasParams) ([]Idea, error) {
-	rows, err := q.db.Query(ctx, getAllIdeas, arg.ID, arg.Column2)
+	rows, err := q.db.Query(ctx, getAllIdeas, arg.Column1, arg.Limit)
 	if err != nil {
 		return nil, err
 	}

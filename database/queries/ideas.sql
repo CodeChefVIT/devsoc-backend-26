@@ -6,10 +6,10 @@ ORDER BY id
 LIMIT $3::INTEGER;
 
 -- name: GetAllIdeas :many
-SELECT * from ideas
-WHERE id >$1
+SELECT * FROM ideas
+WHERE ($1::uuid IS NULL OR id > $1::uuid)
 ORDER BY id
-LIMIT $2::INTEGER;
+LIMIT $2;
 
 -- name: GetIdeaByTeamID :one
 SELECT id, title, track, description

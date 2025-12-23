@@ -13,4 +13,5 @@ func AdminRoutes(api *echo.Group){
 	
 	admin.GET("/ideas/filter", controllers.GetIdeasByTrack)
 	admin.GET("/ideas", controllers.GetAllIdeas)
+	admin.GET("/leaderboard",controllers.GetLeaderBoard)
 }

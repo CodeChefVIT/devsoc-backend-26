@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"errors"
 	"strconv"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
@@ -16,7 +17,7 @@ func ParseLimitAndCursor(c echo.Context,defaultLimit int32) (int32, pgtype.UUID,
 	if limitStr != "" {
 		lt, err := strconv.Atoi(limitStr)
 		if err != nil || lt <= 0 {
-			return 0,pgtype.UUID{},err
+			return 0,pgtype.UUID{},errors.New("invalid limit")
 		}
 		limit = int32(lt)
 	}
@@ -24,9 +25,8 @@ func ParseLimitAndCursor(c echo.Context,defaultLimit int32) (int32, pgtype.UUID,
 	if cursorStr == "" {
 		cursor = pgtype.UUID{Valid: false}
 	} else {
-		err := cursor.Scan(cursorStr) 
-		if err != nil {
-			return 0,pgtype.UUID{}, err
+		if err := cursor.Scan(cursorStr); err != nil {
+			return 0, pgtype.UUID{}, errors.New("invalid cursor")
 		}
 	}
 
@@ -39,7 +39,7 @@ func GetNextCursor(items []sqlc.Idea) pgtype.UUID{
 		return pgtype.UUID{Valid: false}
 	}
 	last := items[len(items)-1].ID
-	if last.Valid {
+	if !last.Valid {
 			return pgtype.UUID{Valid: false}
 		}
 		return last

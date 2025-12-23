@@ -107,6 +107,102 @@ func (q *Queries) GetAllScores(ctx context.Context) ([]Score, error) {
 	return items, nil
 }
 
+const getLeaderboard = `-- name: GetLeaderboard :many
+WITH TotalScores AS (
+    SELECT
+        team_id,
+        team_name,
+        SUM(design + implementation + presentation) AS overall_total
+    FROM score
+    GROUP BY team_id, team_name
+)
+SELECT
+    s.team_id,
+    s.team_name,
+    s.round,
+    s.design,
+    s.implementation,
+    s.presentation,
+    (s.design + s.implementation + s.presentation) AS round_total,
+    ts.overall_total
+FROM score s
+JOIN TotalScores ts
+  ON ts.team_id = s.team_id
+ AND ts.team_name = s.team_name
+WHERE
+    (
+        $2::bigint IS NULL
+        OR (
+            ts.overall_total < $2::bigint
+            OR (
+                ts.overall_total = $2::bigint
+                AND s.team_id < $3::uuid
+            )
+        )
+    )
+    AND (
+        $4::text IS NULL
+        OR s.team_name ILIKE '%' || $4::text || '%'
+    )
+ORDER BY
+    ts.overall_total DESC,
+    s.team_id DESC,
+    s.round ASC
+LIMIT $1
+`
+
+type GetLeaderboardParams struct {
+	Limit        int32
+	CursorTotal  pgtype.Int8
+	CursorTeamID pgtype.UUID
+	Name         pgtype.Text
+}
+
+type GetLeaderboardRow struct {
+	TeamID         pgtype.UUID
+	TeamName       string
+	Round          int32
+	Design         int32
+	Implementation int32
+	Presentation   int32
+	RoundTotal     int32
+	OverallTotal   int64
+}
+
+func (q *Queries) GetLeaderboard(ctx context.Context, arg GetLeaderboardParams) ([]GetLeaderboardRow, error) {
+	rows, err := q.db.Query(ctx, getLeaderboard,
+		arg.Limit,
+		arg.CursorTotal,
+		arg.CursorTeamID,
+		arg.Name,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetLeaderboardRow
+	for rows.Next() {
+		var i GetLeaderboardRow
+		if err := rows.Scan(
+			&i.TeamID,
+			&i.TeamName,
+			&i.Round,
+			&i.Design,
+			&i.Implementation,
+			&i.Presentation,
+			&i.RoundTotal,
+			&i.OverallTotal,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getScoreByID = `-- name: GetScoreByID :one
 SELECT id, team_id, team_name, design, implementation, presentation, round, panel FROM score
 WHERE id = $1
