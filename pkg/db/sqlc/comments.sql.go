@@ -11,21 +11,43 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const commentExistsByRound = `-- name: CommentExistsByRound :one
+SELECT EXISTS (
+    SELECT 1
+    FROM comment
+    WHERE team_id = $1 AND round = $2
+)
+`
+
+type CommentExistsByRoundParams struct {
+	TeamID pgtype.UUID
+	Round  int32
+}
+
+func (q *Queries) CommentExistsByRound(ctx context.Context, arg CommentExistsByRoundParams) (bool, error) {
+	row := q.db.QueryRow(ctx, commentExistsByRound, arg.TeamID, arg.Round)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const createComment = `-- name: CreateComment :one
 INSERT INTO comment (
     id,
     team_id,
     comment,
+    round,
     created_by
 )
-VALUES ($1, $2, $3, $4)
-RETURNING id, team_id, comment, created_by, created_at
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, team_id, comment, created_by, created_at, round
 `
 
 type CreateCommentParams struct {
 	ID        pgtype.UUID
 	TeamID    pgtype.UUID
 	Comment   []byte
+	Round     int32
 	CreatedBy string
 }
 
@@ -34,6 +56,7 @@ func (q *Queries) CreateComment(ctx context.Context, arg CreateCommentParams) (C
 		arg.ID,
 		arg.TeamID,
 		arg.Comment,
+		arg.Round,
 		arg.CreatedBy,
 	)
 	var i Comment
@@ -43,6 +66,106 @@ func (q *Queries) CreateComment(ctx context.Context, arg CreateCommentParams) (C
 		&i.Comment,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.Round,
+	)
+	return i, err
+}
+
+const deleteComment = `-- name: DeleteComment :exec
+DELETE FROM comment WHERE team_id = $1 and round = $2
+`
+
+type DeleteCommentParams struct {
+	TeamID pgtype.UUID
+	Round  int32
+}
+
+func (q *Queries) DeleteComment(ctx context.Context, arg DeleteCommentParams) error {
+	_, err := q.db.Exec(ctx, deleteComment, arg.TeamID, arg.Round)
+	return err
+}
+
+const getAllComments = `-- name: GetAllComments :many
+SELECT id, team_id, comment, created_by, created_at, round
+FROM comment
+WHERE team_id = $1
+`
+
+func (q *Queries) GetAllComments(ctx context.Context, teamID pgtype.UUID) ([]Comment, error) {
+	rows, err := q.db.Query(ctx, getAllComments, teamID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Comment
+	for rows.Next() {
+		var i Comment
+		if err := rows.Scan(
+			&i.ID,
+			&i.TeamID,
+			&i.Comment,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.Round,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getCommentByRound = `-- name: GetCommentByRound :one
+SELECT id, team_id, comment, created_by, created_at, round
+FROM comment
+WHERE team_id = $1 AND round = $2
+`
+
+type GetCommentByRoundParams struct {
+	TeamID pgtype.UUID
+	Round  int32
+}
+
+func (q *Queries) GetCommentByRound(ctx context.Context, arg GetCommentByRoundParams) (Comment, error) {
+	row := q.db.QueryRow(ctx, getCommentByRound, arg.TeamID, arg.Round)
+	var i Comment
+	err := row.Scan(
+		&i.ID,
+		&i.TeamID,
+		&i.Comment,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.Round,
+	)
+	return i, err
+}
+
+const updateComment = `-- name: UpdateComment :one
+UPDATE comment
+SET comment = $1
+WHERE team_id = $2 and round = $3
+RETURNING id, team_id, comment, created_by, created_at, round
+`
+
+type UpdateCommentParams struct {
+	Comment []byte
+	TeamID  pgtype.UUID
+	Round   int32
+}
+
+func (q *Queries) UpdateComment(ctx context.Context, arg UpdateCommentParams) (Comment, error) {
+	row := q.db.QueryRow(ctx, updateComment, arg.Comment, arg.TeamID, arg.Round)
+	var i Comment
+	err := row.Scan(
+		&i.ID,
+		&i.TeamID,
+		&i.Comment,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.Round,
 	)
 	return i, err
 }

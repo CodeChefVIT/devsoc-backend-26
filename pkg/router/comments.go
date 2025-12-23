@@ -8,5 +8,8 @@ import (
 func CommentRoutes(e *echo.Group) {
 	comments := e.Group("/comments")
 
-	comments.POST("/create", controllers.CreateComment)
+	comments.POST("", controllers.CreateComment)
+	comments.PATCH("", controllers.UpdateComment)
+	comments.GET("", controllers.GetComment)
+	comments.DELETE("", controllers.DeleteComment)
 }
