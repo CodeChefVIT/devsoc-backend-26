@@ -9,9 +9,10 @@ func RegisterRoute(e *echo.Echo) {
 	e.GET("/docs", controllers.Docs)
 
 	api := e.Group("")
-	
+
 	teamRoutes(api)
 	seedRoutes(api, nil)
 	authRoutes(api)
 	ScoreRoutes(api)
+	CommentRoutes(api)
 }
