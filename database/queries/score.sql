@@ -47,6 +47,7 @@ SET panel = $2
 WHERE id = $1
 RETURNING *;
 
--- name: DeleteScore :exec
+-- name: DeleteScore :one
 DELETE FROM score
-WHERE id = $1;
+WHERE id = $1
+RETURNING id;

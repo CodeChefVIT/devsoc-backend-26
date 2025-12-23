@@ -161,3 +161,56 @@ func GetScoresByTeam(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, resp)
 }
+
+func UpdateScore(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	scoreIDRaw, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "invalid score id"})
+	}
+
+	var req dto.UpdateScoreStruct
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()})
+	}
+
+	score, err := db.Queries.UpdateScore(ctx, sqlc.UpdateScoreParams{
+		ID: pgtype.UUID{
+			Bytes: scoreIDRaw,
+			Valid: true,
+		},
+		Design:         req.Design,
+		Implementation: req.Implementation,
+		Presentation:   req.Presentation,
+	})
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": err.Error()})
+	}
+
+	return c.JSON(http.StatusOK, utils.ToScoreResponse(score))
+}
+func DeleteScore(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	scoreIDRaw, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "invalid score id"})
+	}
+
+	_, err = db.Queries.DeleteScore(ctx, pgtype.UUID{
+		Bytes: scoreIDRaw,
+		Valid: true,
+	})
+	if err != nil {
+		if err.Error() == "no rows in result set" {
+			return c.JSON(http.StatusNotFound, echo.Map{"error": "score not found"})
+		}
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": err.Error()})
+	}
+
+	return c.JSON(http.StatusOK, echo.Map{
+		"message": "score successfully deleted",
+	})
+}
+
