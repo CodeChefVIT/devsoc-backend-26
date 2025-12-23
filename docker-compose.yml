@@ -27,6 +27,8 @@ services:
       - .:/app
     env_file:
       - .env
+    environment:
+      - GOFLAGS=-buildvcs=false
     restart: on-failure
     depends_on:
       - postgres
