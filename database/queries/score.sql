@@ -51,3 +51,46 @@ RETURNING *;
 DELETE FROM score
 WHERE id = $1
 RETURNING id;
+
+-- name: GetLeaderboard :many
+WITH TotalScores AS (
+    SELECT
+        team_id,
+        team_name,
+        SUM(design + implementation + presentation) AS overall_total
+    FROM score
+    GROUP BY team_id, team_name
+)
+SELECT
+    s.team_id,
+    s.team_name,
+    s.round,
+    s.design,
+    s.implementation,
+    s.presentation,
+    (s.design + s.implementation + s.presentation) AS round_total,
+    ts.overall_total
+FROM score s
+JOIN TotalScores ts
+  ON ts.team_id = s.team_id
+ AND ts.team_name = s.team_name
+WHERE
+    (
+        sqlc.narg(cursor_total)::bigint IS NULL
+        OR (
+            ts.overall_total < sqlc.narg(cursor_total)::bigint
+            OR (
+                ts.overall_total = sqlc.narg(cursor_total)::bigint
+                AND s.team_id < sqlc.narg(cursor_team_id)::uuid
+            )
+        )
+    )
+    AND (
+        sqlc.narg(name)::text IS NULL
+        OR s.team_name ILIKE '%' || sqlc.narg(name)::text || '%'
+    )
+ORDER BY
+    ts.overall_total DESC,
+    s.team_id DESC,
+    s.round ASC
+LIMIT $1;
