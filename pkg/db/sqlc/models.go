@@ -14,6 +14,7 @@ type Comment struct {
 	Comment   []byte
 	CreatedBy string
 	CreatedAt pgtype.Timestamp
+	Round     int32
 }
 
 type Idea struct {

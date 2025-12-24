@@ -14,3 +14,7 @@ var Client = redis.NewClient(&redis.Options{
 	Password: os.Getenv("REDIS_PASSWORD"),
 	DB:       0,
 })
+
+func IsKeyMissing(err error) bool {
+	return err == redis.Nil
+}
