@@ -133,6 +133,55 @@ func (q *Queries) GetTeamById(ctx context.Context, id pgtype.UUID) (Team, error)
 	return i, err
 }
 
+const getTeamByTrack = `-- name: GetTeamByTrack :many
+SELECT t.id, t.name, t.team_size, t.round_qualified, t.code, t.is_banned, i.title, i.description, i.track
+FROM teams t
+LEFT JOIN ideas i ON i.team_id = t.id
+WHERE i.track = $1
+`
+
+type GetTeamByTrackRow struct {
+	ID             pgtype.UUID
+	Name           string
+	TeamSize       int32
+	RoundQualified pgtype.Int4
+	Code           string
+	IsBanned       bool
+	Title          pgtype.Text
+	Description    pgtype.Text
+	Track          pgtype.Text
+}
+
+func (q *Queries) GetTeamByTrack(ctx context.Context, track string) ([]GetTeamByTrackRow, error) {
+	rows, err := q.db.Query(ctx, getTeamByTrack, track)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetTeamByTrackRow
+	for rows.Next() {
+		var i GetTeamByTrackRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.TeamSize,
+			&i.RoundQualified,
+			&i.Code,
+			&i.IsBanned,
+			&i.Title,
+			&i.Description,
+			&i.Track,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateTeam = `-- name: UpdateTeam :exec
 UPDATE teams
 SET name = $1,
