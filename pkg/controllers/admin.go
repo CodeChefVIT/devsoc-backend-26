@@ -11,7 +11,7 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
-	"github.com/google/uuid"
+	
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
@@ -176,29 +176,26 @@ func GetLeaderBoard(c echo.Context) error {
 	})
 }
 
-
 func GetAllUsers(ec echo.Context) error {
 	ctx := ec.Request().Context()
 
 	nameParam := ec.QueryParam("name")
 	genderParam := ec.QueryParam("gender")
+
 	limit, cursorUUID, err := utils.ParseLimitAndCursor(ec, 20)
 	if err != nil {
 		return ec.JSON(http.StatusBadRequest, &models.Response{
 			Status:  "fail",
-			Message: "Invalid uuid or limit",
+			Message: err.Error(),
 		})
 	}
 
-	namePg := pgtype.Text{
-		String: nameParam,
-		Valid:  nameParam != "",
-	}
+
 
 	users, err := db.Queries.GetAllUsers(ctx, sqlc.GetAllUsersParams{
-		Limit:   int32(limit),
-		ID:      cursorUUID,
-		Column1: namePg,
+		Column1: nameParam,   
+		Column2: cursorUUID, 
+		Limit:   limit,
 		Column4: genderParam,
 	})
 	if err != nil {
@@ -207,13 +204,16 @@ func GetAllUsers(ec echo.Context) error {
 			Message: err.Error(),
 		})
 	}
+nextCursor := utils.GetNextUserCursor(users)
 
-	return ec.JSON(http.StatusOK, &models.Response{
-		Status: "success",
-		Data: map[string]interface{}{
-			"users": users,
-		},
-	})
+return ec.JSON(http.StatusOK, &models.Response{
+	Status:  "success",
+	Message: "Users fetched successfully",
+	Data: map[string]interface{}{
+		"users":       users,
+		"next_cursor": nextCursor.String(),
+	},
+})
 }
 
 func GetUserByEmail(ec echo.Context) error {
@@ -245,7 +245,7 @@ func GetUserByEmail(ec echo.Context) error {
 func GetUsersByGender(ec echo.Context) error{
 	gender :=ec.Param("gender")
 	ctx:=ec.Request().Context()
-	if(gender!="M" ||  gender!="F"||  gender!="O"){
+	if(gender!="M" &&   gender!="F"&&   gender!="O"){
 		return ec.JSON(http.StatusBadRequest,&models.Response{
 			Status: "fail",
 			Message : "Gender should be M ,F or O",
@@ -281,16 +281,9 @@ func GetTeamLeaderByID(c echo.Context) error {
 
     teamIDStr := c.Param("id")
 
-    parsedID, err := uuid.Parse(teamIDStr)
-    if err != nil {
-        return c.JSON(http.StatusBadRequest, &models.Response{
-            Status:  "fail",
-            Message: "invalid team id",
-        })
-    }
-
-   
-    user, err := db.Queries.GetTeamLeaderByID(ctx, parsedID.String())
+    
+     
+    user, err := db.Queries.GetTeamLeaderByID(ctx, teamIDStr)
     if err != nil {
         return c.JSON(http.StatusInternalServerError, &models.Response{
             Status:  "fail",
@@ -311,7 +304,7 @@ func GetTeamsByTrack(c echo.Context)error{
 
 	track := strings.ToLower(trackParam)
 
-	teams,err := db.Queries.GetTeamByCode(c.Request().Context(),track)
+	teams,err := db.Queries.GetTeamByTrack(c.Request().Context(),track)
 
 	if err!=nil{
 		return c.JSON(http.StatusInternalServerError,&models.Response {

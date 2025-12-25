@@ -75,21 +75,47 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
 }
 
 const getAllUsers = `-- name: GetAllUsers :many
-SELECT u.id, u.team_id, u.name, u.email, u.phone_no, u.reg_no, u.gender, u.hostel_block, u.room_no, u.github_profile, u.role, u.is_leader, u.is_verified, u.is_banned, u.is_profile_complete, t.round_qualified
+SELECT
+  u.id,
+  u.team_id,
+  u.name,
+  u.email,
+  u.phone_no,
+  u.reg_no,
+  u.gender,
+  u.hostel_block,
+  u.room_no,
+  u.github_profile,
+  u.role,
+  u.is_leader,
+  u.is_verified,
+  u.is_banned,
+  u.is_profile_complete,
+  t.round_qualified
 FROM users u
-JOIN teams t ON t.id = u.team_id
-WHERE (u.name LIKE '%' || $1 || '%'
-       OR u.reg_no LIKE '%' || $1 || '%'
-       OR u.email LIKE '%' || $1 || '%')
-  AND u.id > $2
-  AND ($4 = '' OR u.gender = $4)
+JOIN teams t
+  ON t.code = u.team_id
+WHERE (
+      $1 = ''
+   OR u.name ILIKE '%' || $1 || '%'
+   OR u.reg_no ILIKE '%' || $1 || '%'
+   OR u.email ILIKE '%' || $1 || '%'
+)
+AND (
+      $2::uuid IS NULL
+   OR u.id > $2
+)
+AND (
+      $4 = ''
+   OR u.gender = $4
+)
 ORDER BY u.id
 LIMIT $3
 `
 
 type GetAllUsersParams struct {
-	Column1 pgtype.Text
-	ID      pgtype.UUID
+	Column1 interface{}
+	Column2 pgtype.UUID
 	Limit   int32
 	Column4 interface{}
 }
@@ -116,7 +142,7 @@ type GetAllUsersRow struct {
 func (q *Queries) GetAllUsers(ctx context.Context, arg GetAllUsersParams) ([]GetAllUsersRow, error) {
 	rows, err := q.db.Query(ctx, getAllUsers,
 		arg.Column1,
-		arg.ID,
+		arg.Column2,
 		arg.Limit,
 		arg.Column4,
 	)
