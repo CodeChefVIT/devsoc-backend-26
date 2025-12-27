@@ -15,9 +15,9 @@ func SendMail(email, otp string) error {
 	}
 
 	msg := []byte(
-		"Subject: OTP\n" +
+		"Subject: Devsoc Login OTP\n" +
 			"\r\n" +
-			"Your OTP is: " + otp + "\n" +
+			"Your OTP for DEVSOC portal is: " + otp + "\n" +
 			"Valid for 5 minutes.",
 	)
 

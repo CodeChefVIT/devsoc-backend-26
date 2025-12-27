@@ -1,0 +1,11 @@
+package dto
+
+type Log struct {
+	Type      string      `json:"type"`
+	Method    string      `json:"method"`
+	URL       string      `json:"url"`
+	IPAddress string      `json:"ip_address"`
+	UserAgent string      `json:"user_agent"`
+	Body      interface{} `json:"body"`
+	CreatedBy *string     `json:"created_by"`
+}

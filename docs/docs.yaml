@@ -9,7 +9,6 @@ paths:
 
 components:
   schemas:
-
     User:
       type: object
       properties:
@@ -30,7 +29,6 @@ components:
         hostel_block: { type: string }
         room_no: { type: integer }
         github_profile: { type: string }
-        password: { type: string }
         role: { type: string }
         is_leader: { type: boolean }
         is_verified: { type: boolean }
@@ -46,7 +44,6 @@ components:
         - hostel_block
         - room_no
         - github_profile
-        - password
         - role
         - is_leader
         - is_verified

@@ -143,23 +143,13 @@ func UpdateTeam(c echo.Context) error {
 		}
 	}
 
-	isBanned := existing.IsBanned
-	if req.IsBanned != nil {
-		isBanned = *req.IsBanned
-	}
-
-	totalScore := existing.TotalScore
-	if req.TotalScore != nil {
-		totalScore = *req.TotalScore
-	}
-
 	err = db.Queries.UpdateTeam(c.Request().Context(), sqlc.UpdateTeamParams{
 		ID:             id,
 		Name:           name,
 		TeamSize:       teamSize,
 		RoundQualified: round,
-		IsBanned:       isBanned,
-		TotalScore:     totalScore,
+		IsBanned:       existing.IsBanned,
+		TotalScore:     existing.TotalScore,
 	})
 
 	if err != nil {

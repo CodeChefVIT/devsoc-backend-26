@@ -18,16 +18,27 @@ func JWTAuth(next echo.HandlerFunc) echo.HandlerFunc {
 			return echo.ErrUnauthorized
 		}
 
-		token := strings.TrimPrefix(auth, "Bearer ")
+		tokenString := strings.TrimPrefix(auth, "Bearer ")
 
-		_, err := jwt.Parse(
-			[]byte(token),
+		tok, err := jwt.Parse(
+			[]byte(tokenString),
 			jwt.WithKey(jwa.HS256, jwtKey),
 		)
-
 		if err != nil {
 			return echo.ErrUnauthorized
 		}
+
+		uid, ok := tok.Get("user_id")
+		if !ok {
+			return echo.ErrUnauthorized
+		}
+
+		userID, ok := uid.(string)
+		if !ok {
+			return echo.ErrUnauthorized
+		}
+
+		c.Set("user_id", userID)
 
 		return next(c)
 	}

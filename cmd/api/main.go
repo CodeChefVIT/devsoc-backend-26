@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/router"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/labstack/echo/v4"
@@ -21,6 +22,7 @@ func main() {
 		})
 	})
 
+	e.Use(middlewares.RequestLogger)
 	router.RegisterRoute(e)
 
 	port := os.Getenv("PORT")
