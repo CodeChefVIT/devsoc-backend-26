@@ -1,13 +1,18 @@
 package controllers
 
 import (
+	"database/sql"
+	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
+	
+
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
 )
@@ -44,8 +49,6 @@ func GetIdeasByTrack(c echo.Context) error {
 		},
 	})
 }
-
-
 
 func GetAllIdeas(c echo.Context)error{
 	ctx := c.Request().Context()
@@ -172,3 +175,165 @@ func GetLeaderBoard(c echo.Context) error {
 		},
 	})
 }
+
+func GetAllUsers(ec echo.Context) error {
+	ctx := ec.Request().Context()
+
+	nameParam := ec.QueryParam("name")
+	genderParam := ec.QueryParam("gender")
+
+	limit, cursorUUID, err := utils.ParseLimitAndCursor(ec, 20)
+	if err != nil {
+		return ec.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
+
+
+
+	users, err := db.Queries.GetAllUsers(ctx, sqlc.GetAllUsersParams{
+		Column1: nameParam,   
+		Column2: cursorUUID, 
+		Limit:   limit,
+		Column4: genderParam,
+	})
+	if err != nil {
+		return ec.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
+nextCursor := utils.GetNextUserCursor(users)
+
+return ec.JSON(http.StatusOK, &models.Response{
+	Status:  "success",
+	Message: "Users fetched successfully",
+	Data: map[string]interface{}{
+		"users":       users,
+		"next_cursor": nextCursor.String(),
+	},
+})
+}
+
+func GetUserByEmail(ec echo.Context) error {
+	email := ec.Param("email")
+	ctx := ec.Request().Context()
+	user, err := db.Queries.GetUserByEmail(ctx, email)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ec.JSON(http.StatusNotFound, &models.Response{
+				Status:  "fail",
+				Message: err.Error(),
+			})
+		}
+		return ec.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
+
+	return ec.JSON(http.StatusOK, &models.Response{
+		Status:  "success",
+		Message: "User fetched",
+		Data: map[string]interface{}{
+			"user": user,
+		},
+	})
+}
+
+func GetUsersByGender(ec echo.Context) error{
+	gender :=ec.Param("gender")
+	ctx:=ec.Request().Context()
+	if(gender!="M" &&   gender!="F"&&   gender!="O"){
+		return ec.JSON(http.StatusBadRequest,&models.Response{
+			Status: "fail",
+			Message : "Gender should be M ,F or O",
+
+		})}
+
+		users,err:=db.Queries.GetUsersByGender(ctx,gender)
+  if (err!=nil){
+			return ec.JSON(http.StatusInternalServerError,&models.Response{
+				Status: "fail",
+				Message: err.Error(),
+
+			})
+		}
+
+		return ec.JSON(http.StatusOK,&models.Response{
+			Status: "success",
+			Message: "Users fetched successfully",
+			Data: map[string]interface{}{
+				"users": users,
+
+			},
+
+
+		})
+
+
+
+
+}
+func GetTeamLeaderByID(c echo.Context) error {
+    ctx := c.Request().Context()
+
+    teamIDStr := c.Param("id")
+
+    
+     
+    user, err := db.Queries.GetTeamLeaderByID(ctx, teamIDStr)
+    if err != nil {
+        return c.JSON(http.StatusInternalServerError, &models.Response{
+            Status:  "fail",
+            Message: "failed to fetch team leader",
+        })
+    }
+
+    return c.JSON(http.StatusOK, &models.Response{
+        Status:  "success",
+        Message: "team leader fetched successfully",
+        Data: map[string]interface{}{
+            "user": user,
+        },
+    })
+}
+func GetTeamsByTrack(c echo.Context)error{
+   trackParam:=c.Param("track")
+
+	track := strings.ToLower(trackParam)
+
+	teams,err := db.Queries.GetTeamByTrack(c.Request().Context(),track)
+
+	if err!=nil{
+		return c.JSON(http.StatusInternalServerError,&models.Response {
+			Status : "fail",
+			Message: err.Error(),
+
+		})
+
+	}
+
+	return c.JSON(http.StatusOK,&models.Response{
+		Status:"succes",
+		Message : "Teams fetched successfully by track",
+		Data: map[string]interface {}{
+			"teams": teams,
+
+		},
+
+	})
+
+	 
+	
+
+
+
+}
+
+
+
+
+
+

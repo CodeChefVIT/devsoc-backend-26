@@ -32,3 +32,59 @@ SELECT EXISTS (
 SELECT id
 FROM users
 WHERE email = $1;
+
+
+-- name: GetAllUsers :many
+SELECT
+  u.id,
+  u.team_id,
+  u.name,
+  u.email,
+  u.phone_no,
+  u.reg_no,
+  u.gender,
+  u.hostel_block,
+  u.room_no,
+  u.github_profile,
+  u.role,
+  u.is_leader,
+  u.is_verified,
+  u.is_banned,
+  u.is_profile_complete,
+  t.round_qualified
+FROM users u
+JOIN teams t
+  ON t.code = u.team_id
+WHERE (
+      $1 = ''
+   OR u.name ILIKE '%' || $1 || '%'
+   OR u.reg_no ILIKE '%' || $1 || '%'
+   OR u.email ILIKE '%' || $1 || '%'
+)
+AND (
+      $2::uuid IS NULL
+   OR u.id > $2
+)
+AND (
+      $4 = ''
+   OR u.gender = $4
+)
+ORDER BY u.id
+LIMIT $3;
+
+-- name: GetUsersByGender :many
+SELECT * FROM users WHERE gender = $1;
+
+-- name: GetUsersByTeamId :many
+SELECT name, email, reg_no, phone_no,hostel_block FROM users WHERE team_id = $1;
+
+-- name: GetUserByEmail :one
+SELECT * FROM users WHERE email = $1;
+
+
+
+-- name: GetTeamLeaderByID :one
+SELECT *
+FROM users
+WHERE team_id = $1;
+
