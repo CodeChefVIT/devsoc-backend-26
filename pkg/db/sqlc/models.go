@@ -36,6 +36,12 @@ type Log struct {
 	CreatedAt pgtype.Timestamp
 }
 
+type Panel struct {
+	PanelNo   int32
+	PanelJson []byte
+	UpdatedAt pgtype.Timestamp
+}
+
 type Score struct {
 	ID             pgtype.UUID
 	TeamID         pgtype.UUID
