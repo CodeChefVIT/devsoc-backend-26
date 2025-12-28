@@ -119,6 +119,7 @@ WITH TotalScores AS (
 SELECT
     s.team_id,
     s.team_name,
+    t.code,
     s.round,
     s.design,
     s.implementation,
@@ -129,6 +130,8 @@ FROM score s
 JOIN TotalScores ts
   ON ts.team_id = s.team_id
  AND ts.team_name = s.team_name
+JOIN teams t
+  ON t.id = s.team_id
 WHERE
     (
         $2::bigint IS NULL
@@ -161,6 +164,7 @@ type GetLeaderboardParams struct {
 type GetLeaderboardRow struct {
 	TeamID         pgtype.UUID
 	TeamName       string
+	Code           string
 	Round          int32
 	Design         int32
 	Implementation int32
@@ -186,6 +190,7 @@ func (q *Queries) GetLeaderboard(ctx context.Context, arg GetLeaderboardParams) 
 		if err := rows.Scan(
 			&i.TeamID,
 			&i.TeamName,
+			&i.Code,
 			&i.Round,
 			&i.Design,
 			&i.Implementation,
