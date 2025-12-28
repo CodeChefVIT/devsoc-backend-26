@@ -64,6 +64,7 @@ WITH TotalScores AS (
 SELECT
     s.team_id,
     s.team_name,
+    t.code,
     s.round,
     s.design,
     s.implementation,
@@ -74,6 +75,8 @@ FROM score s
 JOIN TotalScores ts
   ON ts.team_id = s.team_id
  AND ts.team_name = s.team_name
+JOIN teams t
+  ON t.id = s.team_id
 WHERE
     (
         sqlc.narg(cursor_total)::bigint IS NULL

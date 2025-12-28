@@ -37,7 +37,7 @@ INSERT INTO users (
 
 type CreateUserParams struct {
 	ID                pgtype.UUID
-	TeamID            string
+	TeamID            pgtype.UUID
 	Name              string
 	Email             string
 	PhoneNo           string

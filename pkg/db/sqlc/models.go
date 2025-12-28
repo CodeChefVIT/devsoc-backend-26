@@ -81,7 +81,7 @@ type Team struct {
 
 type User struct {
 	ID                pgtype.UUID
-	TeamID            string
+	TeamID            pgtype.UUID
 	Name              string
 	Email             string
 	PhoneNo           string
