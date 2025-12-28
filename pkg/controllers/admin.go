@@ -140,7 +140,7 @@ func GetLeaderBoard(c echo.Context) error {
 
 		if !exists {
         leaderboard = append(leaderboard, models.TeamLeaderboard{
-            TeamID:       row.TeamID,
+            TeamCode: row.Code,
             TeamName:     row.TeamName,
             Rounds:       []models.Round{},
             OverallTotal: int(row.OverallTotal),
