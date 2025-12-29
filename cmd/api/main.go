@@ -2,8 +2,10 @@ package main
 
 import (
 	"log"
+	"net/http"
 	"os"
 
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/router"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/labstack/echo/v4"
@@ -15,12 +17,33 @@ func main() {
 
 	e := echo.New()
 
+	// Enable CORS only in development mode
+	if os.Getenv("ENV") == "development" {
+		e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
+			return func(c echo.Context) error {
+				origin := c.Request().Header.Get("Origin")
+				allowedOrigin := os.Getenv("FRONTEND_URL")
+				if origin == allowedOrigin {
+					c.Response().Header().Set("Access-Control-Allow-Origin", allowedOrigin)
+					c.Response().Header().Set("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
+					c.Response().Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+					c.Response().Header().Set("Access-Control-Allow-Credentials", "true")
+					if c.Request().Method == "OPTIONS" {
+						return c.NoContent(http.StatusNoContent)
+					}
+				}
+				return next(c)
+			}
+		})
+	}
+
 	e.GET("/health", func(c echo.Context) error {
 		return c.JSON(200, map[string]string{
 			"status": "devsoc-backend-26 running",
 		})
 	})
 
+	e.Use(middlewares.RequestLogger)
 	router.RegisterRoute(e)
 
 	port := os.Getenv("PORT")

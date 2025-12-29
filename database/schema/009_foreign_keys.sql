@@ -1,6 +1,4 @@
 -- +goose Up
-ALTER TABLE users ADD CONSTRAINT fk_users_team
-  FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE SET NULL;
 
 ALTER TABLE score ADD CONSTRAINT fk_score_team
   FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE;
@@ -16,9 +14,6 @@ ALTER TABLE submission ADD CONSTRAINT fk_submission_team
 
 ALTER TABLE ideas ADD CONSTRAINT fk_idea_team
   FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE;
-
-ALTER TABLE logs ADD CONSTRAINT fk_logs_user_email
-  FOREIGN KEY (created_by) REFERENCES users(email) ON DELETE CASCADE;
 
 -- +goose Down
 

@@ -31,8 +31,12 @@ type Idea struct {
 type Log struct {
 	ID        pgtype.UUID
 	Type      string
+	Method    string
+	Url       string
+	IpAddress pgtype.Text
+	UserAgent pgtype.Text
 	Body      []byte
-	CreatedBy string
+	CreatedBy pgtype.UUID
 	CreatedAt pgtype.Timestamp
 }
 
@@ -77,7 +81,7 @@ type Team struct {
 
 type User struct {
 	ID                pgtype.UUID
-	TeamID            string
+	TeamID            pgtype.UUID
 	Name              string
 	Email             string
 	PhoneNo           string

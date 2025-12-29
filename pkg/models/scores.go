@@ -1,7 +1,5 @@
 package models
 
-import "github.com/jackc/pgx/v5/pgtype"
-
 type Round struct {
 	Round          int `json:"round"`
 	Design         int `json:"design"`
@@ -11,7 +9,7 @@ type Round struct {
 }
 
 type TeamLeaderboard struct {
-	TeamID       pgtype.UUID `json:"team_id"`
+	TeamCode  string 	 `json:"team_code"`
 	TeamName     string  `json:"team_name"`
 	Rounds       []Round `json:"rounds"`
 	OverallTotal int     `json:"overall_total"`

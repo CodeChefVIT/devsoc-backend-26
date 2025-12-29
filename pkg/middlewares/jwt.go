@@ -21,7 +21,10 @@ func JWTAuth(next echo.HandlerFunc) echo.HandlerFunc {
 		//fmt.Println(auth)
 
 		tokenString := strings.TrimPrefix(auth, "Bearer ")
+		tokenString := strings.TrimPrefix(auth, "Bearer ")
 
+		tok, err := jwt.Parse(
+			[]byte(tokenString),
 		tok, err := jwt.Parse(
 			[]byte(tokenString),
 			jwt.WithKey(jwa.HS256, jwtKey),

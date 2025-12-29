@@ -4,7 +4,6 @@ import (
 	"math/rand"
 	"net/http"
 	"os"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -20,55 +19,59 @@ var genders = []string{"M", "F"}
 
 func SeedUsers(c echo.Context) error {
 
-		if os.Getenv("ENV") == "production" {
-			return c.JSON(http.StatusForbidden, echo.Map{
-				"error": "Seeder disabled in production",
-			})
-		}
-
-		rand.Seed(time.Now().UnixNano())
-
-		for i := 0; i < 10; i++ {
-
-			userID := uuid.New()
-
-			name := "User " + userID.String()[:8]
-			email := "user_" + userID.String()[:8] + "@vitstudent.ac.in"
-			phone := randomPhone()
-			regNo := "23BCE" + randomDigits(4)
-
-			teamId, _ := utils.GenerateTeamCode(6)
-
-			err := db.Queries.CreateUser(c.Request().Context(), sqlc.CreateUserParams{
-				ID:     toPgUUID(userID),
-				TeamID: teamId,
-				Name:          name,
-				Email:         email,
-				PhoneNo:       phone,
-				RegNo:         regNo,
-				Gender:        genders[rand.Intn(len(genders))],
-				HostelBlock:   hostelBlocks[rand.Intn(len(hostelBlocks))],
-				RoomNo:        int32(rand.Intn(500) + 1),
-				GithubProfile: "https://github.com/" + userID.String()[:6],
-				Role:          "participant",
-				IsLeader:          false,
-				IsVerified:        true,
-				IsBanned:          false,
-				IsProfileComplete: true,
-			})
-
-			if err != nil {
-				return c.JSON(http.StatusInternalServerError, echo.Map{
-					"error": err.Error(),
-				})
-			}
-		}
-
-		return c.JSON(http.StatusOK, echo.Map{
-			"message": "10 users seeded successfully",
+	if os.Getenv("ENV") == "production" {
+		return c.JSON(http.StatusForbidden, echo.Map{
+			"error": "Seeder disabled in production",
 		})
 	}
 
+	// rand.Seed is unnecessary in Go 1.20+
+
+	for i := 0; i < 10; i++ {
+
+		userID := uuid.New()
+
+		name := "User " + userID.String()[:8]
+		email := "user_" + userID.String()[:8] + "@vitstudent.ac.in"
+		phone := randomPhone()
+		regNo := "23BCE" + randomDigits(4)
+
+		teamId, _ := utils.GenerateTeamCode(6)
+		// Convert teamId string to pgtype.UUID
+		teamUUID, err := uuid.Parse(teamId)
+		if err != nil {
+			return err
+		}
+
+		err = db.Queries.CreateUser(c.Request().Context(), sqlc.CreateUserParams{
+			ID:                toPgUUID(userID),
+			TeamID:            toPgUUID(teamUUID),
+			Name:              name,
+			Email:             email,
+			PhoneNo:           phone,
+			RegNo:             regNo,
+			Gender:            genders[rand.Intn(len(genders))],
+			HostelBlock:       hostelBlocks[rand.Intn(len(hostelBlocks))],
+			RoomNo:            int32(rand.Intn(500) + 1),
+			GithubProfile:     "https://github.com/" + userID.String()[:6],
+			Role:              "participant",
+			IsLeader:          false,
+			IsVerified:        true,
+			IsBanned:          false,
+			IsProfileComplete: true,
+		})
+
+		if err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{
+				"error": err.Error(),
+			})
+		}
+	}
+
+	return c.JSON(http.StatusOK, echo.Map{
+		"message": "10 users seeded successfully",
+	})
+}
 
 func toPgUUID(u uuid.UUID) pgtype.UUID {
 	return pgtype.UUID{
