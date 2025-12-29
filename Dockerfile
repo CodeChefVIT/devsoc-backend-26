@@ -15,4 +15,6 @@ COPY . .
 
 EXPOSE 8080
 
+ENV ENV=production
+
 CMD ["air", "-c", ".air.toml"]
