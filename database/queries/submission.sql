@@ -1,0 +1,27 @@
+-- name: Submission :one
+SELECT EXISTS (
+    SELECT 1
+    FROM submission
+    WHERE team_id = $1
+);
+-- name: CreateSubmission :exec
+INSERT INTO submission (
+    id,
+    title,
+    description,
+    track,
+    github_link,
+    figma_link,
+    other_link,
+    team_id
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8
+);
+-- name: UpdateSubmission :exec
+UPDATE submission
+SET
+    title = $1,
+    github_link = $2,
+    figma_link = $3,
+    other_link = $4
+WHERE team_id = $5;

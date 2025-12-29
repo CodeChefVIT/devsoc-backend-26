@@ -80,9 +80,9 @@ FROM users
 WHERE email = $1
 `
 
-func (q *Queries) GetTeamIDByEmail(ctx context.Context, email string) (string, error) {
+func (q *Queries) GetTeamIDByEmail(ctx context.Context, email string) (pgtype.UUID, error) {
 	row := q.db.QueryRow(ctx, getTeamIDByEmail, email)
-	var team_id string
+	var team_id pgtype.UUID
 	err := row.Scan(&team_id)
 	return team_id, err
 }
