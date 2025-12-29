@@ -16,4 +16,5 @@ func RegisterRoute(e *echo.Echo) {
 	ScoreRoutes(api)
 	CommentRoutes(api)
 	AdminRoutes(api)
+	UserRoutes(api)
 }

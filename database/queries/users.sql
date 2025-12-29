@@ -32,3 +32,9 @@ SELECT EXISTS (
 SELECT id
 FROM users
 WHERE email = $1;
+
+-- name: GetTeamIDByEmail :one
+SELECT team_id
+FROM users
+WHERE email = $1;
+

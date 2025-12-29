@@ -74,6 +74,19 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
 	return err
 }
 
+const getTeamIDByEmail = `-- name: GetTeamIDByEmail :one
+SELECT team_id
+FROM users
+WHERE email = $1
+`
+
+func (q *Queries) GetTeamIDByEmail(ctx context.Context, email string) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, getTeamIDByEmail, email)
+	var team_id pgtype.UUID
+	err := row.Scan(&team_id)
+	return team_id, err
+}
+
 const getUserIDByEmail = `-- name: GetUserIDByEmail :one
 SELECT id
 FROM users
