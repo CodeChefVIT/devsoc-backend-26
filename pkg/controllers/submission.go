@@ -1,13 +1,88 @@
 package controllers
+
 import (
 	"net/http"
+
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/labstack/echo/v4"
-	"fmt"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+	//"fmt"
 )
-	func Test(c echo.Context) error {
-	var email = c.Get("email").(string)
-	var userID = c.Get("userID").(string)
-	fmt.Println("Email:", email)
-	fmt.Println("UserID:", userID)
-		return c.JSON(http.StatusOK, echo.Map{"message": "Test endpoint working!"})
+
+func CreateSubmission(c echo.Context) error {
+	ctx := c.Request().Context()
+	email := c.Get("email").(string)
+	var req dto.Create
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "Invalid request",
+
+		})
 	}
+	teamID, err := db.Queries.GetTeamIDByEmail(ctx, email)
+	if err != nil {
+		return c.JSON(http.StatusNotFound, echo.Map{
+			"message": "User or team not found",
+		})
+	}
+	exists , err := db.Queries.Submission(ctx, teamID)
+	if err != nil {
+		return c.JSON(http.StatusNotFound, echo.Map{
+			"message": "internal error",
+		})
+	}
+	if exists {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "Submission already exists for this team",
+		})
+	} else {
+    err = db.Queries.CreateSubmission(ctx, sqlc.CreateSubmissionParams{
+	ID: pgtype.UUID{
+		Bytes: uuid.New(),
+		Valid: true,
+	},
+	Title:       req.Title,
+	Description: req.Description,
+	Track:       req.Track,
+	GithubLink:  req.GithubLink,
+	FigmaLink:   req.FigmaLink,
+	OtherLink:   req.OtherLink,
+	TeamID:      teamID, 
+})}
+
+
+	return c.JSON(http.StatusOK, echo.Map{"message": "Submission created successfully!"})
+	}
+
+func UpdateSubmission(c echo.Context) error {
+	ctx := c.Request().Context()
+	email := c.Get("email").(string)
+	var req dto.Update
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "Invalid request",
+		})
+	}
+	teamID, err := db.Queries.GetTeamIDByEmail(ctx, email)
+	if err != nil {
+		return c.JSON(http.StatusNotFound, echo.Map{
+			"message": "User or team not found",
+		})
+	}
+	err = db.Queries.UpdateSubmission(ctx, sqlc.UpdateSubmissionParams{
+		TeamID:     teamID,
+		Title:      req.Title,
+		GithubLink: req.GithubLink,		
+		FigmaLink:  req.FigmaLink,
+		OtherLink:  req.OtherLink,
+	})				
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"message": "Failed to update submission",
+		})
+	}
+	return c.JSON(http.StatusOK, echo.Map{"message": "Submission updated successfully!"})
+}
