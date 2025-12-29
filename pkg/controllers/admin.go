@@ -371,7 +371,7 @@ func DeletePanel(c echo.Context) error {
     })
 }
 
-func UpdatePanelMember(c echo.Context) error {
+func AddPanelMember(c echo.Context) error {
     var req struct {
         PanelNo int      `json:"panel_no"`
         Name    string   `json:"name"`
@@ -393,6 +393,7 @@ func UpdatePanelMember(c echo.Context) error {
             Message: "panel_no must be > 0 and name must be non-empty",
         })
     }
+
     dd := make([]string, 0, len(req.Domains))
     seen := make(map[string]struct{})
     for _, d := range req.Domains {
@@ -430,23 +431,18 @@ func UpdatePanelMember(c echo.Context) error {
             Data:    map[string]string{"error": err.Error()},
         })
     }
-
-    found := false
-    for i := range panel.Members {
-        if panel.Members[i].Name == req.Name {
-            panel.Members[i].Domains = req.Domains
-            found = true
-            break
+    for _, m := range panel.Members {
+        if m.Name == req.Name {
+            return c.JSON(http.StatusConflict, &models.Response{
+                Status:  "fail",
+                Message: "member already exists",
+            })
         }
     }
-
-    // if not found..add new member
-    if !found {
-        panel.Members = append(panel.Members, models.PanelMember{
-            Name:    req.Name,
-            Domains: req.Domains,
-        })
-    }
+    panel.Members = append(panel.Members, models.PanelMember{
+        Name:    req.Name,
+        Domains: req.Domains,
+    })
 
     newJSON, err := json.Marshal(panel)
     if err != nil {
@@ -470,12 +466,7 @@ func UpdatePanelMember(c echo.Context) error {
 
     return c.JSON(http.StatusOK, &models.Response{
         Status:  "success",
-        Message: func() string {
-            if found {
-                return "Panel member updated"
-            }
-            return "Panel member added"
-        }(),
+        Message: "Panel member added",
     })
 }
 
