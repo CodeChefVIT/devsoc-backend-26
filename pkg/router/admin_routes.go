@@ -7,7 +7,7 @@ import (
 )
 
 func AdminRoutes(api *echo.Group) {
-	admin := api.Group("/admin")
+admin := api.Group("/admin")
 	// admin.Use(middlewares.CheckIsAdmin,middlewares.CheckIsPanel)
 	// admin.Use(middlewares.JWTAuth)
 
@@ -20,6 +20,7 @@ func AdminRoutes(api *echo.Group) {
 	admin.DELETE("/panels/:panel_no", controllers.DeletePanel)
 	admin.POST("/panels/add-member", controllers.AddPanelMember)
 	admin.DELETE("/panels/members",controllers.DeletePanelMember)
+
 
 	admin.GET("/team/leader/:id", controllers.GetTeamLeaderByID)
 	admin.GET("/teams/track/:track", controllers.GetTeamsByTrack)
