@@ -18,9 +18,23 @@ func AdminRoutes(api *echo.Group) {
 	//board only routes
 	admin.POST("/panels", controllers.UploadPanelsCSV)
 	admin.DELETE("/panels/:panel_no", controllers.DeletePanel)
-	admin.PUT("/panels/update-member", controllers.UpdatePanelMember)
-	admin.DELETE("/panels/members", controllers.DeletePanelMember)
+	admin.POST("/panels/add-member", controllers.AddPanelMember)
+	admin.DELETE("/panels/members",controllers.DeletePanelMember)
 
-	// Logs route (full logs)
-	admin.GET("/logs", controllers.GetLogs)
+	admin.GET("/team/leader/:id", controllers.GetTeamLeaderByID)
+	admin.GET("/teams/track/:track", controllers.GetTeamsByTrack)
+	admin.GET("/users", controllers.GetAllUsers)
+	admin.GET("/user/:email", controllers.GetUserByEmail)
+	admin.GET("/users/:gender", controllers.GetUsersByGender)
+  admin.GET("/team/:id", controllers.GetTeamAdmin)
+
+
+
+	admin.POST("/ban", controllers.BanUser)
+	admin.POST("/unban", controllers.UnbanUser)
+
+
+	admin.POST("/ban/team", controllers.BanTeam)
+	admin.POST("/unban/team", controllers.UnBanTeam)
 }
+

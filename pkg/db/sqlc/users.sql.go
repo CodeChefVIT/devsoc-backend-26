@@ -11,6 +11,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const banUser = `-- name: BanUser :exec
+UPDATE users
+SET is_banned = TRUE
+WHERE email = $1
+`
+
+func (q *Queries) BanUser(ctx context.Context, email string) error {
+	_, err := q.db.Exec(ctx, banUser, email)
+	return err
+}
+
 const createUser = `-- name: CreateUser :exec
 INSERT INTO users (
   id,
@@ -74,6 +85,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
 	return err
 }
 
+
 const getUserIDByEmail = `-- name: GetUserIDByEmail :one
 SELECT id
 FROM users
@@ -85,6 +97,95 @@ func (q *Queries) GetUserIDByEmail(ctx context.Context, email string) (pgtype.UU
 	var id pgtype.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const getUsersByGender = `-- name: GetUsersByGender :many
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete FROM users WHERE gender = $1
+`
+
+func (q *Queries) GetUsersByGender(ctx context.Context, gender string) ([]User, error) {
+	rows, err := q.db.Query(ctx, getUsersByGender, gender)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []User
+	for rows.Next() {
+		var i User
+		if err := rows.Scan(
+			&i.ID,
+			&i.TeamID,
+			&i.Name,
+			&i.Email,
+			&i.PhoneNo,
+			&i.RegNo,
+			&i.Gender,
+			&i.HostelBlock,
+			&i.RoomNo,
+			&i.GithubProfile,
+			&i.Role,
+			&i.IsLeader,
+			&i.IsVerified,
+			&i.IsBanned,
+			&i.IsProfileComplete,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getUsersByTeamId = `-- name: GetUsersByTeamId :many
+SELECT name, email, reg_no, phone_no,hostel_block FROM users WHERE team_id = $1::uuid
+`
+
+type GetUsersByTeamIdRow struct {
+	Name        string
+	Email       string
+	RegNo       string
+	PhoneNo     string
+	HostelBlock string
+}
+
+func (q *Queries) GetUsersByTeamId(ctx context.Context, dollar_1 pgtype.UUID) ([]GetUsersByTeamIdRow, error) {
+	rows, err := q.db.Query(ctx, getUsersByTeamId, dollar_1)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetUsersByTeamIdRow
+	for rows.Next() {
+		var i GetUsersByTeamIdRow
+		if err := rows.Scan(
+			&i.Name,
+			&i.Email,
+			&i.RegNo,
+			&i.PhoneNo,
+			&i.HostelBlock,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const unbanUser = `-- name: UnbanUser :exec
+UPDATE users
+SET is_banned = FALSE
+WHERE email = $1
+`
+
+func (q *Queries) UnbanUser(ctx context.Context, email string) error {
+	_, err := q.db.Exec(ctx, unbanUser, email)
+	return err
 }
 
 const userExistsByEmail = `-- name: UserExistsByEmail :one
@@ -100,4 +201,180 @@ func (q *Queries) UserExistsByEmail(ctx context.Context, email string) (bool, er
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+
+const getAllUsers = `-- name: GetAllUsers :many
+SELECT
+  u.id,
+  u.team_id,
+  u.name,
+  u.email,
+  u.phone_no,
+  u.reg_no,
+  u.gender,
+  u.hostel_block,
+  u.room_no,
+  u.github_profile,
+  u.role,
+  u.is_leader,
+  u.is_verified,
+  u.is_banned,
+  u.is_profile_complete,
+  t.round_qualified
+FROM users u
+JOIN teams t
+  ON t.id = u.team_id
+WHERE (
+      $1 = ''
+   OR u.name ILIKE '%' || $1 || '%'
+   OR u.reg_no ILIKE '%' || $1 || '%'
+   OR u.email ILIKE '%' || $1 || '%'
+)
+AND (
+      $2::uuid IS NULL
+   OR u.id > $2
+)
+AND (
+      $4 = ''
+   OR u.gender = $4
+)
+ORDER BY u.id
+LIMIT $3
+`
+
+type GetAllUsersParams struct {
+	Column1 interface{}
+	Column2 pgtype.UUID
+	Limit   int32
+	Column4 interface{}
+}
+
+type GetAllUsersRow struct {
+	ID                pgtype.UUID
+	TeamID            pgtype.UUID
+	Name              string
+	Email             string
+	PhoneNo           string
+	RegNo             string
+	Gender            string
+	HostelBlock       string
+	RoomNo            int32
+	GithubProfile     string
+	Role              string
+	IsLeader          bool
+	IsVerified        bool
+	IsBanned          bool
+	IsProfileComplete bool
+	RoundQualified    pgtype.Int4
+}
+
+func (q *Queries) GetAllUsers(ctx context.Context, arg GetAllUsersParams) ([]GetAllUsersRow, error) {
+	rows, err := q.db.Query(ctx, getAllUsers,
+		arg.Column1,
+		arg.Column2,
+		arg.Limit,
+		arg.Column4,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetAllUsersRow
+	for rows.Next() {
+		var i GetAllUsersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TeamID,
+			&i.Name,
+			&i.Email,
+			&i.PhoneNo,
+			&i.RegNo,
+			&i.Gender,
+			&i.HostelBlock,
+			&i.RoomNo,
+			&i.GithubProfile,
+			&i.Role,
+			&i.IsLeader,
+			&i.IsVerified,
+			&i.IsBanned,
+			&i.IsProfileComplete,
+			&i.RoundQualified,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getTeamLeaderByID = `-- name: GetTeamLeaderByID :one
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete
+FROM users
+WHERE team_id = $1::uuid AND is_leader = true
+`
+
+func (q *Queries) GetTeamLeaderByID(ctx context.Context, dollar_1 pgtype.UUID) (User, error) {
+	row := q.db.QueryRow(ctx, getTeamLeaderByID, dollar_1)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.TeamID,
+		&i.Name,
+		&i.Email,
+		&i.PhoneNo,
+		&i.RegNo,
+		&i.Gender,
+		&i.HostelBlock,
+		&i.RoomNo,
+		&i.GithubProfile,
+		&i.Role,
+		&i.IsLeader,
+		&i.IsVerified,
+		&i.IsBanned,
+		&i.IsProfileComplete,
+	)
+	return i, err
+}
+
+const getUserByEmail = `-- name: GetUserByEmail :one
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete FROM users WHERE email = $1
+`
+
+func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByEmail, email)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.TeamID,
+		&i.Name,
+		&i.Email,
+		&i.PhoneNo,
+		&i.RegNo,
+		&i.Gender,
+		&i.HostelBlock,
+		&i.RoomNo,
+		&i.GithubProfile,
+		&i.Role,
+		&i.IsLeader,
+		&i.IsVerified,
+		&i.IsBanned,
+		&i.IsProfileComplete,
+	)
+	return i, err
+}
+const getTeamIDByEmail = `-- name: GetTeamIDByEmail :one
+SELECT team_id
+FROM users
+WHERE email = $1
+`
+
+func (q *Queries) GetTeamIDByEmail(ctx context.Context, email string) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, getTeamIDByEmail, email)
+	var team_id pgtype.UUID
+	err := row.Scan(&team_id)
+	return team_id, err
 }

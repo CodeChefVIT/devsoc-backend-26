@@ -33,3 +33,12 @@ SET name = $1,
     is_banned = $4,
     total_score = $5
 WHERE id = $6;
+
+
+
+-- name: GetTeamByTrack :many
+SELECT t.id, t.name, t.team_size, t.round_qualified, t.code, t.is_banned, i.title, i.description, i.track
+FROM teams t
+LEFT JOIN ideas i ON i.team_id = t.id
+WHERE i.track = $1;
+
