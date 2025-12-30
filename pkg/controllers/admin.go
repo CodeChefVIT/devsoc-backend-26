@@ -564,7 +564,7 @@ func GetAllUsers(ec echo.Context) error {
 	name := ec.QueryParam("name")
 	gender := ec.QueryParam("gender")
 
-	limit := 20 // default limit
+	limit := 20 
 	if limitParam != "" {
 		lt, err := strconv.Atoi(limitParam)
 		if err != nil || lt <= 0 {
@@ -693,7 +693,7 @@ func GetTeamAdmin(c echo.Context) error {
 		})
 	}
 
-	// Get team by ID
+
 	team, err := db.Queries.GetTeamById(ctx, pgtype.UUID{Bytes: teamID, Valid: true})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -712,7 +712,6 @@ func GetTeamAdmin(c echo.Context) error {
 	Valid: true,
 }
 
-	// Get team members (users) by team ID
 	teamMembers, err := db.Queries.GetUsersByTeamId(ctx,	teampgUUID )
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, &models.Response{
@@ -720,33 +719,26 @@ func GetTeamAdmin(c echo.Context) error {
 			Message: "Failed to fetch team members",
 		})
 	}
-
-	// Get idea by team ID
 	idea, err := db.Queries.GetIdeaByTeamID(ctx, pgtype.UUID{Bytes: teamID, Valid: true})
 	if err != nil {
-		// Idea might not exist, that's okay
 		if !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, pgx.ErrNoRows) {
 			return c.JSON(http.StatusInternalServerError, &models.Response{
 				Status:  "fail",
 				Message: "Failed to fetch idea",
 			})
 		}
-		// Set empty idea if not found
-		idea = sqlc.GetIdeaByTeamIDRow{}
+			idea = sqlc.GetIdeaByTeamIDRow{}
 	}
 
-	// Get scores by team ID
 	scores, err := db.Queries.GetScoresByTeam(ctx, pgtype.UUID{Bytes: teamID, Valid: true})
 	if err != nil {
-		// Scores might not exist, that's okay
-		if !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, pgx.ErrNoRows) {
+			if !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, pgx.ErrNoRows) {
 			return c.JSON(http.StatusInternalServerError, &models.Response{
 				Status:  "fail",
 				Message: "Failed to fetch scores",
 			})
 		}
-		// Set empty scores if not found
-		scores = []sqlc.Score{}
+			scores = []sqlc.Score{}
 	}
 
 	return c.JSON(http.StatusOK, &models.Response{
@@ -760,7 +752,7 @@ func GetTeamAdmin(c echo.Context) error {
 		},
 	})
 }
-// The UUID not team code 
+
 func GetTeamLeaderByID(c echo.Context) error {
 	ctx := c.Request().Context()
 
@@ -779,7 +771,6 @@ func GetTeamLeaderByID(c echo.Context) error {
 	Valid: true,
 }
 
-	// Get all users in the team and filter for leader
 	users, err := db.Queries.GetUsersByTeamId(ctx, teampgUUID)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, &models.Response{
@@ -788,11 +779,9 @@ func GetTeamLeaderByID(c echo.Context) error {
 		})
 	}
 
-	// Get full user details for the leader
 	var leaderUser sqlc.User
 	leaderFound := false
 	for _, member := range users {
-		// Get the full user by email to check is_leader
 		user, err := db.Queries.GetUserByEmail(ctx, member.Email)
 		if err == nil && user.IsLeader {
 			leaderUser = user
@@ -845,7 +834,6 @@ func GetTeamsByTrack(c echo.Context)error{
 	 
 }
 
-// BanTeam bans a team by setting is_banned to true
 func BanTeam(c echo.Context) error {
 	var payload dto.BanTeamRequest
 
@@ -880,7 +868,6 @@ func BanTeam(c echo.Context) error {
 		})
 	}
 
-	// Update team to set is_banned to true
 	err = db.Queries.UpdateTeam(ctx, sqlc.UpdateTeamParams{
 		ID:             teamID,
 		Name:           team.Name,
@@ -904,7 +891,6 @@ func BanTeam(c echo.Context) error {
 	})
 }
 
-// UnBanTeam unbans a team by setting is_banned to false
 func UnBanTeam(c echo.Context) error {
 	var payload dto.UnBanTeamRequest
 
@@ -939,7 +925,6 @@ func UnBanTeam(c echo.Context) error {
 		})
 	}
 
-	// Update team to set is_banned to false
 	err = db.Queries.UpdateTeam(ctx, sqlc.UpdateTeamParams{
 		ID:             teamID,
 		Name:           team.Name,
@@ -963,7 +948,6 @@ func UnBanTeam(c echo.Context) error {
 	})
 }
 
-// BanUser bans a user by setting is_banned to true
 func BanUser(c echo.Context) error {
 	var payload dto.BanUserRequest
 
@@ -983,7 +967,6 @@ func BanUser(c echo.Context) error {
 
 	ctx := c.Request().Context()
 
-	// Check if user exists
 	_, err := db.Queries.GetUserByEmail(ctx, payload.Email)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -997,8 +980,6 @@ func BanUser(c echo.Context) error {
 			Message: err.Error(),
 		})
 	}
-
-	// Ban the user
 	err = db.Queries.BanUser(ctx, payload.Email)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, &models.Response{
@@ -1014,7 +995,6 @@ func BanUser(c echo.Context) error {
 	})
 }
 
-// UnbanUser unbans a user by setting is_banned to false
 func UnbanUser(c echo.Context) error {
 	var payload dto.UnbanUserRequest
 
@@ -1034,7 +1014,6 @@ func UnbanUser(c echo.Context) error {
 
 	ctx := c.Request().Context()
 
-	// Check if user exists
 	_, err := db.Queries.GetUserByEmail(ctx, payload.Email)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -1049,7 +1028,6 @@ func UnbanUser(c echo.Context) error {
 		})
 	}
 
-	// Unban the user
 	err = db.Queries.UnbanUser(ctx, payload.Email)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, &models.Response{
