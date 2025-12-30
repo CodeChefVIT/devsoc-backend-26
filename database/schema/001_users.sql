@@ -1,7 +1,7 @@
 -- +goose Up
 CREATE TABLE users (
   id UUID PRIMARY KEY NOT NULL,
-  team_id TEXT NOT NULL,
+  team_id TEXT,
   name TEXT NOT NULL,
   email TEXT UNIQUE NOT NULL,
   phone_no VARCHAR(10) UNIQUE NOT NULL,

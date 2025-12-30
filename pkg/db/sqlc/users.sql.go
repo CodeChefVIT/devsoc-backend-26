@@ -85,125 +85,6 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
 	return err
 }
 
-
-const getUserIDByEmail = `-- name: GetUserIDByEmail :one
-SELECT id
-FROM users
-WHERE email = $1
-`
-
-func (q *Queries) GetUserIDByEmail(ctx context.Context, email string) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, getUserIDByEmail, email)
-	var id pgtype.UUID
-	err := row.Scan(&id)
-	return id, err
-}
-
-const getUsersByGender = `-- name: GetUsersByGender :many
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete FROM users WHERE gender = $1
-`
-
-func (q *Queries) GetUsersByGender(ctx context.Context, gender string) ([]User, error) {
-	rows, err := q.db.Query(ctx, getUsersByGender, gender)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []User
-	for rows.Next() {
-		var i User
-		if err := rows.Scan(
-			&i.ID,
-			&i.TeamID,
-			&i.Name,
-			&i.Email,
-			&i.PhoneNo,
-			&i.RegNo,
-			&i.Gender,
-			&i.HostelBlock,
-			&i.RoomNo,
-			&i.GithubProfile,
-			&i.Role,
-			&i.IsLeader,
-			&i.IsVerified,
-			&i.IsBanned,
-			&i.IsProfileComplete,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const getUsersByTeamId = `-- name: GetUsersByTeamId :many
-SELECT name, email, reg_no, phone_no,hostel_block FROM users WHERE team_id = $1::uuid
-`
-
-type GetUsersByTeamIdRow struct {
-	Name        string
-	Email       string
-	RegNo       string
-	PhoneNo     string
-	HostelBlock string
-}
-
-func (q *Queries) GetUsersByTeamId(ctx context.Context, dollar_1 pgtype.UUID) ([]GetUsersByTeamIdRow, error) {
-	rows, err := q.db.Query(ctx, getUsersByTeamId, dollar_1)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []GetUsersByTeamIdRow
-	for rows.Next() {
-		var i GetUsersByTeamIdRow
-		if err := rows.Scan(
-			&i.Name,
-			&i.Email,
-			&i.RegNo,
-			&i.PhoneNo,
-			&i.HostelBlock,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const unbanUser = `-- name: UnbanUser :exec
-UPDATE users
-SET is_banned = FALSE
-WHERE email = $1
-`
-
-func (q *Queries) UnbanUser(ctx context.Context, email string) error {
-	_, err := q.db.Exec(ctx, unbanUser, email)
-	return err
-}
-
-const userExistsByEmail = `-- name: UserExistsByEmail :one
-SELECT EXISTS (
-  SELECT 1
-  FROM users
-  WHERE email = $1
-)
-`
-
-func (q *Queries) UserExistsByEmail(ctx context.Context, email string) (bool, error) {
-	row := q.db.QueryRow(ctx, userExistsByEmail, email)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
-}
-
-
 const getAllUsers = `-- name: GetAllUsers :many
 SELECT
   u.id,
@@ -311,10 +192,24 @@ func (q *Queries) GetAllUsers(ctx context.Context, arg GetAllUsersParams) ([]Get
 	return items, nil
 }
 
+const getTeamIDByEmail = `-- name: GetTeamIDByEmail :one
+SELECT team_id
+FROM users
+WHERE email = $1
+`
+
+func (q *Queries) GetTeamIDByEmail(ctx context.Context, email string) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, getTeamIDByEmail, email)
+	var team_id pgtype.UUID
+	err := row.Scan(&team_id)
+	return team_id, err
+}
+
 const getTeamLeaderByID = `-- name: GetTeamLeaderByID :one
 SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete
 FROM users
-WHERE team_id = $1::uuid AND is_leader = true
+WHERE team_id = $1::uuid
+  AND is_leader = true
 `
 
 func (q *Queries) GetTeamLeaderByID(ctx context.Context, dollar_1 pgtype.UUID) (User, error) {
@@ -366,15 +261,127 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 	)
 	return i, err
 }
-const getTeamIDByEmail = `-- name: GetTeamIDByEmail :one
-SELECT team_id
+
+const getUserIDByEmail = `-- name: GetUserIDByEmail :one
+SELECT id
 FROM users
 WHERE email = $1
 `
 
-func (q *Queries) GetTeamIDByEmail(ctx context.Context, email string) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, getTeamIDByEmail, email)
-	var team_id pgtype.UUID
-	err := row.Scan(&team_id)
-	return team_id, err
+func (q *Queries) GetUserIDByEmail(ctx context.Context, email string) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, getUserIDByEmail, email)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const getUsersByGender = `-- name: GetUsersByGender :many
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete FROM users WHERE gender = $1
+`
+
+func (q *Queries) GetUsersByGender(ctx context.Context, gender string) ([]User, error) {
+	rows, err := q.db.Query(ctx, getUsersByGender, gender)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []User
+	for rows.Next() {
+		var i User
+		if err := rows.Scan(
+			&i.ID,
+			&i.TeamID,
+			&i.Name,
+			&i.Email,
+			&i.PhoneNo,
+			&i.RegNo,
+			&i.Gender,
+			&i.HostelBlock,
+			&i.RoomNo,
+			&i.GithubProfile,
+			&i.Role,
+			&i.IsLeader,
+			&i.IsVerified,
+			&i.IsBanned,
+			&i.IsProfileComplete,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getUsersByTeamId = `-- name: GetUsersByTeamId :many
+SELECT
+  name,
+  email,
+  reg_no,
+  phone_no,
+  hostel_block
+FROM users
+WHERE team_id = $1::uuid
+`
+
+type GetUsersByTeamIdRow struct {
+	Name        string
+	Email       string
+	RegNo       string
+	PhoneNo     string
+	HostelBlock string
+}
+
+func (q *Queries) GetUsersByTeamId(ctx context.Context, dollar_1 pgtype.UUID) ([]GetUsersByTeamIdRow, error) {
+	rows, err := q.db.Query(ctx, getUsersByTeamId, dollar_1)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetUsersByTeamIdRow
+	for rows.Next() {
+		var i GetUsersByTeamIdRow
+		if err := rows.Scan(
+			&i.Name,
+			&i.Email,
+			&i.RegNo,
+			&i.PhoneNo,
+			&i.HostelBlock,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const unbanUser = `-- name: UnbanUser :exec
+UPDATE users
+SET is_banned = FALSE
+WHERE email = $1
+`
+
+func (q *Queries) UnbanUser(ctx context.Context, email string) error {
+	_, err := q.db.Exec(ctx, unbanUser, email)
+	return err
+}
+
+const userExistsByEmail = `-- name: UserExistsByEmail :one
+SELECT EXISTS (
+  SELECT 1
+  FROM users
+  WHERE email = $1
+)
+`
+
+func (q *Queries) UserExistsByEmail(ctx context.Context, email string) (bool, error) {
+	row := q.db.QueryRow(ctx, userExistsByEmail, email)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }

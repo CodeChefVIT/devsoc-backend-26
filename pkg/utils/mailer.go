@@ -2,6 +2,7 @@ package utils
 
 import (
 	"errors"
+	//"fmt"
 	"net/smtp"
 )
 
@@ -28,4 +29,6 @@ func SendMail(email, otp string) error {
 		[]string{email},
 		msg,
 	)
+	//fmt .Println( otp)
+	//return nil
 }

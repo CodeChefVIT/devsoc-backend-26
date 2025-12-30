@@ -33,8 +33,6 @@ SELECT id
 FROM users
 WHERE email = $1;
 
-
-
 -- name: GetAllUsers :many
 SELECT
   u.id,
@@ -77,7 +75,14 @@ LIMIT $3;
 SELECT * FROM users WHERE gender = $1;
 
 -- name: GetUsersByTeamId :many
-SELECT name, email, reg_no, phone_no,hostel_block FROM users WHERE team_id = $1::uuid;
+SELECT
+  name,
+  email,
+  reg_no,
+  phone_no,
+  hostel_block
+FROM users
+WHERE team_id = $1::uuid;
 
 -- name: GetUserByEmail :one
 SELECT * FROM users WHERE email = $1;
@@ -90,7 +95,8 @@ WHERE email = $1;
 -- name: GetTeamLeaderByID :one
 SELECT *
 FROM users
-WHERE team_id = $1::uuid AND is_leader = true;
+WHERE team_id = $1::uuid
+  AND is_leader = true;
 
 -- name: BanUser :exec
 UPDATE users
