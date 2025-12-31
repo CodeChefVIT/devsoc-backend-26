@@ -1,8 +1,10 @@
 package controllers
 
 import (
+	"database/sql"
 	"encoding/csv"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -11,9 +13,14 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
 )
+
+
 
 
 func GetIdeasByTrack(c echo.Context) error {
@@ -552,3 +559,379 @@ func DeletePanelMember(c echo.Context) error {
         Message: "Panel member deleted",
     })
 }
+func GetAllUsers(ec echo.Context) error {
+	ctx := ec.Request().Context()
+	limitParam := ec.QueryParam("limit")
+	cursor := ec.QueryParam("cursor")
+	name := ec.QueryParam("name")
+	gender := ec.QueryParam("gender")
+
+	limit := 20 
+	if limitParam != "" {
+		lt, err := strconv.Atoi(limitParam)
+		if err != nil || lt <= 0 {
+			return ec.JSON(http.StatusBadRequest, &models.Response{
+				Status:  "fail",
+				Message: "limit must be a valid positive integer",
+			})
+		}
+		limit = lt
+	}
+
+	var cursorUUID pgtype.UUID
+	if cursor == "" {
+		cursorUUID = pgtype.UUID{Valid: false}
+	} else {
+		if err := cursorUUID.Scan(cursor); err != nil {
+			return ec.JSON(http.StatusBadRequest, &models.Response{
+				Status:  "fail",
+				Message: "Invalid UUID for cursor",
+			})
+		}
+	}
+
+	users, err := db.Queries.GetAllUsers(ctx, sqlc.GetAllUsersParams{
+		Column1: name,
+		Column2: cursorUUID,
+		Limit:   int32(limit),
+		Column4: gender,
+	})
+	if err != nil {
+		return ec.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
+
+	nextCursor := utils.GetNextUserCursor(users)
+
+	var nextCursorStr string
+	if nextCursor.Valid {
+		nextCursorStr = nextCursor.String()
+	} else {
+		nextCursorStr = ""
+	}
+
+	return ec.JSON(http.StatusOK, &models.Response{
+		Status:  "success",
+		Message: "Users fetched successfully",
+		Data: map[string]interface{}{
+			"users":       users,
+			"next_cursor": nextCursorStr,
+		},
+	})
+}
+
+func GetUserByEmail(ec echo.Context) error {
+	email := ec.Param("email")
+	ctx := ec.Request().Context()
+	user, err := db.Queries.GetUserByEmail(ctx, email)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ec.JSON(http.StatusNotFound, &models.Response{
+				Status:  "fail",
+				Message: err.Error(),
+			})
+		}
+		return ec.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
+
+	return ec.JSON(http.StatusOK, &models.Response{
+		Status:  "success",
+		Message: "User fetched",
+		Data: map[string]interface{}{
+			"user": user,
+		},
+	})
+}
+
+func GetUsersByGender(ec echo.Context) error{
+	gender :=ec.Param("gender")
+	ctx:=ec.Request().Context()
+	if(gender!="M" &&   gender!="F"&&   gender!="O"){
+		return ec.JSON(http.StatusBadRequest,&models.Response{
+			Status: "fail",
+			Message : "Gender should be M ,F or O",
+
+		})}
+
+		users,err:=db.Queries.GetUsersByGender(ctx,gender)
+  if (err!=nil){
+			return ec.JSON(http.StatusInternalServerError,&models.Response{
+				Status: "fail",
+				Message: err.Error(),
+
+			})
+		}
+
+		return ec.JSON(http.StatusOK,&models.Response{
+			Status: "success",
+			Message: "Users fetched successfully",
+			Data: map[string]interface{}{
+				"users": users,
+
+			},
+
+
+		})
+
+
+
+
+}
+
+func GetTeamAdmin(c echo.Context) error {
+	ctx := c.Request().Context()
+	teamIDStr := c.Param("id")
+	
+	teamID, err := uuid.Parse(teamIDStr)
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: "Invalid team ID format",
+		})
+	}
+
+
+	team, err := db.Queries.GetTeamById(ctx, pgtype.UUID{Bytes: teamID, Valid: true})
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Status:  "fail",
+				Message: "Team not found",
+			})
+		}
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: "Failed to fetch team",
+		})
+	}
+	teampgUUID := pgtype.UUID{
+	Bytes: teamID,
+	Valid: true,
+}
+
+	teamMembers, err := db.Queries.GetUsersByTeamId(ctx,	teampgUUID )
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: "Failed to fetch team members",
+		})
+	}
+	idea, err := db.Queries.GetIdeaByTeamID(ctx, pgtype.UUID{Bytes: teamID, Valid: true})
+	if err != nil {
+		if !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, pgx.ErrNoRows) {
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Status:  "fail",
+				Message: "Failed to fetch idea",
+			})
+		}
+			idea = sqlc.GetIdeaByTeamIDRow{}
+	}
+
+	scores, err := db.Queries.GetScoresByTeam(ctx, pgtype.UUID{Bytes: teamID, Valid: true})
+	if err != nil {
+			if !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, pgx.ErrNoRows) {
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Status:  "fail",
+				Message: "Failed to fetch scores",
+			})
+		}
+			scores = []sqlc.Score{}
+	}
+
+	return c.JSON(http.StatusOK, &models.Response{
+		Status:  "success",
+		Message: "Team fetched successfully",
+		Data: map[string]interface{}{
+			"team":         team,
+			"team_members": teamMembers,
+			"idea":         idea,
+			"scores":       scores,
+		},
+	})
+}
+
+func GetTeamLeaderByID(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	teamIDStr := c.Param("id")
+	teamID, err := uuid.Parse(teamIDStr)
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: "Invalid team ID format",
+		})
+	}
+
+
+		teampgUUID := pgtype.UUID{
+	Bytes: teamID,
+	Valid: true,
+}
+
+	users, err := db.Queries.GetUsersByTeamId(ctx, teampgUUID)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: "Failed to fetch team members",
+		})
+	}
+
+	var leaderUser sqlc.User
+	leaderFound := false
+	for _, member := range users {
+		user, err := db.Queries.GetUserByEmail(ctx, member.Email)
+		if err == nil && user.IsLeader {
+			leaderUser = user
+			leaderFound = true
+			break
+		}
+	}
+
+	if !leaderFound {
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Status:  "fail",
+			Message: "Team leader not found",
+		})
+	}
+
+	return c.JSON(http.StatusOK, &models.Response{
+		Status:  "success",
+		Message: "Team leader fetched successfully",
+		Data: map[string]interface{}{
+			"user": leaderUser,
+		},
+	})
+}
+func GetTeamsByTrack(c echo.Context)error{
+   trackParam:=c.Param("track")
+
+	track := strings.ToLower(trackParam)
+
+	teams,err := db.Queries.GetTeamByTrack(c.Request().Context(),track)
+
+	if err!=nil{
+		return c.JSON(http.StatusInternalServerError,&models.Response {
+			Status : "fail",
+			Message: err.Error(),
+
+		})
+
+	}
+
+	return c.JSON(http.StatusOK,&models.Response{
+		Status:"success",
+		Message : "Teams fetched successfully by track",
+		Data: map[string]interface {}{
+			"teams": teams,
+
+		},
+
+	})
+
+	 
+}
+func BanUser(c echo.Context) error {
+	var payload dto.BanUserRequest
+
+	if err := c.Bind(&payload); err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
+
+	if err := utils.Validate.Struct(payload); err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status: "fail",
+			Data:   utils.FormatValidationErrors(err),
+		})
+	}
+
+	ctx := c.Request().Context()
+
+	_, err := db.Queries.GetUserByEmail(ctx, payload.Email)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Status:  "fail",
+				Message: "User does not exist",
+			})
+		}
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
+	err = db.Queries.BanUser(ctx, payload.Email)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
+
+	return c.JSON(http.StatusOK, &models.Response{
+		Status:  "success",
+		Message: "User banned successfully",
+		Data:    map[string]interface{}{},
+	})
+}
+
+func UnbanUser(c echo.Context) error {
+	var payload dto.UnbanUserRequest
+
+	if err := c.Bind(&payload); err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
+
+	if err := utils.Validate.Struct(payload); err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status: "fail",
+			Data:   utils.FormatValidationErrors(err),
+		})
+	}
+
+	ctx := c.Request().Context()
+
+	_, err := db.Queries.GetUserByEmail(ctx, payload.Email)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Status:  "fail",
+				Message: "User does not exist",
+			})
+		}
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
+
+	err = db.Queries.UnbanUser(ctx, payload.Email)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
+
+	return c.JSON(http.StatusOK, &models.Response{
+		Status:  "success",
+		Message: "User unbanned successfully",
+		Data:    map[string]interface{}{},
+	})
+}
+
+
+
+
+
+

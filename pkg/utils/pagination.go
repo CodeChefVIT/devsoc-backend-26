@@ -44,4 +44,16 @@ func GetNextCursor(items []sqlc.Idea) pgtype.UUID{
 		}
 		return last
 	}
+func GetNextUserCursor(users []sqlc.GetAllUsersRow) pgtype.UUID {
+	if len(users) == 0 {
+		return pgtype.UUID{Valid: false}
+	}
+
+	last := users[len(users)-1].ID
+	if !last.Valid {
+		return pgtype.UUID{Valid: false}
+	}
+
+	return last
+}
 

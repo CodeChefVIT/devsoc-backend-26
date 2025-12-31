@@ -1,5 +1,7 @@
 package dto
 
+import "github.com/google/uuid"
+
 type CreateTeamRequest struct {
 	Name string `json:"name" validate:"required"`
 }
@@ -10,4 +12,13 @@ type UpdateTeamRequest struct {
 	RoundQualified *int32  `json:"round_qualified" validate:"omitempty,gte=0"`
 	IsBanned       *bool   `json:"is_banned"`
 	TotalScore     *int32  `json:"total_score" validate:"omitempty,gte=0"`
+}
+
+
+type BanTeamRequest struct {
+	TeamId uuid.UUID `json:"id" validate:"required"`
+}
+
+type UnBanTeamRequest struct {
+	TeamId uuid.UUID `json:"id" validate:"required"`
 }
