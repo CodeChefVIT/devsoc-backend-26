@@ -32,7 +32,6 @@ func AdminRoutes(api *echo.Group) {
 	// moderation
 	admin.POST("/ban", controllers.BanUser)
 	admin.POST("/unban", controllers.UnbanUser)
-	admin.POST("/ban/team", controllers.BanTeam)
-	admin.POST("/unban/team", controllers.UnBanTeam)
+
 }
 
