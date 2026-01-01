@@ -42,7 +42,7 @@ func CheckTeamBan(next echo.HandlerFunc) echo.HandlerFunc {
 			})
 		}
 
-		team, err := db.Queries.GetTeamByCode(c.Request().Context(), user.TeamID.String())
+		team, err := db.Queries.GetTeamById(c.Request().Context(), user.TeamID)
 		if err != nil {
 			return c.JSON(http.StatusNotFound, models.Response{
 				Status:  "fail",
@@ -58,3 +58,4 @@ func CheckTeamBan(next echo.HandlerFunc) echo.HandlerFunc {
 		return next(c)
 	}
 }
+

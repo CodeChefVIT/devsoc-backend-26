@@ -42,7 +42,7 @@ func main() {
 			"status": "devsoc-backend-26 running",
 		})
 	})
-
+  utils.InitValidator()
 	e.Use(middlewares.RequestLogger)
 	router.RegisterRoute(e)
 

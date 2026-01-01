@@ -9,4 +9,5 @@ func authRoutes(api *echo.Group) {
 	auth := api.Group("/auth")
 	auth.POST("/request-otp", handlers.RequestOTP)
 	auth.POST("/verify-otp", handlers.VerifyOTP)
+	
 }
