@@ -36,7 +36,7 @@ type Log struct {
 	IpAddress pgtype.Text
 	UserAgent pgtype.Text
 	Body      []byte
-	CreatedBy pgtype.UUID
+	CreatedBy pgtype.Text
 	CreatedAt pgtype.Timestamp
 }
 
