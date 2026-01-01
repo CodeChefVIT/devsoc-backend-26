@@ -6,10 +6,10 @@ CREATE TABLE logs (
   url TEXT NOT NULL,
   ip_address TEXT,
   user_agent TEXT,
-  body JSONB,
-  created_by UUID,
+  body JSON,
+  created_by TEXT,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- +goose Down
-DROP TABLE logs;
+DROP TABLE logs;"

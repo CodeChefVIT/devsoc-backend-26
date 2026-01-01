@@ -32,7 +32,7 @@ type CreateLogParams struct {
 	IpAddress pgtype.Text
 	UserAgent pgtype.Text
 	Body      []byte
-	CreatedBy pgtype.UUID
+	CreatedBy pgtype.Text
 }
 
 func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) error {
@@ -66,7 +66,7 @@ LIMIT $2
 `
 
 type GetLogsByUserParams struct {
-	CreatedBy pgtype.UUID
+	CreatedBy pgtype.Text
 	Limit     int32
 }
 
