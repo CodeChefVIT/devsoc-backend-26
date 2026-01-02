@@ -31,3 +31,6 @@ dump.txt
 main
 *templ.go
 .DS_Store
+
+# Generated Certificates
+elasticsearch/certs
