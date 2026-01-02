@@ -1,4 +1,21 @@
 services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.2.3
+    container_name: elastic
+    env_file:
+      - .env
+    ports:
+      - 127.0.0.1:9200:9200
+    volumes:
+      - elastic_data:/usr/share/elasticsearch/data
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+
   postgres:
     image: postgres:16
     container_name: postgres
@@ -33,7 +50,9 @@ services:
     depends_on:
       - postgres
       - redis
+      - elasticsearch
 
 volumes:
   postgres_data:
   redis_data:
+  elastic_data:
