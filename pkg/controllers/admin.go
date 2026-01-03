@@ -203,88 +203,26 @@ func UploadPanelsCSV(c echo.Context) error {
     defer src.Close()
 
     reader := csv.NewReader(src)
-    rows, err := reader.ReadAll()
+    rows, err := utils.ValidatePanelCSV(reader)
     if err != nil {
         return c.JSON(http.StatusBadRequest, &models.Response{
             Status:  "fail",
-            Message: "invalid csv file",
+            Message: err.Error(),
             Data:    map[string]string{"error": err.Error()},
         })
     }
-    // validating panel_no and members
-    if len(rows) == 0 {
-        return c.JSON(http.StatusBadRequest, &models.Response{
-            Status:  "fail",
-            Message: "empty csv",
-        })
-    }
-
     for i, row := range rows {
         if i == 0 {
             continue
         }
-        if len(row) < 2 {
+		 panelNo, members, err := utils.ValidatePanelRow(i, row)
+        if err!=nil {
             return c.JSON(http.StatusBadRequest, &models.Response{
                 Status:  "fail",
-                Message: "invalid csv format: expected at least 2 columns",
+                Message: err.Error(),
                 Data:    map[string]interface{}{"row_index": i, "row": row},
             })
         }
-
-        no, err := strconv.Atoi(strings.TrimSpace(row[0]))
-        if err != nil {
-            return c.JSON(http.StatusBadRequest, &models.Response{
-                Status:  "fail",
-                Message: "invalid panel number",
-                Data:    map[string]interface{}{"row_index": i, "value": row[0]},
-            })
-        }
-
-        membersRaw := strings.Split(row[1], ";")
-        var members []models.PanelMember
-
-        for _, m := range membersRaw {
-            parts := strings.Split(strings.TrimSpace(m), ":")
-            if len(parts) != 2 {
-                return c.JSON(http.StatusBadRequest, &models.Response{
-                    Status:  "fail",
-                    Message: "invalid member format; expected 'name:domain|domain'",
-                    Data:    map[string]interface{}{"row_index": i, "member": m},
-                })
-            }
-
-            name := strings.TrimSpace(parts[0])
-            if name == "" {
-                return c.JSON(http.StatusBadRequest, &models.Response{
-                    Status:  "fail",
-                    Message: "member name empty",
-                    Data:    map[string]interface{}{"row_index": i},
-                })
-            }
-
-            domainParts := strings.Split(parts[1], "|")
-            domains := make([]string, 0, len(domainParts))
-            for _, d := range domainParts {
-                d = strings.TrimSpace(d)
-                if d != "" {
-                    domains = append(domains, d)
-                }
-            }
-
-            if len(domains) == 0 {
-                return c.JSON(http.StatusBadRequest, &models.Response{
-                    Status:  "fail",
-                    Message: "member must have at least one domain",
-                    Data:    map[string]interface{}{"row_index": i, "name": name},
-                })
-            }
-
-            members = append(members, models.PanelMember{
-                Name:    name,
-                Domains: domains,
-            })
-        }
-
         panel := models.Panel{Members: members}
         panelJSON, err := json.Marshal(panel)
         if err != nil {
@@ -296,7 +234,7 @@ func UploadPanelsCSV(c echo.Context) error {
         }
 
         if err := db.Queries.UpsertPanel(c.Request().Context(), sqlc.UpsertPanelParams{
-            PanelNo:   int32(no),
+            PanelNo:   int32(panelNo),
             PanelJson: panelJSON,
         }); err != nil {
             return c.JSON(http.StatusInternalServerError, &models.Response{

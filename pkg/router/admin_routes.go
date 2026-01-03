@@ -7,7 +7,6 @@ import (
 
 func AdminRoutes(api *echo.Group) {
 	admin := api.Group("/admin")
-	// admin.Use(middlewares.CheckIsAdmin, middlewares.CheckIsPanel)
 	// admin.Use(middlewares.JWTAuth)
 
 	admin.GET("/ideas/filter", controllers.GetIdeasByTrack)
