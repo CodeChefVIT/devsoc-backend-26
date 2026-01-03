@@ -88,7 +88,7 @@ func CreateComment(c echo.Context) error {
 		CreatedAt: comment.CreatedAt.Time,
 	}
 
-	return c.JSON(http.StatusCreated, resp)
+	return c.JSON(http.StatusCreated, echo.Map{"message": "comment created", "comment": resp})
 }
 
 func GetComment(c echo.Context) error {
@@ -153,7 +153,7 @@ func GetComment(c echo.Context) error {
 		CreatedAt: comment.CreatedAt.Time,
 	}
 
-	return c.JSON(http.StatusOK, resp)
+	return c.JSON(http.StatusOK, echo.Map{"message": "comment fetched", "comment": resp})
 }
 
 func UpdateComment(c echo.Context) error {
@@ -223,7 +223,7 @@ func UpdateComment(c echo.Context) error {
 		CreatedAt: updatedComment.CreatedAt.Time,
 	}
 
-	return c.JSON(http.StatusOK, resp)
+	return c.JSON(http.StatusOK, echo.Map{"message": "comment updated", "comment": resp})
 }
 
 func DeleteComment(c echo.Context) error {
@@ -292,5 +292,5 @@ func DeleteComment(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "invalid team id or round number and could not delete comment"})
 	}
 
-	return c.JSON(http.StatusOK, "comment deleted")
+	return c.JSON(http.StatusOK, echo.Map{"message": "comment deleted"})
 }
