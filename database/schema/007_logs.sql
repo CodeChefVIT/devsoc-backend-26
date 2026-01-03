@@ -12,4 +12,4 @@ CREATE TABLE logs (
 );
 
 -- +goose Down
-DROP TABLE logs;"
+DROP TABLE logs;
