@@ -14,6 +14,9 @@ type cfg struct {
 	PostgresUser     string `env:"POSTGRES_USER,notEmpty"`
 	PostgresPassword string `env:"POSTGRES_PASSWORD,notEmpty"`
 	PostgresDB       string `env:"POSTGRES_DB,notEmpty"`
+	RedisHost        string `env:"REDIS_HOST" envDefault:"127.0.0.1"`
+	RedisPort        string `env:"REDIS_PORT" envDefault:"6379"`
+	RedisPassword    string `env:"REDIS_PASSWORD"`
 }
 
 var Config cfg
