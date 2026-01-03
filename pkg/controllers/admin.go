@@ -8,12 +8,14 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
+	rds "github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -223,27 +225,37 @@ func UploadPanelsCSV(c echo.Context) error {
                 Data:    map[string]interface{}{"row_index": i, "row": row},
             })
         }
-        panel := models.Panel{Members: members}
-        panelJSON, err := json.Marshal(panel)
-        if err != nil {
-            return c.JSON(http.StatusInternalServerError, &models.Response{
-                Status:  "fail",
-                Message: "json conversion failed",
-                Data:    map[string]string{"error": err.Error()},
-            })
-        }
+		 lockKey := "panel_lock:" + strconv.Itoa(panelNo)
 
-        if err := db.Queries.UpsertPanel(c.Request().Context(), sqlc.UpsertPanelParams{
+		if err := rds.AcquireLock(lockKey, 20*time.Second); err != nil {
+			return c.JSON(http.StatusConflict, &models.Response{
+				Status:  "fail",
+				Message: "Panel " + strconv.Itoa(panelNo) + " is being modified by another admin",
+			})
+		}
+		var upsertErr error
+		func(){
+			defer rds.ReleaseLock(lockKey)
+        	panel := models.Panel{Members: members}
+        	panelJSON, err := json.Marshal(panel)
+        	if err != nil {
+			upsertErr = err
+            return;
+		}
+
+        upsertErr = db.Queries.UpsertPanel(c.Request().Context(), sqlc.UpsertPanelParams{
             PanelNo:   int32(panelNo),
             PanelJson: panelJSON,
-        }); err != nil {
-            return c.JSON(http.StatusInternalServerError, &models.Response{
-                Status:  "fail",
-                Message: "failed to upsert panel",
-                Data:    map[string]string{"error": err.Error()},
-            })
-        }
-    }
+        })
+    }()
+	if upsertErr != nil{
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status: "fail",
+			Message: "failed to upsert panel",
+			Data: map[string]string{"error":upsertErr.Error()},
+		})
+	}
+}
 
     return c.JSON(http.StatusOK, &models.Response{
         Status:  "success",
@@ -293,6 +305,15 @@ func DeletePanel(c echo.Context) error {
             Data:    map[string]interface{}{"value": c.Param("panel_no")},
         })
     }
+	lockKey := "panel_lock:" + strconv.Itoa(no)
+
+	if err := rds.AcquireLock(lockKey, 20*time.Second); err != nil {
+		return c.JSON(http.StatusConflict, &models.Response{
+			Status:  "fail",
+			Message: "Panel is being modified by another admin. Please try again after 20 seconds.",
+		})
+	}
+	defer rds.ReleaseLock(lockKey)
 
     rows, err := db.Queries.DeletePanel(c.Request().Context(), int32(no))
     if err != nil {
@@ -358,6 +379,15 @@ func AddPanelMember(c echo.Context) error {
         })
     }
     req.Domains = dd
+	lockKey := "panel_lock:" + strconv.Itoa(req.PanelNo)
+
+	if err := rds.AcquireLock(lockKey, 20*time.Second); err != nil {
+		return c.JSON(http.StatusConflict, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
+	defer rds.ReleaseLock(lockKey)
 
     panelJSON, err := db.Queries.GetPanelByNo(c.Request().Context(), int32(req.PanelNo))
     if err != nil {
@@ -435,6 +465,16 @@ func DeletePanelMember(c echo.Context) error {
             Message: "panel_no must be > 0 and name must be non-empty",
         })
     }
+	lockKey := "panel_lock:" + strconv.Itoa(req.PanelNo)
+
+	if err := rds.AcquireLock(lockKey, 20*time.Second); err != nil {
+		return c.JSON(http.StatusConflict, &models.Response{
+			Status:  "fail",
+			Message: "Panel is being modified by another admin. Please try again after 20 seconds.",
+		})
+	}
+	defer rds.ReleaseLock(lockKey)
+
 
     panelJSON, err := db.Queries.GetPanelByNo(c.Request().Context(), int32(req.PanelNo))
     if err != nil {
