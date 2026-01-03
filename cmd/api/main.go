@@ -25,7 +25,7 @@ func main() {
 				allowedOrigin := os.Getenv("FRONTEND_URL")
 				if origin == allowedOrigin {
 					c.Response().Header().Set("Access-Control-Allow-Origin", allowedOrigin)
-					c.Response().Header().Set("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
+					c.Response().Header().Set("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS")
 					c.Response().Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 					c.Response().Header().Set("Access-Control-Allow-Credentials", "true")
 					if c.Request().Method == "OPTIONS" {
@@ -42,7 +42,7 @@ func main() {
 			"status": "devsoc-backend-26 running",
 		})
 	})
-  utils.InitValidator()
+	utils.InitValidator()
 	e.Use(middlewares.RequestLogger)
 	router.RegisterRoute(e)
 
