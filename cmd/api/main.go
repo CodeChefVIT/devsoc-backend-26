@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/elastic"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/router"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
@@ -14,6 +15,7 @@ import (
 func main() {
 	utils.LoadConfig()
 	utils.InitDB()
+	elastic.InitElasticClient()
 
 	e := echo.New()
 
@@ -42,7 +44,7 @@ func main() {
 			"status": "devsoc-backend-26 running",
 		})
 	})
-  utils.InitValidator()
+	utils.InitValidator()
 	e.Use(middlewares.RequestLogger)
 	router.RegisterRoute(e)
 
