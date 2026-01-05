@@ -1,5 +1,7 @@
 package dto
 
+import "time"
+
 type Log struct {
 	Type      string      `json:"type"`
 	Method    string      `json:"method"`
@@ -8,4 +10,5 @@ type Log struct {
 	UserAgent string      `json:"user_agent"`
 	Body      interface{} `json:"body"`
 	CreatedBy *string     `json:"created_by"`
+	CreatedAt time.Time   `json:"created_at"`
 }
