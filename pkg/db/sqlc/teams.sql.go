@@ -182,6 +182,19 @@ func (q *Queries) GetTeamByTrack(ctx context.Context, track string) ([]GetTeamBy
 	return items, nil
 }
 
+const getTeamIDByCode = `-- name: GetTeamIDByCode :one
+SELECT id
+FROM teams
+WHERE code = $1
+`
+
+func (q *Queries) GetTeamIDByCode(ctx context.Context, code string) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, getTeamIDByCode, code)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const updateTeam = `-- name: UpdateTeam :exec
 UPDATE teams
 SET name = $1,

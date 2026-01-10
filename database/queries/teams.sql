@@ -21,6 +21,11 @@ SELECT *
 FROM teams
 WHERE code = $1;
 
+-- name: GetTeamIDByCode :one
+SELECT id
+FROM teams
+WHERE code = $1;
+
 -- name: GetAllTeams :many
 SELECT *
 FROM teams;
