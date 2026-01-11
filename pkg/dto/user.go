@@ -10,5 +10,7 @@ type UnbanUserRequest struct {
 type JoinTeamRequest struct {
 	TeamCode string `json:"team_code" validate:"required"`
 }
-
+type AcceptRequest struct {
+	Email string `json:"email" validate:"required,email"`
+}
 

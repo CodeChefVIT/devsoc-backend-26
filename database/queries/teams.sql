@@ -47,3 +47,12 @@ FROM teams t
 LEFT JOIN ideas i ON i.team_id = t.id
 WHERE i.track = $1;
 
+-- name: GetTeamSizeByID :one
+SELECT team_size
+FROM teams
+WHERE id = $1;
+
+-- name: IncrementTeamSize :exec
+UPDATE teams
+SET team_size = team_size + 1
+WHERE id = $1;

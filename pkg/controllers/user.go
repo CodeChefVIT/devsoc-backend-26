@@ -1,11 +1,16 @@
 package controllers
+
 import (
+	//"context"
+	//"fmt"
 	"net/http"
-	"time"	
+	"time"
+
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/labstack/echo/v4"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 )
 func JoinTeam(c echo.Context) error {
 	ctx := c.Request().Context()
@@ -109,3 +114,64 @@ func GetRequests(c echo.Context) error {
 		"requests": requests,
 	})
 }	
+func AcceptRequest(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	me, ok := c.Get("email").(string)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "Unauthorized"})
+	}
+	var req dto.AcceptRequest
+	if err := c.Bind(&req); err != nil || req.Email == "" {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "invalid request"})
+	}
+	teamID, err := db.Queries.GetTeamIDByEmail(ctx, me)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to verify team"})
+	}
+
+	teamKey := teamID.String()
+	userKey := req.Email
+
+	isMember, err := redis.RequestManager.SIsMember(ctx, teamKey, userKey).Result()
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "Internal error"})
+	}
+	if !isMember {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "no pending request from user"})
+	}
+	exists, err := db.Queries.UserExistsByEmail(ctx, req.Email)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "internal server error"})
+	}
+	if !exists {
+		return c.JSON(http.StatusNotFound, echo.Map{"error": "user not found"})
+	}
+	userTeamID, err := db.Queries.GetTeamIDByEmail(ctx, req.Email)
+	if err == nil && userTeamID.Valid {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "user already in a team"})
+	}
+
+	teamSize, err := db.Queries.GetTeamSizeByID(ctx, teamID)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to get team size"})
+	}
+	if teamSize >= 5 {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "team is full"})
+	}
+	err = db.Queries.UpdateTeamByEmail(ctx, sqlc.UpdateTeamByEmailParams{
+		TeamID: teamID,
+		Email:  req.Email,
+	})
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to add user to team"})
+	}
+	err = db.Queries.IncrementTeamSize(ctx, teamID)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to update team size"})
+	}
+	redis.RequestManager.SRem(ctx, teamKey, userKey)
+	return c.JSON(http.StatusOK, echo.Map{
+		"message": "user added to team successfully",
+	})
+}

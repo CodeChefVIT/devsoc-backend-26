@@ -13,4 +13,6 @@ func UserRoutes(api *echo.Group) {
 	user.PATCH("/submit", controllers.UpdateSubmission, middlewares.JWTAuth)
 	user.POST("/join", controllers.JoinTeam, middlewares.JWTAuth)
 	user.POST("/popatlal", controllers.CancelRequest, middlewares.JWTAuth)
+	user.GET("/requests", controllers.GetRequests, middlewares.JWTAuth)
+	user.POST("/accept", controllers.AcceptRequest, middlewares.JWTAuth)
 }
