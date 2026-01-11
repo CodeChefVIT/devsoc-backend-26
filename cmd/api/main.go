@@ -6,7 +6,7 @@ import (
 	"os"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
-	// "github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/router"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/labstack/echo/v4"
@@ -15,7 +15,8 @@ import (
 func main() {
 	utils.LoadConfig()
 	utils.InitDB()
-	// redis.InitRedis()
+	redis.InitRedis()
+	redis.InitRequestManager()
 
 	e := echo.New()
 

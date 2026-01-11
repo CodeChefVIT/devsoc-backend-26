@@ -202,6 +202,31 @@ components:
         - created_by
         - created_at
 
+    JoinTeamRequest:
+      type: object
+      properties:
+        team_code:
+          type: string
+      required:
+        - team_code
+
+    AcceptRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+        - email
+
+    UserRequestsResponse:
+      type: object
+      properties:
+        requests:
+          type: array
+          items:
+            type: string
+
 paths:
   # team routes
   /teams:
@@ -705,3 +730,145 @@ paths:
                       type: string
                     total_score:
                       type: integer
+
+  # user routes
+  /user/submit:
+    post:
+      summary: Create or submit a team submission
+      tags: [Teams]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Submission'
+      responses:
+        "201":
+          description: Submission created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+        "400": { description: Invalid request }
+        "401": { description: Unauthorized }
+
+    patch:
+      summary: Update an existing submission
+      tags: [Teams]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                title: { type: string }
+                description: { type: string }
+                track: { type: string }
+                github_link: { type: string }
+                figma_link: { type: string }
+                other_link: { type: string }
+              required:
+                - id
+      responses:
+        "200":
+          description: Submission updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+        "400": { description: Invalid request }
+        "401": { description: Unauthorized }
+        "404": { description: Submission not found }
+
+  /user/join:
+    post:
+      summary: Send a join-team request
+      tags: [Teams]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinTeamRequest'
+      responses:
+        "200":
+          description: Join request sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+        "400": { description: Bad request / already have a pending request }
+        "401": { description: Unauthorized }
+        "404": { description: Team not found }
+
+  /user/cancel:
+    post:
+      summary: Cancel a pending join request
+      tags: [Teams]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Join request cancelled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+        "400": { description: No pending join request found }
+        "401": { description: Unauthorized }
+
+  /user/requests:
+    get:
+      summary: Get pending join requests for the caller's team
+      tags: [Teams]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of pending requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRequestsResponse'
+        "401": { description: Unauthorized }
+        "404": { description: User or team not found }
+
+  /user/accept:
+    post:
+      summary: Accept a user's join request (adds user to team)
+      tags: [Teams]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptRequest'
+      responses:
+        "200":
+          description: User added to team
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+        "400": { description: Bad request / user already in a team / team full }
+        "401": { description: Unauthorized }
+        "404": { description: User not found }
+        "500": { description: Internal server error }
