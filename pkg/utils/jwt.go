@@ -22,13 +22,14 @@ func CreateAccessToken(user *sqlc.User) (string, error) {
 	t.Set("role", user.Role)
 	t.Set("token_type", "access")
 	t.Set(jwt.IssuedAtKey, time.Now())
-	t.Set(jwt.ExpirationKey, time.Now().Add(15*time.Minute))
+	// set access token expiry to 1 hour
+	t.Set(jwt.ExpirationKey, time.Now().Add(1*time.Hour))
 
 	signed, err := jwt.Sign(t, jwt.WithKey(jwa.HS256, jwtKey))
 	return string(signed), err
 }
 
-// Refresh token (2 ghante)
+// Refresh token (2 hours)
 func CreateRefreshToken(user *sqlc.User) (string, error) {
 	t := jwt.New()
 
@@ -37,7 +38,8 @@ func CreateRefreshToken(user *sqlc.User) (string, error) {
 	t.Set("email", user.Email)
 	t.Set("token_type", "refresh")
 	t.Set(jwt.IssuedAtKey, time.Now())
-	t.Set(jwt.ExpirationKey, time.Now().Add(7*24*time.Hour))
+	// set refresh token expiry to 2 ghante
+	t.Set(jwt.ExpirationKey, time.Now().Add(2*time.Hour))
 
 	signed, err := jwt.Sign(t, jwt.WithKey(jwa.HS256, jwtKey))
 	return string(signed), err
