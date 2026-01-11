@@ -42,12 +42,43 @@ func VerifyOTP(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, "invalid request")
 	}
 
-	token, err := controllers.VerifyOTP(req.Email, req.OTP)
+	// adedd both ref n access tokens
+	user, accessToken, refreshToken, err := controllers.VerifyOTPAndLogin(c.Request().Context(), req.Email, req.OTP)
 	if err != nil {
 		return c.JSON(http.StatusUnauthorized, "invalid or expired otp")
 	}
 
-	return c.JSON(http.StatusOK, map[string]string{
-		"token": token,
+	// Set HTTP-only cookies
+	c.SetCookie(&http.Cookie{
+		Name:     "access_token",
+		Value:    accessToken,
+		MaxAge:   3600, // 1 ghanta
+		HttpOnly: true,
+		Secure:   true,
+		Path:     "/",
+		SameSite: http.SameSiteNoneMode,
+	})
+
+	c.SetCookie(&http.Cookie{
+		Name:     "refresh_token",
+		Value:    refreshToken,
+		MaxAge:   7200, // 2 ghante
+		HttpOnly: true,
+		Secure:   true,
+		Path:     "/",
+		SameSite: http.SameSiteNoneMode,
+	})
+
+	return c.JSON(http.StatusOK, map[string]interface{}{
+		"status":        "success",
+		"message":       "login successful",
+		"access_token":  accessToken,
+		"refresh_token": refreshToken,
+		"user": map[string]interface{}{
+			"id":    user.ID,
+			"email": user.Email,
+			"name":  user.Name,
+			"role":  user.Role,
+		},
 	})
 }

@@ -275,6 +275,34 @@ func (q *Queries) GetUserIDByEmail(ctx context.Context, email string) (pgtype.UU
 	return id, err
 }
 
+// @soham or any one check
+const getUserById = `-- name: GetUserById :one
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete FROM users WHERE id = $1
+`
+
+func (q *Queries) GetUserById(ctx context.Context, id pgtype.UUID) (User, error) {
+	row := q.db.QueryRow(ctx, getUserById, id)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.TeamID,
+		&i.Name,
+		&i.Email,
+		&i.PhoneNo,
+		&i.RegNo,
+		&i.Gender,
+		&i.HostelBlock,
+		&i.RoomNo,
+		&i.GithubProfile,
+		&i.Role,
+		&i.IsLeader,
+		&i.IsVerified,
+		&i.IsBanned,
+		&i.IsProfileComplete,
+	)
+	return i, err
+}
+
 const getUsersByGender = `-- name: GetUsersByGender :many
 SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete FROM users WHERE gender = $1
 `

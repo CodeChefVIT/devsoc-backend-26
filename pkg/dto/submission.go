@@ -10,8 +10,8 @@ type Create struct {
 }
 
 type Update struct {
-	Title       string `json:"title"`
+	Title      string `json:"title"`
 	GithubLink string `json:"github_link"`
-	FigmaLink string `json:"figma_link"`
-	OtherLink string `json:"other_link"`
+	FigmaLink  string `json:"figma_link"`
+	OtherLink  string `json:"other_link"`
 }

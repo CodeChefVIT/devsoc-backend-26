@@ -213,4 +213,3 @@ func DeleteScore(c echo.Context) error {
 		"message": "score successfully deleted",
 	})
 }
-

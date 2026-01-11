@@ -9,7 +9,7 @@ type Round struct {
 }
 
 type TeamLeaderboard struct {
-	TeamCode  string 	 `json:"team_code"`
+	TeamCode     string  `json:"team_code"`
 	TeamName     string  `json:"team_name"`
 	Rounds       []Round `json:"rounds"`
 	OverallTotal int     `json:"overall_total"`

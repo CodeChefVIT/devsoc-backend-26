@@ -2,7 +2,6 @@ package utils
 
 import (
 	"fmt"
-
 	"github.com/caarlos0/env/v11"
 	"github.com/joho/godotenv"
 )
@@ -17,6 +16,8 @@ type cfg struct {
 	RedisHost        string `env:"REDIS_HOST" envDefault:"127.0.0.1"`
 	RedisPort        string `env:"REDIS_PORT" envDefault:"6379"`
 	RedisPassword    string `env:"REDIS_PASSWORD"`
+	JwtSecret        string `env:"JWT_SECRET,notEmpty"` //jWT_SECRET = devsoc_secret
+	CookieSecure     bool   `env:"COOKIE_SECURE" envDefault:"true"`
 }
 
 var Config cfg

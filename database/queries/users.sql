@@ -87,6 +87,9 @@ WHERE team_id = $1::uuid;
 -- name: GetUserByEmail :one
 SELECT * FROM users WHERE email = $1;
 
+-- name: GetUserById :one                       //added this one getUserById 
+SELECT * FROM users WHERE id = $1;
+
 -- name: GetTeamIDByEmail :one
 SELECT team_id
 FROM users

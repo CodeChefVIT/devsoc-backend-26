@@ -198,7 +198,7 @@ func ToggleTeamBan(c echo.Context) error {
 	}
 
 	return c.JSON(http.StatusOK, echo.Map{
-		"message":    "team ban status toggled",
-		"is_banned":  newBanStatus,
+		"message":   "team ban status toggled",
+		"is_banned": newBanStatus,
 	})
 }

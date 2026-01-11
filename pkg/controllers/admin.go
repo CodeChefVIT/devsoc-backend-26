@@ -22,9 +22,6 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-
-
-
 func GetIdeasByTrack(c echo.Context) error {
 	ctx := c.Request().Context()
 	search := c.QueryParam("search")
@@ -57,33 +54,30 @@ func GetIdeasByTrack(c echo.Context) error {
 	})
 }
 
-
-
-func GetAllIdeas(c echo.Context)error{
+func GetAllIdeas(c echo.Context) error {
 	ctx := c.Request().Context()
 	limit, cursor, e := utils.ParseLimitAndCursor(c, 10)
-	if e!=nil{
-		return c.JSON(http.StatusBadRequest,&models.Response{
-			Status: "fail",
+	if e != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
 			Message: e.Error(),
 		})
 	}
 	idea, err := db.Queries.GetAllIdeas(ctx, sqlc.GetAllIdeasParams{
 		Column1: cursor,
-		Limit:limit,
+		Limit:   limit,
 	})
-	if err!=nil{
-		return c.JSON(http.StatusInternalServerError,&models.Response{
-			Status: "error",
-			Message:err.Error(),
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "error",
+			Message: err.Error(),
 		})
 	}
 	return c.JSON(http.StatusOK, &models.Response{
-		Status:"success",
-		Data:idea,
+		Status: "success",
+		Data:   idea,
 	})
 }
-
 
 func GetLeaderBoard(c echo.Context) error {
 	ctx := c.Request().Context()
@@ -114,10 +108,10 @@ func GetLeaderBoard(c echo.Context) error {
 	}
 	var nameParam pgtype.Text
 	if name != "" {
-    nameParam = pgtype.Text{
-        String: name,
-        Valid:  true,
-    }
+		nameParam = pgtype.Text{
+			String: name,
+			Valid:  true,
+		}
 	} else {
 		nameParam = pgtype.Text{Valid: false}
 	}
@@ -148,15 +142,15 @@ func GetLeaderBoard(c echo.Context) error {
 		idx, exists := teamIndex[teamID]
 
 		if !exists {
-        leaderboard = append(leaderboard, models.TeamLeaderboard{
-            TeamCode: row.Code,
-            TeamName:     row.TeamName,
-            Rounds:       []models.Round{},
-            OverallTotal: int(row.OverallTotal),
-        })
-        idx = len(leaderboard) - 1
-        teamIndex[teamID] = idx
-    }
+			leaderboard = append(leaderboard, models.TeamLeaderboard{
+				TeamCode:     row.Code,
+				TeamName:     row.TeamName,
+				Rounds:       []models.Round{},
+				OverallTotal: int(row.OverallTotal),
+			})
+			idx = len(leaderboard) - 1
+			teamIndex[teamID] = idx
+		}
 
 		leaderboard[idx].Rounds = append(
 			leaderboard[idx].Rounds,
@@ -186,46 +180,46 @@ func GetLeaderBoard(c echo.Context) error {
 }
 
 func UploadPanelsCSV(c echo.Context) error {
-    file, err := c.FormFile("file")
-    if err != nil {
-        return c.JSON(http.StatusBadRequest, &models.Response{
-            Status:  "fail",
-            Message: "file not provided",
-        })
-    }
+	file, err := c.FormFile("file")
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: "file not provided",
+		})
+	}
 
-    src, err := file.Open()
-    if err != nil {
-        return c.JSON(http.StatusInternalServerError, &models.Response{
-            Status:  "fail",
-            Message: "failed to open file",
-            Data:    map[string]string{"error": err.Error()},
-        })
-    }
-    defer src.Close()
+	src, err := file.Open()
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: "failed to open file",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
+	defer src.Close()
 
-    reader := csv.NewReader(src)
-    rows, err := utils.ValidatePanelCSV(reader)
-    if err != nil {
-        return c.JSON(http.StatusBadRequest, &models.Response{
-            Status:  "fail",
-            Message: err.Error(),
-            Data:    map[string]string{"error": err.Error()},
-        })
-    }
-    for i, row := range rows {
-        if i == 0 {
-            continue
-        }
-		 panelNo, members, err := utils.ValidatePanelRow(i, row)
-        if err!=nil {
-            return c.JSON(http.StatusBadRequest, &models.Response{
-                Status:  "fail",
-                Message: err.Error(),
-                Data:    map[string]interface{}{"row_index": i, "row": row},
-            })
-        }
-		 lockKey := "panel_lock:" + strconv.Itoa(panelNo)
+	reader := csv.NewReader(src)
+	rows, err := utils.ValidatePanelCSV(reader)
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
+	for i, row := range rows {
+		if i == 0 {
+			continue
+		}
+		panelNo, members, err := utils.ValidatePanelRow(i, row)
+		if err != nil {
+			return c.JSON(http.StatusBadRequest, &models.Response{
+				Status:  "fail",
+				Message: err.Error(),
+				Data:    map[string]interface{}{"row_index": i, "row": row},
+			})
+		}
+		lockKey := "panel_lock:" + strconv.Itoa(panelNo)
 
 		if err := rds.AcquireLock(lockKey, 20*time.Second); err != nil {
 			return c.JSON(http.StatusConflict, &models.Response{
@@ -234,77 +228,77 @@ func UploadPanelsCSV(c echo.Context) error {
 			})
 		}
 		var upsertErr error
-		func(){
+		func() {
 			defer rds.ReleaseLock(lockKey)
-        	panel := models.Panel{Members: members}
-        	panelJSON, err := json.Marshal(panel)
-        	if err != nil {
-			upsertErr = err
-            return;
+			panel := models.Panel{Members: members}
+			panelJSON, err := json.Marshal(panel)
+			if err != nil {
+				upsertErr = err
+				return
+			}
+
+			upsertErr = db.Queries.UpsertPanel(c.Request().Context(), sqlc.UpsertPanelParams{
+				PanelNo:   int32(panelNo),
+				PanelJson: panelJSON,
+			})
+		}()
+		if upsertErr != nil {
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Status:  "fail",
+				Message: "failed to upsert panel",
+				Data:    map[string]string{"error": upsertErr.Error()},
+			})
 		}
-
-        upsertErr = db.Queries.UpsertPanel(c.Request().Context(), sqlc.UpsertPanelParams{
-            PanelNo:   int32(panelNo),
-            PanelJson: panelJSON,
-        })
-    }()
-	if upsertErr != nil{
-		return c.JSON(http.StatusInternalServerError, &models.Response{
-			Status: "fail",
-			Message: "failed to upsert panel",
-			Data: map[string]string{"error":upsertErr.Error()},
-		})
 	}
-}
 
-    return c.JSON(http.StatusOK, &models.Response{
-        Status:  "success",
-        Message: "Panels uploaded successfully",
-    })
+	return c.JSON(http.StatusOK, &models.Response{
+		Status:  "success",
+		Message: "Panels uploaded successfully",
+	})
 }
 
 func GetPanels(c echo.Context) error {
-    panels, err := db.Queries.GetAllPanels(c.Request().Context())
-    if err != nil {
-        return c.JSON(http.StatusInternalServerError, &models.Response{
-            Status:  "fail",
-            Message: "failed to fetch panels",
-            Data:    map[string]string{"error": err.Error()},
-        })
-    }
+	panels, err := db.Queries.GetAllPanels(c.Request().Context())
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: "failed to fetch panels",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
 
-    var res []map[string]interface{}
-    for _, p := range panels {
-        var panel models.Panel
-        if err := json.Unmarshal(p.PanelJson, &panel); err != nil {
-            res = append(res, map[string]interface{}{
-                "panel_no":   p.PanelNo,
-                "panel_json": nil,
-                "error":      "invalid panel_json",
-            })
-            continue
-        }
-        res = append(res, map[string]interface{}{
-            "panel_no":   p.PanelNo,
-            "panel_json": panel,
-        })
-    }
+	var res []map[string]interface{}
+	for _, p := range panels {
+		var panel models.Panel
+		if err := json.Unmarshal(p.PanelJson, &panel); err != nil {
+			res = append(res, map[string]interface{}{
+				"panel_no":   p.PanelNo,
+				"panel_json": nil,
+				"error":      "invalid panel_json",
+			})
+			continue
+		}
+		res = append(res, map[string]interface{}{
+			"panel_no":   p.PanelNo,
+			"panel_json": panel,
+		})
+	}
 
-    return c.JSON(http.StatusOK, &models.Response{
-        Status: "success",
-        Data:   res,
-    })
+	return c.JSON(http.StatusOK, &models.Response{
+		Status: "success",
+		Data:   res,
+	})
 }
 
 func DeletePanel(c echo.Context) error {
-    no, err := strconv.Atoi(c.Param("panel_no"))
-    if err != nil {
-        return c.JSON(http.StatusBadRequest, &models.Response{
-            Status:  "fail",
-            Message: "invalid panel number",
-            Data:    map[string]interface{}{"value": c.Param("panel_no")},
-        })
-    }
+	no, err := strconv.Atoi(c.Param("panel_no"))
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: "invalid panel number",
+			Data:    map[string]interface{}{"value": c.Param("panel_no")},
+		})
+	}
 	lockKey := "panel_lock:" + strconv.Itoa(no)
 
 	if err := rds.AcquireLock(lockKey, 20*time.Second); err != nil {
@@ -315,70 +309,70 @@ func DeletePanel(c echo.Context) error {
 	}
 	defer rds.ReleaseLock(lockKey)
 
-    rows, err := db.Queries.DeletePanel(c.Request().Context(), int32(no))
-    if err != nil {
-        return c.JSON(http.StatusInternalServerError, &models.Response{
-            Status:  "fail",
-            Message: "failed to delete panel",
-            Data:    map[string]string{"error": err.Error()},
-        })
-    }
+	rows, err := db.Queries.DeletePanel(c.Request().Context(), int32(no))
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: "failed to delete panel",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
 
-    if rows == 0 {
-        return c.JSON(http.StatusNotFound, &models.Response{
-            Status:  "fail",
-            Message: "panel not found",
-        })
-    }
+	if rows == 0 {
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Status:  "fail",
+			Message: "panel not found",
+		})
+	}
 
-    return c.JSON(http.StatusOK, &models.Response{
-        Status:  "success",
-        Message: "panel deleted",
-    })
+	return c.JSON(http.StatusOK, &models.Response{
+		Status:  "success",
+		Message: "panel deleted",
+	})
 }
 
 func AddPanelMember(c echo.Context) error {
-    var req struct {
-        PanelNo int      `json:"panel_no"`
-        Name    string   `json:"name"`
-        Domains []string `json:"domains"`
-    }
+	var req struct {
+		PanelNo int      `json:"panel_no"`
+		Name    string   `json:"name"`
+		Domains []string `json:"domains"`
+	}
 
-    if err := c.Bind(&req); err != nil {
-        return c.JSON(http.StatusBadRequest, &models.Response{
-            Status:  "fail",
-            Message: "invalid payload",
-            Data:    map[string]string{"error": err.Error()},
-        })
-    }
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: "invalid payload",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
 
-    req.Name = strings.TrimSpace(req.Name)
-    if req.PanelNo <= 0 || req.Name == "" {
-        return c.JSON(http.StatusBadRequest, &models.Response{
-            Status:  "fail",
-            Message: "panel_no must be > 0 and name must be non-empty",
-        })
-    }
+	req.Name = strings.TrimSpace(req.Name)
+	if req.PanelNo <= 0 || req.Name == "" {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: "panel_no must be > 0 and name must be non-empty",
+		})
+	}
 
-    dd := make([]string, 0, len(req.Domains))
-    seen := make(map[string]struct{})
-    for _, d := range req.Domains {
-        d = strings.TrimSpace(d)
-        if d == "" {
-            continue
-        }
-        if _, ok := seen[d]; !ok {
-            seen[d] = struct{}{}
-            dd = append(dd, d)
-        }
-    }
-    if len(dd) == 0 {
-        return c.JSON(http.StatusBadRequest, &models.Response{
-            Status:  "fail",
-            Message: "domains cannot be empty",
-        })
-    }
-    req.Domains = dd
+	dd := make([]string, 0, len(req.Domains))
+	seen := make(map[string]struct{})
+	for _, d := range req.Domains {
+		d = strings.TrimSpace(d)
+		if d == "" {
+			continue
+		}
+		if _, ok := seen[d]; !ok {
+			seen[d] = struct{}{}
+			dd = append(dd, d)
+		}
+	}
+	if len(dd) == 0 {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: "domains cannot be empty",
+		})
+	}
+	req.Domains = dd
 	lockKey := "panel_lock:" + strconv.Itoa(req.PanelNo)
 
 	if err := rds.AcquireLock(lockKey, 20*time.Second); err != nil {
@@ -389,82 +383,82 @@ func AddPanelMember(c echo.Context) error {
 	}
 	defer rds.ReleaseLock(lockKey)
 
-    panelJSON, err := db.Queries.GetPanelByNo(c.Request().Context(), int32(req.PanelNo))
-    if err != nil {
-        return c.JSON(http.StatusNotFound, &models.Response{
-            Status:  "fail",
-            Message: "panel not found",
-            Data:    map[string]string{"error": err.Error()},
-        })
-    }
+	panelJSON, err := db.Queries.GetPanelByNo(c.Request().Context(), int32(req.PanelNo))
+	if err != nil {
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Status:  "fail",
+			Message: "panel not found",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
 
-    var panel models.Panel
-    if err := json.Unmarshal(panelJSON, &panel); err != nil {
-        return c.JSON(http.StatusInternalServerError, &models.Response{
-            Status:  "fail",
-            Message: "corrupted panel json",
-            Data:    map[string]string{"error": err.Error()},
-        })
-    }
-    for _, m := range panel.Members {
-        if m.Name == req.Name {
-            return c.JSON(http.StatusConflict, &models.Response{
-                Status:  "fail",
-                Message: "member already exists",
-            })
-        }
-    }
-    panel.Members = append(panel.Members, models.PanelMember{
-        Name:    req.Name,
-        Domains: req.Domains,
-    })
+	var panel models.Panel
+	if err := json.Unmarshal(panelJSON, &panel); err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: "corrupted panel json",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
+	for _, m := range panel.Members {
+		if m.Name == req.Name {
+			return c.JSON(http.StatusConflict, &models.Response{
+				Status:  "fail",
+				Message: "member already exists",
+			})
+		}
+	}
+	panel.Members = append(panel.Members, models.PanelMember{
+		Name:    req.Name,
+		Domains: req.Domains,
+	})
 
-    newJSON, err := json.Marshal(panel)
-    if err != nil {
-        return c.JSON(http.StatusInternalServerError, &models.Response{
-            Status:  "fail",
-            Message: "failed to encode updated panel",
-            Data:    map[string]string{"error": err.Error()},
-        })
-    }
+	newJSON, err := json.Marshal(panel)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: "failed to encode updated panel",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
 
-    if err := db.Queries.UpdatePanelJSON(c.Request().Context(), sqlc.UpdatePanelJSONParams{
-        PanelNo:   int32(req.PanelNo),
-        PanelJson: newJSON,
-    }); err != nil {
-        return c.JSON(http.StatusInternalServerError, &models.Response{
-            Status:  "fail",
-            Message: "failed to persist panel update",
-            Data:    map[string]string{"error": err.Error()},
-        })
-    }
+	if err := db.Queries.UpdatePanelJSON(c.Request().Context(), sqlc.UpdatePanelJSONParams{
+		PanelNo:   int32(req.PanelNo),
+		PanelJson: newJSON,
+	}); err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: "failed to persist panel update",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
 
-    return c.JSON(http.StatusOK, &models.Response{
-        Status:  "success",
-        Message: "Panel member added",
-    })
+	return c.JSON(http.StatusOK, &models.Response{
+		Status:  "success",
+		Message: "Panel member added",
+	})
 }
 
 func DeletePanelMember(c echo.Context) error {
-    var req struct {
-        PanelNo int    `json:"panel_no"`
-        Name    string `json:"name"`
-    }
-    if err := c.Bind(&req); err != nil {
-        return c.JSON(http.StatusBadRequest, &models.Response{
-            Status:  "fail",
-            Message: "invalid payload",
-            Data:    map[string]string{"error": err.Error()},
-        })
-    }
+	var req struct {
+		PanelNo int    `json:"panel_no"`
+		Name    string `json:"name"`
+	}
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: "invalid payload",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
 
-    req.Name = strings.TrimSpace(req.Name)
-    if req.PanelNo <= 0 || req.Name == "" {
-        return c.JSON(http.StatusBadRequest, &models.Response{
-            Status:  "fail",
-            Message: "panel_no must be > 0 and name must be non-empty",
-        })
-    }
+	req.Name = strings.TrimSpace(req.Name)
+	if req.PanelNo <= 0 || req.Name == "" {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: "panel_no must be > 0 and name must be non-empty",
+		})
+	}
 	lockKey := "panel_lock:" + strconv.Itoa(req.PanelNo)
 
 	if err := rds.AcquireLock(lockKey, 20*time.Second); err != nil {
@@ -475,67 +469,66 @@ func DeletePanelMember(c echo.Context) error {
 	}
 	defer rds.ReleaseLock(lockKey)
 
+	panelJSON, err := db.Queries.GetPanelByNo(c.Request().Context(), int32(req.PanelNo))
+	if err != nil {
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Status:  "fail",
+			Message: "panel not found",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
 
-    panelJSON, err := db.Queries.GetPanelByNo(c.Request().Context(), int32(req.PanelNo))
-    if err != nil {
-        return c.JSON(http.StatusNotFound, &models.Response{
-            Status:  "fail",
-            Message: "panel not found",
-            Data:    map[string]string{"error": err.Error()},
-        })
-    }
+	var panel models.Panel
+	if err := json.Unmarshal(panelJSON, &panel); err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: "corrupted panel json",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
+	newMembers := make([]models.PanelMember, 0, len(panel.Members))
+	found := false
+	for _, m := range panel.Members {
+		if m.Name == req.Name {
+			found = true
+			continue
+		}
+		newMembers = append(newMembers, m)
+	}
 
-    var panel models.Panel
-    if err := json.Unmarshal(panelJSON, &panel); err != nil {
-        return c.JSON(http.StatusInternalServerError, &models.Response{
-            Status:  "fail",
-            Message: "corrupted panel json",
-            Data:    map[string]string{"error": err.Error()},
-        })
-    }
-    newMembers := make([]models.PanelMember, 0, len(panel.Members))
-    found := false
-    for _, m := range panel.Members {
-        if m.Name == req.Name {
-            found = true
-            continue
-        }
-        newMembers = append(newMembers, m)
-    }
+	if !found {
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Status:  "fail",
+			Message: "member not found in panel",
+			Data:    map[string]interface{}{"panel_no": req.PanelNo, "name": req.Name},
+		})
+	}
 
-    if !found {
-        return c.JSON(http.StatusNotFound, &models.Response{
-            Status:  "fail",
-            Message: "member not found in panel",
-            Data:    map[string]interface{}{"panel_no": req.PanelNo, "name": req.Name},
-        })
-    }
+	panel.Members = newMembers
+	newJSON, err := json.Marshal(panel)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: "failed to encode updated panel",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
 
-    panel.Members = newMembers
-    newJSON, err := json.Marshal(panel)
-    if err != nil {
-        return c.JSON(http.StatusInternalServerError, &models.Response{
-            Status:  "fail",
-            Message: "failed to encode updated panel",
-            Data:    map[string]string{"error": err.Error()},
-        })
-    }
+	if err := db.Queries.UpdatePanelJSON(c.Request().Context(), sqlc.UpdatePanelJSONParams{
+		PanelNo:   int32(req.PanelNo),
+		PanelJson: newJSON,
+	}); err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: "failed to persist panel update",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
 
-    if err := db.Queries.UpdatePanelJSON(c.Request().Context(), sqlc.UpdatePanelJSONParams{
-        PanelNo:   int32(req.PanelNo),
-        PanelJson: newJSON,
-    }); err != nil {
-        return c.JSON(http.StatusInternalServerError, &models.Response{
-            Status:  "fail",
-            Message: "failed to persist panel update",
-            Data:    map[string]string{"error": err.Error()},
-        })
-    }
-
-    return c.JSON(http.StatusOK, &models.Response{
-        Status:  "success",
-        Message: "Panel member deleted",
-    })
+	return c.JSON(http.StatusOK, &models.Response{
+		Status:  "success",
+		Message: "Panel member deleted",
+	})
 }
 func GetAllUsers(ec echo.Context) error {
 	ctx := ec.Request().Context()
@@ -544,7 +537,7 @@ func GetAllUsers(ec echo.Context) error {
 	name := ec.QueryParam("name")
 	gender := ec.QueryParam("gender")
 
-	limit := 20 
+	limit := 20
 	if limitParam != "" {
 		lt, err := strconv.Atoi(limitParam)
 		if err != nil || lt <= 0 {
@@ -626,45 +619,38 @@ func GetUserByEmail(ec echo.Context) error {
 	})
 }
 
-func GetUsersByGender(ec echo.Context) error{
-	gender :=ec.Param("gender")
-	ctx:=ec.Request().Context()
-	if(gender!="M" &&   gender!="F"&&   gender!="O"){
-		return ec.JSON(http.StatusBadRequest,&models.Response{
-			Status: "fail",
-			Message : "Gender should be M ,F or O",
-
-		})}
-
-		users,err:=db.Queries.GetUsersByGender(ctx,gender)
-  if (err!=nil){
-			return ec.JSON(http.StatusInternalServerError,&models.Response{
-				Status: "fail",
-				Message: err.Error(),
-
-			})
-		}
-
-		return ec.JSON(http.StatusOK,&models.Response{
-			Status: "success",
-			Message: "Users fetched successfully",
-			Data: map[string]interface{}{
-				"users": users,
-
-			},
-
-
+func GetUsersByGender(ec echo.Context) error {
+	gender := ec.Param("gender")
+	ctx := ec.Request().Context()
+	if gender != "M" && gender != "F" && gender != "O" {
+		return ec.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: "Gender should be M ,F or O",
 		})
+	}
 
+	users, err := db.Queries.GetUsersByGender(ctx, gender)
+	if err != nil {
+		return ec.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
 
-
+	return ec.JSON(http.StatusOK, &models.Response{
+		Status:  "success",
+		Message: "Users fetched successfully",
+		Data: map[string]interface{}{
+			"users": users,
+		},
+	})
 
 }
 
 func GetTeamAdmin(c echo.Context) error {
 	ctx := c.Request().Context()
 	teamIDStr := c.Param("id")
-	
+
 	teamID, err := uuid.Parse(teamIDStr)
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, &models.Response{
@@ -672,7 +658,6 @@ func GetTeamAdmin(c echo.Context) error {
 			Message: "Invalid team ID format",
 		})
 	}
-
 
 	team, err := db.Queries.GetTeamById(ctx, pgtype.UUID{Bytes: teamID, Valid: true})
 	if err != nil {
@@ -688,11 +673,11 @@ func GetTeamAdmin(c echo.Context) error {
 		})
 	}
 	teampgUUID := pgtype.UUID{
-	Bytes: teamID,
-	Valid: true,
-}
+		Bytes: teamID,
+		Valid: true,
+	}
 
-	teamMembers, err := db.Queries.GetUsersByTeamId(ctx,	teampgUUID )
+	teamMembers, err := db.Queries.GetUsersByTeamId(ctx, teampgUUID)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Status:  "fail",
@@ -707,18 +692,18 @@ func GetTeamAdmin(c echo.Context) error {
 				Message: "Failed to fetch idea",
 			})
 		}
-			idea = sqlc.GetIdeaByTeamIDRow{}
+		idea = sqlc.GetIdeaByTeamIDRow{}
 	}
 
 	scores, err := db.Queries.GetScoresByTeam(ctx, pgtype.UUID{Bytes: teamID, Valid: true})
 	if err != nil {
-			if !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, pgx.ErrNoRows) {
+		if !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, pgx.ErrNoRows) {
 			return c.JSON(http.StatusInternalServerError, &models.Response{
 				Status:  "fail",
 				Message: "Failed to fetch scores",
 			})
 		}
-			scores = []sqlc.Score{}
+		scores = []sqlc.Score{}
 	}
 
 	return c.JSON(http.StatusOK, &models.Response{
@@ -745,11 +730,10 @@ func GetTeamLeaderByID(c echo.Context) error {
 		})
 	}
 
-
-		teampgUUID := pgtype.UUID{
-	Bytes: teamID,
-	Valid: true,
-}
+	teampgUUID := pgtype.UUID{
+		Bytes: teamID,
+		Valid: true,
+	}
 
 	users, err := db.Queries.GetUsersByTeamId(ctx, teampgUUID)
 	if err != nil {
@@ -785,33 +769,29 @@ func GetTeamLeaderByID(c echo.Context) error {
 		},
 	})
 }
-func GetTeamsByTrack(c echo.Context)error{
-   trackParam:=c.Param("track")
+func GetTeamsByTrack(c echo.Context) error {
+	trackParam := c.Param("track")
 
 	track := strings.ToLower(trackParam)
 
-	teams,err := db.Queries.GetTeamByTrack(c.Request().Context(),track)
+	teams, err := db.Queries.GetTeamByTrack(c.Request().Context(), track)
 
-	if err!=nil{
-		return c.JSON(http.StatusInternalServerError,&models.Response {
-			Status : "fail",
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
 			Message: err.Error(),
-
 		})
 
 	}
 
-	return c.JSON(http.StatusOK,&models.Response{
-		Status:"success",
-		Message : "Teams fetched successfully by track",
-		Data: map[string]interface {}{
+	return c.JSON(http.StatusOK, &models.Response{
+		Status:  "success",
+		Message: "Teams fetched successfully by track",
+		Data: map[string]interface{}{
 			"teams": teams,
-
 		},
-
 	})
 
-	 
 }
 func BanUser(c echo.Context) error {
 	var payload dto.BanUserRequest
@@ -907,9 +887,3 @@ func UnbanUser(c echo.Context) error {
 		Data:    map[string]interface{}{},
 	})
 }
-
-
-
-
-
-

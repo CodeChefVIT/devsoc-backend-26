@@ -9,6 +9,15 @@ import (
 func SendMail(email, otp string) error {
 	cfg := PickSMTP(email)
 
+	// // Temporary dev helper: print OTP to container logs instead of sending email------------(@atharva here; remove the code between the lines)--------
+	//     fmt.Printf("DEBUG OTP for %s: %s\n", email, otp)
+
+	//     // Keep original behavior disabled during testing ---------------------------------------------also change this before prod (remove nil)
+	//     if false {
+	//         return errors.New("smtp disabled in debug")
+	//     }
+	//     return nil
+	// //-------------------------------------------------------------------------------------------------------------------------------------------------
 	auth := smtp.PlainAuth("", cfg.User, cfg.Pass, cfg.Host)
 
 	if cfg.Host == "" || cfg.User == "" || cfg.Pass == "" {

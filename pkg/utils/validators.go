@@ -15,7 +15,7 @@ import (
 	"unicode/utf8"
 )
 
-var Validate      *validator.Validate
+var Validate *validator.Validate
 var alphaNumRegex = regexp.MustCompile(`^[a-zA-Z0-9\s]+$`)
 
 func ValidateAlphaNum(str string) bool {
@@ -48,7 +48,6 @@ func FormatValidationErrors(err error) string {
 		return fmt.Sprintf("%s field is invalid", e.Field())
 	}
 }
-
 
 func ValSub(t, d, g, f, o string) string {
 	t = strings.TrimSpace(t)
@@ -84,7 +83,6 @@ func ValSub(t, d, g, f, o string) string {
 
 	return ""
 }
-
 
 type ValidatedPanelRow struct {
 	PanelNo int32
@@ -145,4 +143,3 @@ func ValidatePanelRow(i int, row []string) (int, []models.PanelMember, error) {
 
 	return no, members, nil
 }
-
