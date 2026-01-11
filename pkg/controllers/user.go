@@ -171,6 +171,7 @@ func AcceptRequest(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to update team size"})
 	}
 	redis.RequestManager.SRem(ctx, teamKey, userKey)
+	redis.RequestManager.Del(ctx, userKey)
 	return c.JSON(http.StatusOK, echo.Map{
 		"message": "user added to team successfully",
 	})
