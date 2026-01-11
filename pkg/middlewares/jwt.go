@@ -2,13 +2,13 @@ package middlewares
 
 import (
 	//@atharva, i added otp printing for debugging, hata dena baad mein
-	"fmt"
 	"os"
 	"strings"
 
 	"github.com/labstack/echo/v4"
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
+	"fmt"
 )
 
 var jwtKey = []byte(os.Getenv("JWT_SECRET"))

@@ -18,7 +18,7 @@ import (
 	"github.com/lestrrat-go/jwx/v2/jwt"
 )
 
-var refreshTokenExpiry = 7 * 24 * time.Hour // 7 days
+var refreshTokenExpiry = 2 * time.Hour // 2 ghante
 
 func SendOTP(email string) error {
 	userExists, err := db.Queries.UserExistsByEmail(context.Background(), email)
