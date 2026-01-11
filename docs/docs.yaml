@@ -731,6 +731,548 @@ paths:
                     total_score:
                       type: integer
 
+  /admin/panels:
+    get:
+      summary: Get all panels
+      description: Fetch all panels with their members (admin / panel only)
+      tags: [Admin]
+      responses:
+        "200":
+          description: List of panels
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    panel_no:
+                      type: integer
+                    panel_json:
+                      type: object
+                      properties:
+                        members:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              name:
+                                type: string
+                              domains:
+                                type: array
+                                items:
+                                  type: string
+        "500":
+          description: Failed to fetch panels
+
+    post:
+      summary: Upload panels CSV
+      description: Upload a CSV file to create or update panels (board only)
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Panels uploaded successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Panels uploaded successfully
+        "400":
+          description: Invalid file or CSV format
+        "409":
+          description: Panel is being modified by another admin
+        "500":
+          description: Failed to upload panels
+
+  /admin/panels/{panel_no}:
+    delete:
+      summary: Delete panel
+      description: Delete a panel by panel number (board only)
+      tags: [Admin]
+      parameters:
+        - name: panel_no
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Panel deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: panel deleted
+        "400":
+          description: Invalid panel number
+        "404":
+          description: Panel not found
+        "409":
+          description: Panel is being modified by another admin
+        "500":
+          description: Failed to delete panel
+
+  /admin/panels/add-member:
+    post:
+      summary: Add panel member
+      description: Add a member to an existing panel (board only)
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - panel_no
+                - name
+                - domains
+              properties:
+                panel_no:
+                  type: integer
+                name:
+                  type: string
+                domains:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Panel member added successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Panel member added
+        "400":
+          description: Invalid payload or empty domains
+        "404":
+          description: Panel not found
+        "409":
+          description: Member already exists or panel is being modified
+        "500":
+          description: Failed to add panel member
+
+  /admin/panels/members:
+    delete:
+      summary: Delete panel member
+      description: Remove a member from a panel (board only)
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - panel_no
+                - name
+              properties:
+                panel_no:
+                  type: integer
+                name:
+                  type: string
+      responses:
+        "200":
+          description: Panel member deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Panel member deleted
+        "400":
+          description: Invalid payload
+        "404":
+          description: Panel or member not found
+        "409":
+          description: Panel is being modified by another admin
+        "500":
+          description: Failed to delete panel member
+
+  /admin/logs:
+    get:
+      summary: Get logs
+      description: Fetch recent logs (limit 1000) (admin only)
+      tags: [Admin]
+      responses:
+        "200":
+          description: List of logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Log"
+        "500":
+          description: Failed to fetch logs
+
+  /admin/team/leader/{id}:
+    get:
+      summary: Get team leader by team ID
+      description: Fetch the team leader for a specific team (admin only)
+      tags: [Admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Team leader fetched successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Team leader fetched successfully
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: "#/components/schemas/User"
+        "400":
+          description: Invalid team ID format
+        "404":
+          description: Team leader not found
+        "500":
+          description: Failed to fetch team leader
+
+  /admin/teams/track/{track}:
+    get:
+      summary: Get teams by track
+      description: Fetch all teams filtered by track (admin only)
+      tags: [Admin]
+      parameters:
+        - name: track
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Teams fetched successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Teams fetched successfully by track
+                  data:
+                    type: object
+                    properties:
+                      teams:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Team"
+        "500":
+          description: Failed to fetch teams
+
+  /admin/users:
+    get:
+      summary: Get all users
+      description: Fetch all users with pagination and optional filters (admin only)
+      tags: [Admin]
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: gender
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [M, F, O]
+      responses:
+        "200":
+          description: Users fetched successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Users fetched successfully
+                  data:
+                    type: object
+                    properties:
+                      users:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/User"
+                      next_cursor:
+                        type: string
+                        format: uuid
+        "400":
+          description: Invalid limit or cursor
+        "500":
+          description: Failed to fetch users
+
+  /admin/user/{email}:
+    get:
+      summary: Get user by email
+      description: Fetch a user by their email address (admin only)
+      tags: [Admin]
+      parameters:
+        - name: email
+          in: path
+          required: true
+          schema:
+            type: string
+            format: email
+      responses:
+        "200":
+          description: User fetched successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: User fetched
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: "#/components/schemas/User"
+        "404":
+          description: User not found
+        "500":
+          description: Failed to fetch user
+
+  /admin/users/{gender}:
+    get:
+      summary: Get users by gender
+      description: Fetch all users filtered by gender (admin only)
+      tags: [Admin]
+      parameters:
+        - name: gender
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [M, F, O]
+      responses:
+        "200":
+          description: Users fetched successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Users fetched successfully
+                  data:
+                    type: object
+                    properties:
+                      users:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/User"
+        "400":
+          description: Invalid gender value (must be M, F, or O)
+        "500":
+          description: Failed to fetch users
+
+  /admin/team/{id}:
+    get:
+      summary: Get team details
+      description: Fetch comprehensive team information including members, idea, and scores (admin only)
+      tags: [Admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Team fetched successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Team fetched successfully
+                  data:
+                    type: object
+                    properties:
+                      team:
+                        $ref: "#/components/schemas/Team"
+                      team_members:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/User"
+                      idea:
+                        $ref: "#/components/schemas/Idea"
+                      scores:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Score"
+        "400":
+          description: Invalid team ID format
+        "404":
+          description: Team not found
+        "500":
+          description: Failed to fetch team
+
+  /admin/ban:
+    post:
+      summary: Ban user
+      description: Ban a user by email address (admin only)
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "200":
+          description: User banned successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: User banned successfully
+                  data:
+                    type: object
+        "400":
+          description: Invalid email format
+        "404":
+          description: User does not exist
+        "500":
+          description: Failed to ban user
+
+  /admin/unban:
+    post:
+      summary: Unban user
+      description: Unban a user by email address (admin only)
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "200":
+          description: User unbanned successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: User unbanned successfully
+                  data:
+                    type: object
+        "400":
+          description: Invalid email format
+        "404":
+          description: User does not exist
+        "500":
+          description: Failed to unban user
+
   # user routes
   /user/submit:
     post:
