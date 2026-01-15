@@ -11,6 +11,23 @@ WHERE ($1::uuid IS NULL OR id > $1::uuid)
 ORDER BY id
 LIMIT $2;
 
+-- name: Ideas :one
+SELECT EXISTS (
+    SELECT 1
+    FROM ideas
+    WHERE team_id = $1
+);
+
+-- name: UpdateIdea :exec
+UPDATE ideas
+SET
+    title = COALESCE($2, title),
+    description = COALESCE($3, description),
+    track = COALESCE($4, track),
+    is_selected = COALESCE($5, is_selected),
+    updated_at = NOW()
+WHERE id = $1;
+
 -- name: GetIdeaByTeamID :one
 SELECT id, title, track, description
 FROM ideas WHERE team_id  = $1

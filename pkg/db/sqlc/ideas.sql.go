@@ -187,6 +187,21 @@ func (q *Queries) GetIdeasByTrack(ctx context.Context, arg GetIdeasByTrackParams
 	return items, nil
 }
 
+const ideas = `-- name: Ideas :one
+SELECT EXISTS (
+    SELECT 1
+    FROM ideas
+    WHERE team_id = $1
+)
+`
+
+func (q *Queries) Ideas(ctx context.Context, teamID pgtype.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, ideas, teamID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const listIdeas = `-- name: ListIdeas :many
 SELECT id, title, description, track, team_id, is_selected, created_at, updated_at
 FROM ideas
@@ -227,4 +242,34 @@ func (q *Queries) ListIdeas(ctx context.Context, arg ListIdeasParams) ([]Idea, e
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateIdea = `-- name: UpdateIdea :exec
+UPDATE ideas
+SET
+    title = COALESCE($2, title),
+    description = COALESCE($3, description),
+    track = COALESCE($4, track),
+    is_selected = COALESCE($5, is_selected),
+    updated_at = NOW()
+WHERE id = $1
+`
+
+type UpdateIdeaParams struct {
+	ID          pgtype.UUID
+	Title       string
+	Description string
+	Track       string
+	IsSelected  bool
+}
+
+func (q *Queries) UpdateIdea(ctx context.Context, arg UpdateIdeaParams) error {
+	_, err := q.db.Exec(ctx, updateIdea,
+		arg.ID,
+		arg.Title,
+		arg.Description,
+		arg.Track,
+		arg.IsSelected,
+	)
+	return err
 }

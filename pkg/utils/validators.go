@@ -85,6 +85,65 @@ func ValSub(t, d, g, f, o string) string {
 	return ""
 }
 
+func IdeaCreateVal(t, d, tr string) string {
+	t = strings.TrimSpace(t)
+	if t == "" {
+		return "title is required"
+	}
+	if utf8.RuneCountInString(t) > 100 {
+		return "title too long"
+	}
+
+	d = strings.TrimSpace(d)
+	if d == "" {
+		return "description is required"
+	}
+	if utf8.RuneCountInString(d) > 1000 {
+		return "description too long"
+	}
+
+	validTracks := map[string]struct{}{
+		"AI/ML": {},
+		"WEB3":  {},
+	}
+
+	if _, ok := validTracks[tr]; !ok {
+		return "track not valid"
+	}
+
+	return ""
+}
+
+func IdeaUpdateVal(t, d, tr string) string {
+	if strings.TrimSpace(t) != "" {
+		title := strings.TrimSpace(t)
+		if utf8.RuneCountInString(title) > 100 {
+			return "title too long"
+		}
+	}
+
+	if strings.TrimSpace(d) != "" {
+		desc := strings.TrimSpace(d)
+		if utf8.RuneCountInString(desc) > 1000 {
+			return "description too long"
+		}
+	}
+
+	if strings.TrimSpace(tr) != "" {
+		validTracks := map[string]struct{}{
+			"AI/ML": {},
+			"WEB3":  {},
+		}
+		if _, ok := validTracks[tr]; !ok {
+			return "track not valid"
+		}
+	}
+
+	return ""
+}
+
+
+
 
 type ValidatedPanelRow struct {
 	PanelNo int32
