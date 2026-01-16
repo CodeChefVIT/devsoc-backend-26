@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"os"
@@ -16,6 +17,12 @@ func main() {
 	utils.LoadConfig()
 	utils.InitDB()
 	elastic.InitElasticClient()
+
+	ctx := context.Background()
+
+	if err := elastic.CheckLogsIndex(ctx); err != nil {
+		log.Fatal(err)
+	}
 
 	e := echo.New()
 
