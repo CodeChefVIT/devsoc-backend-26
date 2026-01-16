@@ -75,7 +75,7 @@ func CheckLogsIndex(ctx context.Context) error {
 	return nil
 }
 
-func IndexLogs(ctx context.Context, log dto.Log) error {
+func IndexLog(ctx context.Context, log dto.Log) error {
 	body, err := json.Marshal(log)
 	if err != nil {
 		return err
