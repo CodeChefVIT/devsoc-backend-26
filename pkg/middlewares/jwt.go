@@ -14,21 +14,34 @@ var jwtKey = []byte(os.Getenv("JWT_SECRET"))
 
 func JWTAuth(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		auth := c.Request().Header.Get("Authorization")
-		if !strings.HasPrefix(auth, "Bearer ") {
-			return echo.ErrUnauthorized
+		var tokenString string
+
+		// Reading from access_token pookie (from handlers)
+		cookie, err := c.Cookie("access_token")
+		if err == nil && cookie.Value != "" {
+			tokenString = cookie.Value
+		} else {
+			// if that is not working, we use AuthZ: Bearer header
+			auth := c.Request().Header.Get("Authorization")
+			if !strings.HasPrefix(auth, "Bearer ") {
+				return echo.ErrUnauthorized
+			}
+			tokenString = strings.TrimPrefix(auth, "Bearer ")
 		}
 		//fmt.Println(auth)
 
-		tokenString := strings.TrimPrefix(auth, "Bearer ")
-		
-		
+		//parse and validate JWT		
 		tok, err := jwt.Parse(
 			[]byte(tokenString),
 			jwt.WithKey(jwa.HS256, jwtKey),
 		)
 		//fmt.Println("Parsed Token:", tok)
 		if err != nil {
+			return echo.ErrUnauthorized
+		}
+		// verifying token_type is "access"
+		tokenType, ok := tok.Get("token_type")
+		if !ok || tokenType != "access" {
 			return echo.ErrUnauthorized
 		}
 		userID := tok.Subject()
