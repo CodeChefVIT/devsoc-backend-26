@@ -26,28 +26,33 @@ func CheckLogsIndex(ctx context.Context) error {
 	mapping := map[string]interface{}{
 		"mappings": map[string]interface{}{
 			"properties": map[string]interface{}{
-				"type": map[string]string{
+				"type": map[string]interface{}{
 					"type": "keyword",
 				},
-				"method": map[string]string{
+				"method": map[string]interface{}{
 					"type": "keyword",
 				},
-				"url": map[string]string{
-					"type": "keyword",
-				},
-				"ip_address": map[string]string{
-					"type": "ip",
-				},
-				"user_agent": map[string]string{
+				"url": map[string]interface{}{
 					"type": "text",
 				},
-				"created_by": map[string]string{
+				"ip_address": map[string]interface{}{
+					"type": "ip",
+				},
+				"user_agent": map[string]interface{}{
+					"type": "text",
+					"fields": map[string]interface{}{
+						"keyword": map[string]interface{}{
+							"type": "keyword",
+						},
+					},
+				},
+				"created_by": map[string]interface{}{
 					"type": "keyword",
 				},
-				"created_at": map[string]string{
+				"created_at": map[string]interface{}{
 					"type": "date",
 				},
-				"body": map[string]string{
+				"body": map[string]interface{}{
 					"type": "object",
 				},
 			},
