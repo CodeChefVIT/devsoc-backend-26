@@ -12,13 +12,28 @@ func SearchLogs(ctx context.Context, query string) ([]dto.Log, error) {
 
 	q := map[string]interface{}{
 		"query": map[string]interface{}{
-			"multi_match": map[string]interface{}{
-				"query": query,
-				"fields": []string{
-					"url",
-					"user_agent",
-					"type",
+			"bool": map[string]interface{}{
+				"should": []map[string]interface{}{
+					{
+						"wildcard": map[string]interface{}{
+							"url": map[string]interface{}{
+								"value":            "*" + query + "*",
+								"case_insensitive": true,
+							},
+						},
+					},
+					{
+						"match": map[string]interface{}{
+							"user_agent": query,
+						},
+					},
+					{
+						"term": map[string]interface{}{
+							"type": query,
+						},
+					},
 				},
+				"minimum_should_match": 1,
 			},
 		},
 	}
