@@ -62,7 +62,7 @@ func RequestLogger(next echo.HandlerFunc) echo.HandlerFunc {
 			}
 
 			if log.CreatedBy.Valid {
-				idstr := log.CreatedBy.String()
+				idstr := log.CreatedBy.String
 				esLog.CreatedBy = &idstr
 			}
 

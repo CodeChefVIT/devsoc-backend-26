@@ -3,12 +3,11 @@ package controllers
 import (
 	"encoding/json"
 	"net/http"
-	"time"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/elastic"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/labstack/echo/v4"
 )
 
@@ -35,17 +34,12 @@ func GetLogs(c echo.Context) error {
 			createdBy = &s
 		}
 
-		createdAt := ""
-		if l.CreatedAt.Valid {
-			createdAt = l.CreatedAt.Time.Format(time.RFC3339)
-		}
-
 		resp = append(resp, dto.Log{
 			ID:        l.ID.String(),
 			Type:      l.Type,
 			Body:      body,
 			CreatedBy: createdBy,
-			CreatedAt: createdAt,
+			CreatedAt: l.CreatedAt.Time,
 		})
 	}
 
