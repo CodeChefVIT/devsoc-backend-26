@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
@@ -78,15 +79,37 @@ func CreateComment(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to create comment" + err.Error()})
 	}
 
-	return c.JSON(http.StatusCreated, echo.Map{"id": comment.ID, "message": "comment created successfully"})
+	resp := dto.CommentResponse{
+		ID:        comment.ID.String(),
+		TeamID:    comment.TeamID.String(),
+		Round:     comment.Round,
+		Comment:   comment.Comment,
+		CreatedBy: comment.CreatedBy,
+		CreatedAt: comment.CreatedAt.Time,
+	}
+
+	return c.JSON(http.StatusCreated, echo.Map{"message": "comment created", "comment": resp})
 }
 
 func GetComment(c echo.Context) error {
 	var req dto.GetCommentStruct
 	var teamUUID pgtype.UUID
 
-	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()})
+	// Support query params for GET requests (team_id & round)
+	teamParam := c.QueryParam("team_id")
+	roundParam := c.QueryParam("round")
+	if teamParam != "" || roundParam != "" {
+		req.TeamID = teamParam
+		if roundParam != "" {
+			if v, err := strconv.Atoi(roundParam); err == nil {
+				r := int32(v)
+				req.Round = &r
+			}
+		}
+	} else {
+		if err := c.Bind(&req); err != nil {
+			return c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()})
+		}
 	}
 
 	ctx := context.Background()
@@ -130,7 +153,7 @@ func GetComment(c echo.Context) error {
 		CreatedAt: comment.CreatedAt.Time,
 	}
 
-	return c.JSON(http.StatusOK, resp)
+	return c.JSON(http.StatusOK, echo.Map{"message": "comment fetched", "comment": resp})
 }
 
 func UpdateComment(c echo.Context) error {
@@ -181,7 +204,7 @@ func UpdateComment(c echo.Context) error {
 		return c.JSON(http.StatusNotFound, echo.Map{"error": "comment for this round doesn't exist"})
 	}
 
-	_, err = db.Queries.UpdateComment(ctx, sqlc.UpdateCommentParams{
+	updatedComment, err := db.Queries.UpdateComment(ctx, sqlc.UpdateCommentParams{
 		Comment: req.Comment,
 		TeamID:  teamUUID,
 		Round:   *req.Round,
@@ -191,15 +214,37 @@ func UpdateComment(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "invalid team id or round number and could not update comment"})
 	}
 
-	return c.JSON(http.StatusOK, "comment updated successfully")
+	resp := dto.CommentResponse{
+		ID:        updatedComment.ID.String(),
+		TeamID:    updatedComment.TeamID.String(),
+		Round:     updatedComment.Round,
+		Comment:   updatedComment.Comment,
+		CreatedBy: updatedComment.CreatedBy,
+		CreatedAt: updatedComment.CreatedAt.Time,
+	}
+
+	return c.JSON(http.StatusOK, echo.Map{"message": "comment updated", "comment": resp})
 }
 
 func DeleteComment(c echo.Context) error {
 	var req dto.GetCommentStruct
 	var teamUUID pgtype.UUID
 
-	if err := c.Bind(&req); err != nil {
-		return (c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()}))
+	// Support query params for delete as well
+	teamParam := c.QueryParam("team_id")
+	roundParam := c.QueryParam("round")
+	if teamParam != "" || roundParam != "" {
+		req.TeamID = teamParam
+		if roundParam != "" {
+			if v, err := strconv.Atoi(roundParam); err == nil {
+				r := int32(v)
+				req.Round = &r
+			}
+		}
+	} else {
+		if err := c.Bind(&req); err != nil {
+			return (c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()}))
+		}
 	}
 
 	ctx := context.Background()
@@ -247,5 +292,5 @@ func DeleteComment(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "invalid team id or round number and could not delete comment"})
 	}
 
-	return c.JSON(http.StatusOK, "comment deleted")
+	return c.JSON(http.StatusOK, echo.Map{"message": "comment deleted"})
 }

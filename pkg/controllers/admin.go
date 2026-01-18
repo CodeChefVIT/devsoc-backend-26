@@ -8,12 +8,14 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
+	rds "github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -203,109 +205,57 @@ func UploadPanelsCSV(c echo.Context) error {
     defer src.Close()
 
     reader := csv.NewReader(src)
-    rows, err := reader.ReadAll()
+    rows, err := utils.ValidatePanelCSV(reader)
     if err != nil {
         return c.JSON(http.StatusBadRequest, &models.Response{
             Status:  "fail",
-            Message: "invalid csv file",
+            Message: err.Error(),
             Data:    map[string]string{"error": err.Error()},
         })
     }
-    // validating panel_no and members
-    if len(rows) == 0 {
-        return c.JSON(http.StatusBadRequest, &models.Response{
-            Status:  "fail",
-            Message: "empty csv",
-        })
-    }
-
     for i, row := range rows {
         if i == 0 {
             continue
         }
-        if len(row) < 2 {
+		 panelNo, members, err := utils.ValidatePanelRow(i, row)
+        if err!=nil {
             return c.JSON(http.StatusBadRequest, &models.Response{
                 Status:  "fail",
-                Message: "invalid csv format: expected at least 2 columns",
+                Message: err.Error(),
                 Data:    map[string]interface{}{"row_index": i, "row": row},
             })
         }
+		 lockKey := "panel_lock:" + strconv.Itoa(panelNo)
 
-        no, err := strconv.Atoi(strings.TrimSpace(row[0]))
-        if err != nil {
-            return c.JSON(http.StatusBadRequest, &models.Response{
-                Status:  "fail",
-                Message: "invalid panel number",
-                Data:    map[string]interface{}{"row_index": i, "value": row[0]},
-            })
-        }
+		if err := rds.AcquireLock(lockKey, 20*time.Second); err != nil {
+			return c.JSON(http.StatusConflict, &models.Response{
+				Status:  "fail",
+				Message: "Panel " + strconv.Itoa(panelNo) + " is being modified by another admin",
+			})
+		}
+		var upsertErr error
+		func(){
+			defer rds.ReleaseLock(lockKey)
+        	panel := models.Panel{Members: members}
+        	panelJSON, err := json.Marshal(panel)
+        	if err != nil {
+			upsertErr = err
+            return;
+		}
 
-        membersRaw := strings.Split(row[1], ";")
-        var members []models.PanelMember
-
-        for _, m := range membersRaw {
-            parts := strings.Split(strings.TrimSpace(m), ":")
-            if len(parts) != 2 {
-                return c.JSON(http.StatusBadRequest, &models.Response{
-                    Status:  "fail",
-                    Message: "invalid member format; expected 'name:domain|domain'",
-                    Data:    map[string]interface{}{"row_index": i, "member": m},
-                })
-            }
-
-            name := strings.TrimSpace(parts[0])
-            if name == "" {
-                return c.JSON(http.StatusBadRequest, &models.Response{
-                    Status:  "fail",
-                    Message: "member name empty",
-                    Data:    map[string]interface{}{"row_index": i},
-                })
-            }
-
-            domainParts := strings.Split(parts[1], "|")
-            domains := make([]string, 0, len(domainParts))
-            for _, d := range domainParts {
-                d = strings.TrimSpace(d)
-                if d != "" {
-                    domains = append(domains, d)
-                }
-            }
-
-            if len(domains) == 0 {
-                return c.JSON(http.StatusBadRequest, &models.Response{
-                    Status:  "fail",
-                    Message: "member must have at least one domain",
-                    Data:    map[string]interface{}{"row_index": i, "name": name},
-                })
-            }
-
-            members = append(members, models.PanelMember{
-                Name:    name,
-                Domains: domains,
-            })
-        }
-
-        panel := models.Panel{Members: members}
-        panelJSON, err := json.Marshal(panel)
-        if err != nil {
-            return c.JSON(http.StatusInternalServerError, &models.Response{
-                Status:  "fail",
-                Message: "json conversion failed",
-                Data:    map[string]string{"error": err.Error()},
-            })
-        }
-
-        if err := db.Queries.UpsertPanel(c.Request().Context(), sqlc.UpsertPanelParams{
-            PanelNo:   int32(no),
+        upsertErr = db.Queries.UpsertPanel(c.Request().Context(), sqlc.UpsertPanelParams{
+            PanelNo:   int32(panelNo),
             PanelJson: panelJSON,
-        }); err != nil {
-            return c.JSON(http.StatusInternalServerError, &models.Response{
-                Status:  "fail",
-                Message: "failed to upsert panel",
-                Data:    map[string]string{"error": err.Error()},
-            })
-        }
-    }
+        })
+    }()
+	if upsertErr != nil{
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status: "fail",
+			Message: "failed to upsert panel",
+			Data: map[string]string{"error":upsertErr.Error()},
+		})
+	}
+}
 
     return c.JSON(http.StatusOK, &models.Response{
         Status:  "success",
@@ -355,6 +305,15 @@ func DeletePanel(c echo.Context) error {
             Data:    map[string]interface{}{"value": c.Param("panel_no")},
         })
     }
+	lockKey := "panel_lock:" + strconv.Itoa(no)
+
+	if err := rds.AcquireLock(lockKey, 20*time.Second); err != nil {
+		return c.JSON(http.StatusConflict, &models.Response{
+			Status:  "fail",
+			Message: "Panel is being modified by another admin. Please try again after 20 seconds.",
+		})
+	}
+	defer rds.ReleaseLock(lockKey)
 
     rows, err := db.Queries.DeletePanel(c.Request().Context(), int32(no))
     if err != nil {
@@ -420,6 +379,15 @@ func AddPanelMember(c echo.Context) error {
         })
     }
     req.Domains = dd
+	lockKey := "panel_lock:" + strconv.Itoa(req.PanelNo)
+
+	if err := rds.AcquireLock(lockKey, 20*time.Second); err != nil {
+		return c.JSON(http.StatusConflict, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
+	defer rds.ReleaseLock(lockKey)
 
     panelJSON, err := db.Queries.GetPanelByNo(c.Request().Context(), int32(req.PanelNo))
     if err != nil {
@@ -497,6 +465,16 @@ func DeletePanelMember(c echo.Context) error {
             Message: "panel_no must be > 0 and name must be non-empty",
         })
     }
+	lockKey := "panel_lock:" + strconv.Itoa(req.PanelNo)
+
+	if err := rds.AcquireLock(lockKey, 20*time.Second); err != nil {
+		return c.JSON(http.StatusConflict, &models.Response{
+			Status:  "fail",
+			Message: "Panel is being modified by another admin. Please try again after 20 seconds.",
+		})
+	}
+	defer rds.ReleaseLock(lockKey)
+
 
     panelJSON, err := db.Queries.GetPanelByNo(c.Request().Context(), int32(req.PanelNo))
     if err != nil {

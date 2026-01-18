@@ -28,7 +28,7 @@ services:
 
   postgres:
     image: postgres:16
-    container_name: postgres
+    container_name: devsoc_postgres
     env_file:
       - .env
     ports:
@@ -38,7 +38,7 @@ services:
 
   redis:
     image: redis:latest
-    container_name: redis
+    container_name: devsoc_redis
     ports:
       - "127.0.0.1:6379:6379"
     env_file:
@@ -48,6 +48,7 @@ services:
 
   api:
     build: .
+    container_name: devsoc_api
     ports:
       - "127.0.0.1:8080:8080"
     volumes:

@@ -8,6 +8,7 @@ import (
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/elastic"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/router"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/labstack/echo/v4"
@@ -23,6 +24,8 @@ func main() {
 	if err := elastic.CheckLogsIndex(ctx); err != nil {
 		log.Fatal(err)
 	}
+	redis.InitRedis()
+	redis.InitRequestManager()
 
 	e := echo.New()
 
@@ -34,7 +37,7 @@ func main() {
 				allowedOrigin := os.Getenv("FRONTEND_URL")
 				if origin == allowedOrigin {
 					c.Response().Header().Set("Access-Control-Allow-Origin", allowedOrigin)
-					c.Response().Header().Set("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
+					c.Response().Header().Set("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS")
 					c.Response().Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 					c.Response().Header().Set("Access-Control-Allow-Credentials", "true")
 					if c.Request().Method == "OPTIONS" {

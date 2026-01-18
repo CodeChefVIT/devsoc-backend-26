@@ -371,6 +371,22 @@ func (q *Queries) UnbanUser(ctx context.Context, email string) error {
 	return err
 }
 
+const updateTeamByEmail = `-- name: UpdateTeamByEmail :exec
+UPDATE users
+SET team_id = $1
+WHERE email = $2
+`
+
+type UpdateTeamByEmailParams struct {
+	TeamID pgtype.UUID
+	Email  string
+}
+
+func (q *Queries) UpdateTeamByEmail(ctx context.Context, arg UpdateTeamByEmailParams) error {
+	_, err := q.db.Exec(ctx, updateTeamByEmail, arg.TeamID, arg.Email)
+	return err
+}
+
 const userExistsByEmail = `-- name: UserExistsByEmail :one
 SELECT EXISTS (
   SELECT 1
@@ -384,4 +400,15 @@ func (q *Queries) UserExistsByEmail(ctx context.Context, email string) (bool, er
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const markUserAsVerified = `-- name: MarkUserAsVerified :exec
+UPDATE users
+SET is_verified = TRUE
+WHERE email = $1
+`
+
+func (q *Queries) MarkUserAsVerified(ctx context.Context, email string) error {
+	_, err := q.db.Exec(ctx, markUserAsVerified, email)
+	return err
 }

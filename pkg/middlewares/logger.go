@@ -26,11 +26,11 @@ func RequestLogger(next echo.HandlerFunc) echo.HandlerFunc {
 			req.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
 		}
 
-		var createdBy pgtype.UUID
+		var createdBy pgtype.Text
 		if uid, ok := c.Get("user_id").(string); ok && uid != "" {
-			_ = createdBy.Scan(uid)
+			createdBy = pgtype.Text{String: uid, Valid: true}
 		} else {
-			createdBy = pgtype.UUID{Valid: false}
+			createdBy = pgtype.Text{Valid: false}
 		}
 
 		log := sqlc.CreateLogParams{

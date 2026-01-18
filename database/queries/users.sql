@@ -108,3 +108,12 @@ UPDATE users
 SET is_banned = FALSE
 WHERE email = $1;
 
+-- name: UpdateTeamByEmail :exec
+UPDATE users
+SET team_id = $1
+WHERE email = $2;
+
+-- name: MarkUserAsVerified :exec
+UPDATE users
+SET is_verified = TRUE
+WHERE email = $1;

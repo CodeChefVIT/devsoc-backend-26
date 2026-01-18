@@ -182,6 +182,43 @@ func (q *Queries) GetTeamByTrack(ctx context.Context, track string) ([]GetTeamBy
 	return items, nil
 }
 
+const getTeamIDByCode = `-- name: GetTeamIDByCode :one
+SELECT id
+FROM teams
+WHERE code = $1
+`
+
+func (q *Queries) GetTeamIDByCode(ctx context.Context, code string) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, getTeamIDByCode, code)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const getTeamSizeByID = `-- name: GetTeamSizeByID :one
+SELECT team_size
+FROM teams
+WHERE id = $1
+`
+
+func (q *Queries) GetTeamSizeByID(ctx context.Context, id pgtype.UUID) (int32, error) {
+	row := q.db.QueryRow(ctx, getTeamSizeByID, id)
+	var team_size int32
+	err := row.Scan(&team_size)
+	return team_size, err
+}
+
+const incrementTeamSize = `-- name: IncrementTeamSize :exec
+UPDATE teams
+SET team_size = team_size + 1
+WHERE id = $1
+`
+
+func (q *Queries) IncrementTeamSize(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, incrementTeamSize, id)
+	return err
+}
+
 const updateTeam = `-- name: UpdateTeam :exec
 UPDATE teams
 SET name = $1,
