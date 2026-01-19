@@ -6,6 +6,8 @@ import (
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
 	"net/http"
+	"github.com/labstack/echo/v4"
+	"errors"
 )
 
 var jwtKey = []byte(os.Getenv("JWT_SECRET"))
@@ -52,4 +54,19 @@ func RefreshCookie(token string) *http.Cookie {
 		HttpOnly: true,
 		MaxAge:   int((24 * time.Hour).Seconds()),
 	}
+}
+func ClearCookie(c echo.Context, name string) error {
+	cookie, err := c.Cookie(name)
+	if err != nil || cookie == nil {
+		return errors.New("cookie not found")
+	}
+
+	c.SetCookie(&http.Cookie{
+		Name:     name,
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		MaxAge:   -1,
+	})
+	return nil
 }

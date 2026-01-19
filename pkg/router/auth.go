@@ -10,5 +10,6 @@ func authRoutes(api *echo.Group) {
 	auth := api.Group("/auth")
 	auth.POST("/request-otp", controllers.RequestOTP)
 	auth.POST("/verify-otp", controllers.VerifyOTP)
+	auth.POST("/logout",controllers.Logout)
 	//auth.POST("/refresh", handlers.Refresh) //added refresh funk, fnc, to test tokens
 }

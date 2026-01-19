@@ -55,10 +55,7 @@ func VerifyOTP(c echo.Context) error {
 			"message": "Internal server error",
 		})
 	}
-	accessToken, refreshToken, err := utils.GenerateTokens(
-		userID.String(),
-		req.Email,
-	)
+	accessToken, refreshToken, err := utils.GenerateTokens(userID.String(),req.Email,)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"message": "Failed to generate tokens",
@@ -130,3 +127,17 @@ func RequestOTP(c echo.Context) error {
 		"message": "OTP sent successfully",
 	})
 }
+func Logout(c echo.Context) error {
+	accessErr := utils.ClearCookie(c, "access_token")
+	refreshErr := utils.ClearCookie(c, "refresh_token")
+
+	if accessErr != nil || refreshErr != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "Logout failed cookies not found",
+		})
+	}
+	return c.JSON(http.StatusOK, echo.Map{
+		"message": "bye bye!",
+	})
+}
+
