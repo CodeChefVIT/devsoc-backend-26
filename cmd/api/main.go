@@ -32,8 +32,13 @@ func main() {
 	if err := elastic.CheckLogsIndex(ctx); err != nil {
 		log.Fatal(err)
 	}
-	redis.InitRedis()
-	redis.InitRequestManager()
+
+	if err := redis.InitRedis(); err != nil {
+		log.Fatal(err)
+	}
+	if err := redis.InitRequestManager(); err != nil {
+		log.Fatal(err)
+	}
 
 	e := echo.New()
 

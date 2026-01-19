@@ -11,7 +11,7 @@ var (
 	RequestManager *redis.Client
 )
 
-func InitRequestManager() {
+func InitRequestManager() error {
 	addr := utils.Config.RedisHost + ":" + utils.Config.RedisPort
 	fmt.Println("REDIS ADDR =", addr)
 
@@ -22,8 +22,9 @@ func InitRequestManager() {
 	})
 
 	if err := RequestManager.Ping(Ctx).Err(); err != nil {
-		panic("Redis connection failed: " + err.Error())
+		return fmt.Errorf("Could not initialize redis request manager: %w", err)
 	}
 
 	fmt.Println("Redis connected successfully")
+	return nil
 }

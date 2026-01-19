@@ -13,7 +13,7 @@ var (
 	Client *redis.Client
 )
 
-func InitRedis() {
+func InitRedis() error {
 	addr := utils.Config.RedisHost + ":" + utils.Config.RedisPort
 	fmt.Println("REDIS ADDR =", addr)
 
@@ -24,10 +24,11 @@ func InitRedis() {
 	})
 
 	if err := Client.Ping(Ctx).Err(); err != nil {
-		panic("Redis connection failed: " + err.Error())
+		return fmt.Errorf("Redis connection failed: %w", err)
 	}
 
 	fmt.Println("Redis connected successfully")
+	return nil
 }
 
 func IsKeyMissing(err error) bool {
