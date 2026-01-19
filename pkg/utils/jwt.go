@@ -10,7 +10,7 @@ import (
 	"errors"
 )
 
-var jwtKey = []byte(os.Getenv("JWT_SECRET"))
+var JwtKey = []byte(os.Getenv("JWT_SECRET"))
 
 func GenerateTokens(userID, email string) (string, string, error) {
 	accessToken, err := CreateJWT(userID, email, "access", time.Hour)
@@ -33,7 +33,7 @@ func CreateJWT(userID string, email string, tokenType string, expiry time.Durati
 	t.Set(jwt.IssuedAtKey, time.Now())
 	t.Set(jwt.ExpirationKey, time.Now().Add(expiry))
 
-	signed, err := jwt.Sign(t, jwt.WithKey(jwa.HS256, jwtKey))
+	signed, err := jwt.Sign(t, jwt.WithKey(jwa.HS256, JwtKey))
 	return string(signed), err
 }
 func AccessCookie(token string) *http.Cookie {

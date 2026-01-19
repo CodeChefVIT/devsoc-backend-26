@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	
 	"net/http"
 	"time"
 
@@ -9,6 +10,8 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/labstack/echo/v4"
+	"github.com/lestrrat-go/jwx/v2/jwa"
+	"github.com/lestrrat-go/jwx/v2/jwt"
 )
 
 func VerifyOTP(c echo.Context) error {
@@ -140,4 +143,43 @@ func Logout(c echo.Context) error {
 		"message": "bye bye!",
 	})
 }
+func RefreshToken(c echo.Context) error {
+	rtCookie, err := c.Cookie("refresh_token")
+	if err != nil || rtCookie.Value == "" {
+		return c.JSON(http.StatusUnauthorized, echo.Map{
+			"message": "Refresh token missing",
+		})
+	}
+	refreshToken := rtCookie.Value
+	token, err := jwt.ParseString(refreshToken, jwt.WithKey(jwa.HS256, utils.JwtKey))
+	if err != nil {
+		return c.JSON(http.StatusUnauthorized, echo.Map{
+			"message": "Invalid refresh token",
+		})
+	}
+	userID := token.Subject()
+	emailClaim, ok := token.Get("email")
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{
+			"message": "Invalid token claims",
+		})
+	}
+	email, ok := emailClaim.(string)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{
+			"message": "Invalid email claim",
+		})
+	}
+	newAccessToken, newRefreshToken, err := utils.GenerateTokens(userID, email)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"message": "Failed to generate tokens",
+		})
+	}
+	c.SetCookie(utils.AccessCookie(newAccessToken))
+	c.SetCookie(utils.RefreshCookie(newRefreshToken))
 
+	return c.JSON(http.StatusOK, echo.Map{
+		"message": "Tokens refreshed successfully",
+	})
+}
