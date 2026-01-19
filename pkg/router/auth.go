@@ -1,13 +1,14 @@
 package router
 
 import (
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/handlers"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/controllers"
+	//"github.com/CodeChefVIT/devsoc-backend-26/pkg/handlers"
 	"github.com/labstack/echo/v4"
 )
 
 func authRoutes(api *echo.Group) {
 	auth := api.Group("/auth")
-	auth.POST("/request-otp", handlers.RequestOTP)
-	auth.POST("/verify-otp", handlers.VerifyOTP)
-	auth.POST("/refresh", handlers.Refresh) //added refresh funk, fnc, to test tokens
+	auth.POST("/request-otp", controllers.RequestOTP)
+	auth.POST("/verify-otp", controllers.VerifyOTP)
+	//auth.POST("/refresh", handlers.Refresh) //added refresh funk, fnc, to test tokens
 }
