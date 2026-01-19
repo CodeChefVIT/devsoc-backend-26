@@ -1,7 +1,6 @@
 package controllers
 
 import (
-	
 	"net/http"
 	"time"
 
@@ -12,8 +11,6 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-
-
 func VerifyOTP(c echo.Context) error {
 	ctx := c.Request().Context()
 
@@ -23,27 +20,24 @@ func VerifyOTP(c echo.Context) error {
 			"message": "Invalid request payload",
 		})
 	}
-
 	otpKey := "otp:" + req.Email
 	attemptKey := "otp_attempts:" + req.Email
-
 	attempts, _ := redis.Client.Incr(ctx, attemptKey).Result()
 	if attempts == 1 {
 		redis.Client.Expire(ctx, attemptKey, 10*time.Minute)
 	}
+
 	if attempts > 5 {
 		return c.JSON(http.StatusTooManyRequests, echo.Map{
 			"message": "Too many invalid attempts. Try again later.",
 		})
 	}
-
 	storedHash, err := redis.Client.Get(ctx, otpKey).Result()
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
+		return c.JSON(http.StatusBadRequest, echo.Map{
 			"message": "OTP not sent or expired",
 		})
 	}
-
 	if utils.HashOTP(req.OTP) != storedHash {
 		return c.JSON(http.StatusBadRequest, echo.Map{
 			"message": "Invalid OTP",
@@ -53,50 +47,34 @@ func VerifyOTP(c echo.Context) error {
 	userID, err := db.Queries.GetUserIDByEmail(ctx, req.Email)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Internal server error2",
+			"message": "Internal server error",
 		})
 	}
 	if err := db.Queries.MarkUserAsVerified(ctx, req.Email); err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Internal server error3",
+			"message": "Internal server error",
 		})
 	}
-	accessToken, err := utils.CreateJWT(userID.String(), req.Email, "access", time.Hour)
+	accessToken, refreshToken, err := utils.GenerateTokens(
+		userID.String(),
+		req.Email,
+	)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Internal server error4",
+			"message": "Failed to generate tokens",
 		})
 	}
-	refreshToken, err := utils.CreateJWT(userID.String(), req.Email, "refresh", 24*time.Hour)
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Internal server error5",
-		})
-	}
-	c.SetCookie(&http.Cookie{
-		Name:     "access_token",
-		Value:    accessToken,
-		Path:     "/",
-		HttpOnly: true,
-		MaxAge:   int(time.Hour.Seconds()),
-	})
-	c.SetCookie(&http.Cookie{
-		Name:     "refresh_token",
-		Value:    refreshToken,
-		Path:     "/",
-		HttpOnly: true,
-		MaxAge:   int((24 * time.Hour).Seconds()),
-	})
 
+	c.SetCookie(utils.AccessCookie(accessToken))
+	c.SetCookie(utils.RefreshCookie(refreshToken))
 	return c.JSON(http.StatusOK, echo.Map{
 		"message": "Login successful",
 	})
 }
-
 func RequestOTP(c echo.Context) error {
 	ctx := c.Request().Context()
-	var req dto.RequestOTP
 
+	var req dto.RequestOTP
 	if err := c.Bind(&req); err != nil || req.Email == "" {
 		return c.JSON(http.StatusBadRequest, echo.Map{
 			"message": "Invalid email",
@@ -131,11 +109,11 @@ func RequestOTP(c echo.Context) error {
 			"message": "Failed to generate OTP",
 		})
 	}
-	hashed := utils.HashOTP(otp)
+	hashedOTP := utils.HashOTP(otp)
 	if err := redis.Client.Set(
 		ctx,
 		key,
-		hashed,
+		hashedOTP,
 		5*time.Minute,
 	).Err(); err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
@@ -151,11 +129,4 @@ func RequestOTP(c echo.Context) error {
 	return c.JSON(http.StatusOK, echo.Map{
 		"message": "OTP sent successfully",
 	})
-}
-
-
-func SendOTP(email string) error {
-	
-
-	return nil
 }
