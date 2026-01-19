@@ -22,7 +22,10 @@ func main() {
 	if err := utils.InitDB(); err != nil {
 		log.Fatal(err)
 	}
-	elastic.InitElasticClient()
+
+	if err := elastic.InitElasticClient(); err != nil {
+		log.Fatal(err)
+	}
 
 	ctx := context.Background()
 
