@@ -23,21 +23,22 @@ type cfg struct {
 	ElasticIndex      string `env:"ELASTIC_INDEX" envDefault:"logs"`
 	ElasticMaxRetries int    `env:"ELASTIC_MAX_RETRIES" envDefault:"3"`
 	ElasticInsecure   bool   `env:"ELASTIC_INSECURE" envDefault:"false"`
-	RedisHost        string `env:"REDIS_HOST" envDefault:"127.0.0.1"`
-	RedisPort        string `env:"REDIS_PORT" envDefault:"6379"`
-	RedisPassword    string `env:"REDIS_PASSWORD"`
+	RedisHost         string `env:"REDIS_HOST" envDefault:"127.0.0.1"`
+	RedisPort         string `env:"REDIS_PORT" envDefault:"6379"`
+	RedisPassword     string `env:"REDIS_PASSWORD"`
 }
 
 var Config cfg
 
-func LoadConfig() {
+func LoadConfig() error {
 	if err := godotenv.Load(); err != nil {
-		fmt.Printf("No .env file found")
+		return fmt.Errorf("No .env file found")
 	}
 
 	if err := env.Parse(&Config); err != nil {
-		fmt.Printf("Failed while trying to parse env: %+v", err)
+		return fmt.Errorf("Failed while trying to parse env: %+v", err)
 	}
 
 	fmt.Printf("Configuration successfully loaded\n")
+	return nil
 }
