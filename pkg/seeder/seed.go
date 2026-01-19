@@ -1,4 +1,4 @@
-package handlers
+package seeder
 
 import (
 	"math/rand"
