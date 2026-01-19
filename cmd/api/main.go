@@ -15,8 +15,13 @@ import (
 )
 
 func main() {
-	utils.LoadConfig()
-	utils.InitDB()
+
+	if err := utils.LoadConfig(); err != nil {
+		log.Fatal(err)
+	}
+	if err := utils.InitDB(); err != nil {
+		log.Fatal(err)
+	}
 	elastic.InitElasticClient()
 
 	ctx := context.Background()
