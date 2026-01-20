@@ -3,10 +3,11 @@ package controllers
 import (
 	"encoding/json"
 	"net/http"
-	"time"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/elastic"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
 	"github.com/labstack/echo/v4"
 )
 
@@ -33,19 +34,38 @@ func GetLogs(c echo.Context) error {
 			createdBy = &s
 		}
 
-		createdAt := ""
-		if l.CreatedAt.Valid {
-			createdAt = l.CreatedAt.Time.Format(time.RFC3339)
-		}
-
 		resp = append(resp, dto.Log{
 			ID:        l.ID.String(),
 			Type:      l.Type,
 			Body:      body,
 			CreatedBy: createdBy,
-			CreatedAt: createdAt,
+			CreatedAt: l.CreatedAt.Time,
 		})
 	}
 
 	return c.JSON(http.StatusOK, resp)
+}
+
+func GetLog(c echo.Context) error {
+
+	query := c.QueryParam("q")
+
+	if query == "" {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: "The search query is required to search the logs!",
+		})
+	}
+
+	logs, err := elastic.SearchLogs(c.Request().Context(), query)
+
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: err.Error(),
+		})
+	}
+
+	return c.JSON(http.StatusOK, logs)
+
 }
