@@ -3,7 +3,6 @@ package redis
 import (
 	"context"
 	"fmt"
-
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/redis/go-redis/v9"
 )

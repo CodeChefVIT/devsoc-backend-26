@@ -35,4 +35,7 @@ func AdminRoutes(api *echo.Group) {
 	admin.POST("/ban", controllers.BanUser)
 	admin.POST("/unban", controllers.UnbanUser)
 
+	admin.GET("/logs/all", controllers.GetLogs)
+	admin.GET("/logs/search", controllers.GetLog)
+
 }

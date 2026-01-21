@@ -401,3 +401,14 @@ func (q *Queries) UserExistsByEmail(ctx context.Context, email string) (bool, er
 	err := row.Scan(&exists)
 	return exists, err
 }
+
+const markUserAsVerified = `-- name: MarkUserAsVerified :exec
+UPDATE users
+SET is_verified = TRUE
+WHERE email = $1
+`
+
+func (q *Queries) MarkUserAsVerified(ctx context.Context, email string) error {
+	_, err := q.db.Exec(ctx, markUserAsVerified, email)
+	return err
+}

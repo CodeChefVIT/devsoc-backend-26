@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"os"
 
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/elastic"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/router"
@@ -15,6 +17,13 @@ import (
 func main() {
 	utils.LoadConfig()
 	utils.InitDB()
+	elastic.InitElasticClient()
+
+	ctx := context.Background()
+
+	if err := elastic.CheckLogsIndex(ctx); err != nil {
+		log.Fatal(err)
+	}
 	redis.InitRedis()
 	redis.InitRequestManager()
 
