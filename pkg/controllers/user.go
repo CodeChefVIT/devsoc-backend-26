@@ -9,6 +9,7 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/labstack/echo/v4"
 )
@@ -174,5 +175,31 @@ func AcceptRequest(c echo.Context) error {
 	redis.RequestManager.Del(ctx, userKey)
 	return c.JSON(http.StatusOK, echo.Map{
 		"message": "user added to team successfully",
+	})
+}
+
+func GetMe(c echo.Context) error {
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{
+			"message": "Unauthorized",
+		})
+	}
+	return c.JSON(http.StatusOK, &models.Response{
+		Status: "success",
+		Data: map[string]any{
+			"id":                  user.ID,
+			"team_id":             user.TeamID,
+			"name":                user.Name,
+			"email":               user.Email,
+			"reg_no":              user.RegNo,
+			"phone_no":            user.PhoneNo,
+			"gender":              user.Gender,
+			"hostel_block":        user.HostelBlock,
+			"room_no":             user.RoomNo,
+			"is_verified":         user.IsVerified,
+			"is_profile_complete": user.IsProfileComplete,
+			"is_leader":           user.IsLeader,
+		},
 	})
 }
