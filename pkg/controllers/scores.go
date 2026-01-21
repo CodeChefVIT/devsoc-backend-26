@@ -25,30 +25,24 @@ func SetScore(c echo.Context) error {
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, echo.Map{"error": "invalid team_id"})
 	}
-
 	teamUUID := pgtype.UUID{
 		Bytes: teamUUIDRaw,
 		Valid: true,
 	}
-
 	if req.Round == nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "round kaun daalega re"})
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "round is required"})
 	}
 	roundVal := *req.Round
-
 	if len(req.Panel) == 0 {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "chupke chupke review na daale re"})
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "panel is required"})
 	}
-
 	team, err := db.Queries.GetTeamById(ctx, teamUUID)
 	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{"error": "team hai hi nahi TwT"})
+		return c.JSON(http.StatusNotFound, echo.Map{"error": "team not found"})
 	}
-
 	if !team.RoundQualified.Valid {
 		return c.JSON(http.StatusBadRequest, echo.Map{"error": "team qualification not set"})
 	}
-
 	if roundVal > team.RoundQualified.Int32 {
 		return c.JSON(http.StatusBadRequest, echo.Map{"error": "team not qualified for this round"})
 	}

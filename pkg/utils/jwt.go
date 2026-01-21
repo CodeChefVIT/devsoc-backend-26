@@ -3,21 +3,70 @@ package utils
 import (
 	"os"
 	"time"
-
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
+	"net/http"
+	"github.com/labstack/echo/v4"
+	"errors"
 )
 
-var jwtKey = []byte(os.Getenv("JWT_SECRET"))
+var JwtKey = []byte(os.Getenv("JWT_SECRET"))
 
-func CreateJWT(userID string, email string) (string, error) {
+func GenerateTokens(userID, email string) (string, string, error) {
+	accessToken, err := CreateJWT(userID, email, "access", time.Hour)
+	if err != nil {
+		return "", "", err
+	}
+	refreshToken, err := CreateJWT(userID, email, "refresh", 24*time.Hour)
+	if err != nil {
+		return "", "", err
+	}
+	return accessToken, refreshToken, nil
+}
+
+func CreateJWT(userID string, email string, tokenType string, expiry time.Duration) (string, error) {
 	t := jwt.New()
 
 	t.Set(jwt.SubjectKey, userID)
 	t.Set("email", email)
+	t.Set("token_type", tokenType)
 	t.Set(jwt.IssuedAtKey, time.Now())
-	t.Set(jwt.ExpirationKey, time.Now().Add(24*time.Hour))
+	t.Set(jwt.ExpirationKey, time.Now().Add(expiry))
 
-	signed, err := jwt.Sign(t, jwt.WithKey(jwa.HS256, jwtKey))
+	signed, err := jwt.Sign(t, jwt.WithKey(jwa.HS256, JwtKey))
 	return string(signed), err
+}
+func AccessCookie(token string) *http.Cookie {
+	return &http.Cookie{
+		Name:     "access_token",
+		Value:    token,
+		Path:     "/",
+		HttpOnly: true,
+		MaxAge:   int(time.Hour.Seconds()),
+	}
+}
+
+func RefreshCookie(token string) *http.Cookie {
+	return &http.Cookie{
+		Name:     "refresh_token",
+		Value:    token,
+		Path:     "/",
+		HttpOnly: true,
+		MaxAge:   int((24 * time.Hour).Seconds()),
+	}
+}
+func ClearCookie(c echo.Context, name string) error {
+	cookie, err := c.Cookie(name)
+	if err != nil || cookie == nil {
+		return errors.New("cookie not found")
+	}
+
+	c.SetCookie(&http.Cookie{
+		Name:     name,
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		MaxAge:   -1,
+	})
+	return nil
 }
