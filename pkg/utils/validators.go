@@ -24,6 +24,11 @@ func ValidateAlphaNum(str string) bool {
 
 func InitValidator() {
 	Validate = validator.New()
+
+	Validate.RegisterValidation("regno", func(fl validator.FieldLevel) bool {
+		reg := regexp.MustCompile(`^[0-9]{2}[A-Z]{3}[0-9]{4}$`)
+		return reg.MatchString(fl.Field().String())
+	})
 }
 func FormatValidationErrors(err error) string {
 	ve, ok := err.(validator.ValidationErrors)
@@ -32,6 +37,8 @@ func FormatValidationErrors(err error) string {
 	}
 	e := ve[0]
 	switch e.Tag() {
+	case "regno":
+		return fmt.Sprintf("%s must be in format 24ABC1234", e.Field())
 	case "required":
 		return fmt.Sprintf("%s field is required", e.Field())
 	case "email":

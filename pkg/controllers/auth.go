@@ -1,12 +1,14 @@
 package controllers
 
 import (
-	
 	"net/http"
 	"time"
+	"strings"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/labstack/echo/v4"
@@ -181,5 +183,75 @@ func RefreshToken(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, echo.Map{
 		"message": "Tokens refreshed successfully",
+	})
+}
+
+func CompleteProfile(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	var req models.CompleteProfileRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message:err.Error(),
+		})
+	}
+
+	req.Name = strings.TrimSpace(req.Name)
+	req.RegNo = strings.ToUpper(strings.TrimSpace(req.RegNo))
+	req.Gender = strings.ToUpper(strings.TrimSpace(req.Gender))
+	req.HostelBlock = strings.ToUpper(strings.TrimSpace(req.HostelBlock))
+
+	if err := utils.Validate.Struct(req); err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: utils.FormatValidationErrors(err),
+		})
+	}
+
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: "User context not found",
+		})
+	}
+	if !user.IsVerified {
+		return c.JSON(http.StatusUnauthorized, &models.Response{
+			Status:  "fail",
+			Message: "User not verified",
+		})
+	}
+	if user.IsProfileComplete {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Status:  "fail",
+			Message: "Profile already completed",
+		})
+	}
+	existing, err := db.Queries.GetUserByRegNo(ctx, req.RegNo)
+	if err == nil && existing.ID != user.ID {
+		return c.JSON(http.StatusConflict, &models.Response{
+			Status:  "fail",
+			Message: "Registration number already in use",
+		})
+	}
+	err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
+		Email:       user.Email,
+		Name:        req.Name,
+		RegNo:       req.RegNo,
+		PhoneNo:     req.PhoneNo,
+		Gender:      req.Gender,
+		HostelBlock: req.HostelBlock,
+		RoomNo:      int32(req.RoomNo),
+	})
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Status:  "fail",
+			Message: "Failed to complete profile",
+		})
+	}
+	return c.JSON(http.StatusOK, &models.Response{
+		Status:  "success",
+		Message: "Profile completed successfully",
 	})
 }
