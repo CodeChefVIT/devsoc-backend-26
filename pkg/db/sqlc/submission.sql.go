@@ -51,6 +51,61 @@ func (q *Queries) CreateSubmission(ctx context.Context, arg CreateSubmissionPara
 	return err
 }
 
+const getAllSubmissions = `-- name: GetAllSubmissions :many
+SELECT id, title, description, track, github_link, figma_link, other_link, team_id, created_at FROM submission ORDER BY created_at DESC
+`
+
+func (q *Queries) GetAllSubmissions(ctx context.Context) ([]Submission, error) {
+	rows, err := q.db.Query(ctx, getAllSubmissions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Submission
+	for rows.Next() {
+		var i Submission
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Description,
+			&i.Track,
+			&i.GithubLink,
+			&i.FigmaLink,
+			&i.OtherLink,
+			&i.TeamID,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getSubmissionByTeamID = `-- name: GetSubmissionByTeamID :one
+SELECT id, title, description, track, github_link, figma_link, other_link, team_id, created_at FROM submission WHERE team_id = $1
+`
+
+func (q *Queries) GetSubmissionByTeamID(ctx context.Context, teamID pgtype.UUID) (Submission, error) {
+	row := q.db.QueryRow(ctx, getSubmissionByTeamID, teamID)
+	var i Submission
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Description,
+		&i.Track,
+		&i.GithubLink,
+		&i.FigmaLink,
+		&i.OtherLink,
+		&i.TeamID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const submission = `-- name: Submission :one
 SELECT EXISTS (
     SELECT 1
