@@ -3,10 +3,8 @@ package controllers
 import (
 	"net/http"
 	"time"
-	"strings"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
@@ -185,64 +183,3 @@ func RefreshToken(c echo.Context) error {
 	})
 }
 
-func CompleteProfile(c echo.Context) error {
-	ctx := c.Request().Context()
-
-	var req dto.CompleteProfileRequest
-	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "Invalid request payload",
-		})
-	}
-
-	req.Name = strings.TrimSpace(req.Name)
-	req.RegNo = strings.ToUpper(strings.TrimSpace(req.RegNo))
-	req.Gender = strings.ToUpper(strings.TrimSpace(req.Gender))
-	req.HostelBlock = strings.ToUpper(strings.TrimSpace(req.HostelBlock))
-
-	if err := utils.Validate.Struct(req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "Invalid request data",
-		})
-	}
-
-	user, ok := c.Get("user").(sqlc.User)
-	if !ok {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "User context not found",
-		})
-	}
-	if !user.IsVerified {
-		return c.JSON(http.StatusUnauthorized, echo.Map{
-			"message": "User not verified",
-		})
-	}
-	if user.IsProfileComplete {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "Profile already completed",
-		})
-	}
-	existing, err := db.Queries.GetUserByRegNo(ctx, req.RegNo)
-	if err == nil && existing.ID != user.ID {
-		return c.JSON(http.StatusConflict, echo.Map{
-			"message": "Registration number already in use",
-		})
-	}
-	err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
-		Email:       user.Email,
-		Name:        req.Name,
-		RegNo:       req.RegNo,
-		PhoneNo:     req.PhoneNo,
-		Gender:      req.Gender,
-		HostelBlock: req.HostelBlock,
-		RoomNo:      int32(req.RoomNo),
-	})
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Failed to complete profile",
-		})
-	}
-	return c.JSON(http.StatusOK, echo.Map{
-		"message": "Profile completed successfully",
-	})
-}
