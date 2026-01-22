@@ -9,7 +9,6 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/labstack/echo/v4"
 )
@@ -179,15 +178,20 @@ func AcceptRequest(c echo.Context) error {
 }
 
 func GetMe(c echo.Context) error {
-	user, ok := c.Get("user").(sqlc.User)
+	ctx := c.Request().Context()
+	authUser, ok := c.Get("user").(sqlc.User)
 	if !ok {
 		return c.JSON(http.StatusUnauthorized, echo.Map{
 			"message": "Unauthorized",
 		})
 	}
-	return c.JSON(http.StatusOK, &models.Response{
-		Status: "success",
-		Data: map[string]any{
+	user, err := db.Queries.GetUserByEmail(ctx, authUser.Email)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"message": "Failed to fetch user",
+		})
+	}
+	return c.JSON(http.StatusOK, echo.Map{
 			"id":                  user.ID,
 			"team_id":             user.TeamID,
 			"name":                user.Name,
@@ -200,6 +204,5 @@ func GetMe(c echo.Context) error {
 			"is_verified":         user.IsVerified,
 			"is_profile_complete": user.IsProfileComplete,
 			"is_leader":           user.IsLeader,
-		},
 	})
 }

@@ -17,4 +17,5 @@ func UserRoutes(api *echo.Group) {
 	user.POST("/accept", controllers.AcceptRequest, middlewares.JWTAuth)
 	
 	user.GET("/me",controllers.GetMe,middlewares.MockUser());
+	user.POST("/completeProfile",controllers.CompleteProfile,middlewares.MockUser());
 }

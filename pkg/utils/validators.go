@@ -17,6 +17,7 @@ import (
 
 var Validate      *validator.Validate
 var alphaNumRegex = regexp.MustCompile(`^[a-zA-Z0-9\s]+$`)
+var regNoRegex = regexp.MustCompile(`^[0-9]{2}[A-Z]{3}[0-9]{4}$`)
 
 func ValidateAlphaNum(str string) bool {
 	return alphaNumRegex.MatchString(str)
@@ -26,8 +27,7 @@ func InitValidator() {
 	Validate = validator.New()
 
 	Validate.RegisterValidation("regno", func(fl validator.FieldLevel) bool {
-		reg := regexp.MustCompile(`^[0-9]{2}[A-Z]{3}[0-9]{4}$`)
-		return reg.MatchString(fl.Field().String())
+		return regNoRegex.MatchString(fl.Field().String())
 	})
 }
 func FormatValidationErrors(err error) string {
