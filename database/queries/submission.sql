@@ -25,3 +25,7 @@ SET
     figma_link = $3,
     other_link = $4
 WHERE team_id = $5;
+-- name: GetSubmissionByTeamID :one
+SELECT * FROM submission WHERE team_id = $1;
+-- name: GetAllSubmissions :many
+SELECT * FROM submission ORDER BY created_at DESC;
