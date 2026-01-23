@@ -80,17 +80,17 @@ func RequestOTP(c echo.Context) error {
 			"message": "Invalid email",
 		})
 	}
-	userExists, err := db.Queries.UserExistsByEmail(ctx, req.Email)
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Internal server error",
-		})
-	}
-	if !userExists {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"message": "User not found",
-		})
-	}
+	// _, err := db.Queries.UserExistsByEmail(ctx, req.Email)
+	// if err != nil {
+	// 	return c.JSON(http.StatusInternalServerError, echo.Map{
+	// 		"message": "Internal server error",
+	// 	})
+	// }
+	// if !userExists {
+	// 	return c.JSON(http.StatusNotFound, echo.Map{
+	// 		"message": "User not found",
+	// 	})
+	// }
 	key := "otp:" + req.Email
 	exists, err := redis.Client.Exists(ctx, key).Result()
 	if err != nil {
