@@ -889,6 +889,7 @@ func UnbanUser(c echo.Context) error {
 
 func GetSubmissionByTeam(c echo.Context) error {
 	ctx := c.Request().Context()
+	// based on uuid 
 	teamIDStr := c.Param("team_id")
 
 	teamID, err := uuid.Parse(teamIDStr)
