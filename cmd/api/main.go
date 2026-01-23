@@ -19,6 +19,19 @@ func main() {
 	utils.InitDB()
 	elastic.InitElasticClient()
 
+	jwtSecret := os.Getenv("JWT_SECRET")
+	log.Printf("JWT_SECRET from env: '%s' (length: %d)", jwtSecret, len(jwtSecret))
+
+	// Initialize JWT key AFTER loading .env
+	JwtKey := []byte(jwtSecret)
+
+	//             // Verify it's loaded
+	if len(JwtKey) == 0 {
+		log.Fatal("JWT_SECRET not set in environment")
+	}
+
+	log.Printf("JWT Key initialized successfully (length: %d)", len(JwtKey))
+
 	ctx := context.Background()
 
 	if err := elastic.CheckLogsIndex(ctx); err != nil {
