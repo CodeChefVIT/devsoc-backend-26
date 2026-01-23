@@ -181,13 +181,11 @@ func AcceptRequest(c echo.Context) error {
 
 func GetMe(c echo.Context) error {
 	ctx := c.Request().Context()
-	authUser, ok := c.Get("user").(sqlc.User)
+	me, ok := c.Get("email").(string)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{
-			"message": "Unauthorized",
-		})
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "Unauthorized"})
 	}
-	user, err := db.Queries.GetUserByEmail(ctx, authUser.Email)
+	user, err := db.Queries.GetUserByEmail(ctx, me)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"message": "Failed to fetch user",
@@ -231,10 +229,14 @@ func CompleteProfile(c echo.Context) error {
 		})
 	}
 
-	user, ok := c.Get("user").(sqlc.User)
+	me, ok := c.Get("email").(string)
 	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "Unauthorized"})
+	}
+	user, err := db.Queries.GetUserByEmail(ctx, me)
+	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "User context not found",
+			"message": "Failed to fetch user",
 		})
 	}
 	if !user.IsVerified {
