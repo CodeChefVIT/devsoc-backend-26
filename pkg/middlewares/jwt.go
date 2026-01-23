@@ -54,7 +54,7 @@ func JWTAuth(next echo.HandlerFunc) echo.HandlerFunc {
 		if !ok {
 			return echo.ErrUnauthorized
 		}
-		//c.Set("userID", userID)
+		// c.Set("userID", userID)
 		c.Set("email", email)
 
 		return next(c)
