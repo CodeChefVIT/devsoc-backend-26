@@ -27,7 +27,7 @@ func GenerateTokens(userID, email string) (string, string, error) {
 func CreateJWT(userID string, email string, tokenType string, expiry time.Duration) (string, error) {
 	t := jwt.New()
 
-	t.Set(jwt.SubjectKey, userID)
+	//t.Set(jwt.SubjectKey, userID)
 	t.Set("email", email)
 	t.Set("token_type", tokenType)
 	t.Set(jwt.IssuedAtKey, time.Now())
