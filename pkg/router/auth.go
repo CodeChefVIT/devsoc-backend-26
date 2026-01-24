@@ -12,5 +12,4 @@ func authRoutes(api *echo.Group) {
 	auth.POST("/verify-otp", controllers.VerifyOTP)
 	auth.POST("/logout",controllers.Logout)
 	auth.POST("/refresh", controllers.RefreshToken)
-	
 }

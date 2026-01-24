@@ -4,12 +4,14 @@ import (
 	//"context"
 	//"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/labstack/echo/v4"
 )
 func JoinTeam(c echo.Context) error {
@@ -174,5 +176,100 @@ func AcceptRequest(c echo.Context) error {
 	redis.RequestManager.Del(ctx, userKey)
 	return c.JSON(http.StatusOK, echo.Map{
 		"message": "user added to team successfully",
+	})
+}
+
+func GetMe(c echo.Context) error {
+	ctx := c.Request().Context()
+	me, ok := c.Get("email").(string)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "Unauthorized"})
+	}
+	user, err := db.Queries.GetUserByEmail(ctx, me)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"message": "Failed to fetch user",
+		})
+	}
+	return c.JSON(http.StatusOK, echo.Map{
+			"id":                  user.ID,
+			"team_id":             user.TeamID,
+			"name":                user.Name,
+			"email":               user.Email,
+			"reg_no":              user.RegNo,
+			"phone_no":            user.PhoneNo,
+			"gender":              user.Gender,
+			"hostel_block":        user.HostelBlock,
+			"room_no":             user.RoomNo,
+			"is_verified":         user.IsVerified,
+			"is_profile_complete": user.IsProfileComplete,
+			"is_leader":           user.IsLeader,
+	})
+}
+
+
+func CompleteProfile(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	var req dto.CompleteProfileRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "Invalid request payload",
+		})
+	}
+
+	req.Name = strings.TrimSpace(req.Name)
+	req.RegNo = strings.ToUpper(strings.TrimSpace(req.RegNo))
+	req.Gender = strings.ToUpper(strings.TrimSpace(req.Gender))
+	req.HostelBlock = strings.ToUpper(strings.TrimSpace(req.HostelBlock))
+
+	if err := utils.Validate.Struct(req); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "Invalid request data",
+		})
+	}
+
+	me, ok := c.Get("email").(string)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "Unauthorized"})
+	}
+	user, err := db.Queries.GetUserByEmail(ctx, me)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"message": "Failed to fetch user",
+		})
+	}
+	if !user.IsVerified {
+		return c.JSON(http.StatusUnauthorized, echo.Map{
+			"message": "User not verified",
+		})
+	}
+	if user.IsProfileComplete {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "Profile already completed",
+		})
+	}
+	existing, err := db.Queries.GetUserByRegNo(ctx, req.RegNo)
+	if err == nil && existing.ID != user.ID {
+		return c.JSON(http.StatusConflict, echo.Map{
+			"message": "Registration number already in use",
+		})
+	}
+	err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
+		Email:       user.Email,
+		Name:        req.Name,
+		RegNo:       req.RegNo,
+		PhoneNo:     req.PhoneNo,
+		Gender:      req.Gender,
+		HostelBlock: req.HostelBlock,
+		RoomNo:      int32(req.RoomNo),
+	})
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"message": "Failed to complete profile",
+		})
+	}
+	return c.JSON(http.StatusOK, echo.Map{
+		"message": "Profile completed successfully",
 	})
 }

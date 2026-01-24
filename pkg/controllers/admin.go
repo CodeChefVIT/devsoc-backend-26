@@ -571,7 +571,7 @@ func GetAllUsers(ec echo.Context) error {
 	users, err := db.Queries.GetAllUsers(ctx, sqlc.GetAllUsersParams{
 		Column1: name,
 		Column2: cursorUUID,
-		Limit:   int32(limit),
+		Limit:   int32(limit+1),
 		Column4: gender,
 	})
 	if err != nil {
@@ -581,11 +581,11 @@ func GetAllUsers(ec echo.Context) error {
 		})
 	}
 
-	nextCursor := utils.GetNextUserCursor(users)
-
 	var nextCursorStr string
-	if nextCursor.Valid {
-		nextCursorStr = nextCursor.String()
+	if len(users) > int(limit) {
+		 nextCursor := users[len(users)-1].ID
+		 nextCursorStr = nextCursor.String()
+		 users = users[:limit]
 	} else {
 		nextCursorStr = ""
 	}
@@ -652,14 +652,10 @@ func GetUsersByGender(ec echo.Context) error{
 				"users": users,
 
 			},
-
-
 		})
-
-
-
-
 }
+
+
 
 func GetTeamAdmin(c echo.Context) error {
 	ctx := c.Request().Context()
