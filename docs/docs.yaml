@@ -191,19 +191,37 @@ components:
     Log:
       type: object
       properties:
-        id: { type: string, format: uuid }
-        type: { type: string }
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        method:
+          type: string
+        url:
+          type: string
+        ip_address:
+          type: string
+          format: ipv4
+        user_agent:
+          type: string
         body:
           type: object
-        created_by: { type: string }
+          additionalProperties: true
+        created_by:
+          type: string
+          nullable: true
         created_at:
           type: string
           format: date-time
       required:
         - id
         - type
+        - method
+        - url
+        - ip_address
+        - user_agent
         - body
-        - created_by
         - created_at
 
     JoinTeamRequest:
@@ -1276,6 +1294,76 @@ paths:
           description: User does not exist
         "500":
           description: Failed to unban user
+  
+  /admin/logs/all:
+    get:
+      summary: Get recent logs
+      description: |
+        Returns the most recent application logs (up to 1000).
+        Logs include request metadata and optional request body.
+      tags:
+        - Logs
+        - Admin
+      responses:
+        "200":
+          description: Successfully retrieved logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Log"
+        "500":
+          description: Failed to fetch logs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: failed to fetch logs
+
+  /admin/logs/search:
+    get:
+      summary: Search logs
+      description: Search application logs using a keyword across URL, user agent, and type fields.
+      tags:
+        - Logs
+        - Admin
+      parameters:
+        - name: q
+          in: query
+          description: Keyword to search logs (e.g. "docs", "GET", "Mozilla")
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Logs matching the search query
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Log'
+
+        '400':
+          description: Missing search query
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                status: fail
+                message: The search query is required to search the logs!
+
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   # idea routes
   /idea:
