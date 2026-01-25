@@ -239,11 +239,11 @@ func CompleteProfile(c echo.Context) error {
 			"message": "Failed to fetch user",
 		})
 	}
-	if !user.IsVerified {
-		return c.JSON(http.StatusUnauthorized, echo.Map{
-			"message": "User not verified",
-		})
-	}
+	// if !user.IsVerified {
+	// 	return c.JSON(http.StatusUnauthorized, echo.Map{
+	// 		"message": "User not verified",
+	// 	})
+	// }
 	if user.IsProfileComplete {
 		return c.JSON(http.StatusBadRequest, echo.Map{
 			"message": "Profile already completed",
