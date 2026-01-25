@@ -7,8 +7,8 @@ import (
 
 func authRoutes(api *echo.Group) {
 	auth := api.Group("/auth")
-	auth.POST("/request-otp", controllers.Signup)
-	auth.POST("/verify-otp", controllers.Login)
+	auth.POST("/signup", controllers.Signup)
+	auth.POST("/login", controllers.Login)
 	auth.POST("/logout", controllers.Logout)
 	auth.POST("/refresh", controllers.RefreshToken)
 }
