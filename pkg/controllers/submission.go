@@ -131,14 +131,12 @@ func UpdateSubmission(c echo.Context) error {
 func GetSubmission(c echo.Context) error {
 	ctx := c.Request().Context()
 
-	// Try to get email from context (set by JWT middleware)
 	email, ok := c.Get("email").(string)
 	if !ok {
-		// For testing: get email from query parameter
 		email = c.QueryParam("email")
 		if email == "" {
 			return c.JSON(http.StatusUnauthorized, echo.Map{
-				"message": "Unauthorized: email required (provide as query param 'email' for testing)",
+				"message": "Unauthorized: email required",
 			})
 		}
 	}
