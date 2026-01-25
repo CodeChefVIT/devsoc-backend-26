@@ -1,13 +1,14 @@
 package utils
 
 import (
+	"errors"
+	"net/http"
 	"os"
 	"time"
+
+	"github.com/labstack/echo/v4"
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
-	"net/http"
-	"github.com/labstack/echo/v4"
-	"errors"
 )
 
 var JwtKey = []byte(os.Getenv("JWT_SECRET"))
@@ -27,7 +28,7 @@ func GenerateTokens(userID, email string) (string, string, error) {
 func CreateJWT(userID string, email string, tokenType string, expiry time.Duration) (string, error) {
 	t := jwt.New()
 
-	//t.Set(jwt.SubjectKey, userID)
+	t.Set(jwt.SubjectKey, userID)
 	t.Set("email", email)
 	t.Set("token_type", tokenType)
 	t.Set(jwt.IssuedAtKey, time.Now())

@@ -13,8 +13,62 @@ import (
 	"github.com/lestrrat-go/jwx/v2/jwt"
 )
 
-func VerifyOTP(c echo.Context) error {
-	var req dto.VerifyOTP
+func Signup(c echo.Context) error {
+	var req dto.Signup
+
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"status": "failed",
+			"error":  "invalid request",
+		})
+	}
+
+	if err := utils.ValidatePayload(req); err != nil {
+		return c.JSON(http.StatusNotAcceptable, echo.Map{
+			"status": "failed",
+			"error":  "invalid input",
+		})
+	}
+
+	ctx := c.Request().Context()
+
+	_, err := db.Queries.GetUserByEmail(ctx, req.Email)
+	if err != nil {
+		return c.JSON(http.StatusNotFound, echo.Map{
+			"status": "failed",
+			"error":  "user not found",
+		})
+	}
+
+	key := "otp:" + req.Email
+
+	exists, _ := redis.Client.Exists(ctx, key).Result()
+	if exists == 1 {
+		return c.JSON(http.StatusTooManyRequests, echo.Map{
+			"status": "failed",
+			"error":  "otp already sent",
+		})
+	}
+
+	otp, _ := utils.GeneratePass()
+	hashed := utils.HashPass(otp)
+
+	err = redis.Client.Set(ctx, key, hashed, 5*time.Minute).Err()
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"status": "failed",
+			"error":  "failed to store otp",
+		})
+	}
+
+	return c.JSON(http.StatusOK, echo.Map{
+		"status":  "success",
+		"message": "otp generated",
+	})
+}
+
+func Login(c echo.Context) error {
+	var req dto.Login
 
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, echo.Map{
@@ -34,7 +88,7 @@ func VerifyOTP(c echo.Context) error {
 	key := "otp:" + req.Email
 
 	stored, err := redis.Client.Get(ctx, key).Result()
-	if err != nil || utils.HashOTP(req.OTP) != stored {
+	if err != nil || utils.HashPass(req.OTP) != stored {
 		return c.JSON(http.StatusUnauthorized, echo.Map{
 			"status": "failed",
 			"error":  "invalid otp",
@@ -76,60 +130,6 @@ func VerifyOTP(c echo.Context) error {
 			"user_id": user.ID,
 			"email":   user.Email,
 		},
-	})
-}
-
-func RequestOTP(c echo.Context) error {
-	var req dto.RequestOTP
-
-	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"status": "failed",
-			"error":  "invalid request",
-		})
-	}
-
-	if err := utils.ValidatePayload(req); err != nil {
-		return c.JSON(http.StatusNotAcceptable, echo.Map{
-			"status": "failed",
-			"error":  "invalid input",
-		})
-	}
-
-	ctx := c.Request().Context()
-
-	_, err := db.Queries.GetUserByEmail(ctx, req.Email)
-	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"status": "failed",
-			"error":  "user not found",
-		})
-	}
-
-	key := "otp:" + req.Email
-
-	exists, _ := redis.Client.Exists(ctx, key).Result()
-	if exists == 1 {
-		return c.JSON(http.StatusTooManyRequests, echo.Map{
-			"status": "failed",
-			"error":  "otp already sent",
-		})
-	}
-
-	otp, _ := utils.GenerateOTP()
-	hashed := utils.HashOTP(otp)
-
-	err = redis.Client.Set(ctx, key, hashed, 5*time.Minute).Err()
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"status": "failed",
-			"error":  "failed to store otp",
-		})
-	}
-
-	return c.JSON(http.StatusOK, echo.Map{
-		"status":  "success",
-		"message": "otp generated",
 	})
 }
 
