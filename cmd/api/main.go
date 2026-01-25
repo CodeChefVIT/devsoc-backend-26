@@ -15,17 +15,32 @@ import (
 )
 
 func main() {
-	utils.LoadConfig()
-	utils.InitDB()
-	elastic.InitElasticClient()
+
+	// This if-else looks messy but in future if you ever wanna add better error handling you need these
+
+	if err := utils.LoadConfig(); err != nil {
+		log.Fatal(err)
+	}
+	if err := utils.InitDB(); err != nil {
+		log.Fatal(err)
+	}
+
+	if err := elastic.InitElasticClient(); err != nil {
+		log.Fatal(err)
+	}
 
 	ctx := context.Background()
 
 	if err := elastic.CheckLogsIndex(ctx); err != nil {
 		log.Fatal(err)
 	}
-	redis.InitRedis()
-	redis.InitRequestManager()
+
+	if err := redis.InitRedis(); err != nil {
+		log.Fatal(err)
+	}
+	if err := redis.InitRequestManager(); err != nil {
+		log.Fatal(err)
+	}
 
 	e := echo.New()
 

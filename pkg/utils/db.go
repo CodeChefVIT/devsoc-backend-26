@@ -2,6 +2,7 @@ package utils
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
@@ -9,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func InitDB() {
+func InitDB() error {
 	cfg := Config
 
 	dsn := fmt.Sprintf(
@@ -23,18 +24,19 @@ func InitDB() {
 
 	pool, err := pgxpool.New(context.Background(), dsn)
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("Failed to created postgres pool %w", err)
 	}
 
 	if err := pool.Ping(context.Background()); err != nil {
-		panic(err)
+		return fmt.Errorf("Failed to ping postgres - %w", err)
 	}
 
 	db.Queries = sqlc.New(pool)
 
 	if db.Queries == nil {
-		panic("db.Queries is nil after InitDB")
+		return errors.New("Database is null!! Initialization logic error...")
 	}
 
 	fmt.Println("Postgres connected successfully")
+	return nil
 }

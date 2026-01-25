@@ -1,7 +1,6 @@
 package controllers
 
 import (
-	
 	"net/http"
 	"time"
 	"fmt"
@@ -186,3 +185,4 @@ func RefreshToken(c echo.Context) error {
 		"message": "Tokens refreshed successfully",
 	})
 }
+
