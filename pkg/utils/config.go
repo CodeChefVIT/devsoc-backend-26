@@ -8,13 +8,13 @@ import (
 )
 
 type cfg struct {
-	Port             string `env:"PORT" envDefault:"8080"`
-	PostgresHost     string `env:"POSTGRES_HOST,notEmpty"`
-	PostgresPort     string `env:"POSTGRES_PORT,notEmpty"`
-	PostgresUser     string `env:"POSTGRES_USER,notEmpty"`
-	PostgresPassword string `env:"POSTGRES_PASSWORD,notEmpty"`
-	PostgresDB       string `env:"POSTGRES_DB,notEmpty"`
-
+	Port              string `env:"PORT" envDefault:"8080"`
+	PostgresHost      string `env:"POSTGRES_HOST,notEmpty"`
+	PostgresPort      string `env:"POSTGRES_PORT,notEmpty"`
+	PostgresUser      string `env:"POSTGRES_USER,notEmpty"`
+	PostgresPassword  string `env:"POSTGRES_PASSWORD,notEmpty"`
+	PostgresDB        string `env:"POSTGRES_DB,notEmpty"`
+	CookieSecure      bool   `env:"SECURE" envDefault:"false"`
 	ElasticHost       string `env:"ELASTIC_HOST,notEmpty"`
 	ElasticPort       int    `env:"ELASTIC_PORT" envDefault:"9200"`
 	ElasticScheme     string `env:"ELASTIC_SCHEME" envDefault:"http"`

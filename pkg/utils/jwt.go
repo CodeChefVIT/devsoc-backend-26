@@ -1,13 +1,14 @@
 package utils
 
 import (
+	"errors"
+	"net/http"
 	"os"
 	"time"
+
+	"github.com/labstack/echo/v4"
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
-	"net/http"
-	"github.com/labstack/echo/v4"
-	"errors"
 )
 
 var JwtKey = []byte(os.Getenv("JWT_SECRET"))
@@ -42,6 +43,7 @@ func AccessCookie(token string) *http.Cookie {
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   Config.CookieSecure,
 		MaxAge:   int(time.Hour.Seconds()),
 	}
 }
@@ -52,6 +54,7 @@ func RefreshCookie(token string) *http.Cookie {
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   Config.CookieSecure,
 		MaxAge:   int((24 * time.Hour).Seconds()),
 	}
 }
