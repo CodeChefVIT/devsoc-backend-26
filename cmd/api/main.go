@@ -15,7 +15,6 @@ import (
 )
 
 func main() {
-
 	// This if-else looks messy but in future if you ever wanna add better error handling you need these
 
 	if err := utils.LoadConfig(); err != nil {
@@ -28,32 +27,6 @@ func main() {
 	if err := elastic.InitElasticClient(); err != nil {
 		log.Fatal(err)
 	}
-
-	jwtSecret := os.Getenv("JWT_SECRET")
-	log.Printf("JWT_SECRET from env: '%s' (length: %d)", jwtSecret, len(jwtSecret))
-
-	// Initialize JWT key AFTER loading .env
-	JwtKey := []byte(jwtSecret)
-
-	//             // Verify it's loaded
-	if len(JwtKey) == 0 {
-		log.Fatal("JWT_SECRET not set in environment")
-	}
-
-	log.Printf("JWT Key initialized successfully (length: %d)", len(JwtKey))
-
-	jwtSecret := os.Getenv("JWT_SECRET")
-	log.Printf("JWT_SECRET from env: '%s' (length: %d)", jwtSecret, len(jwtSecret))
-
-	// Initialize JWT key AFTER loading .env
-	JwtKey := []byte(jwtSecret)
-
-	//             // Verify it's loaded
-	if len(JwtKey) == 0 {
-		log.Fatal("JWT_SECRET not set in environment")
-	}
-
-	log.Printf("JWT Key initialized successfully (length: %d)", len(JwtKey))
 
 	ctx := context.Background()
 
