@@ -11,7 +11,7 @@ import (
 
 var Client *es.Client
 
-func InitElasticClient() {
+func InitElasticClient() error {
 
 	cfg := utils.Config
 
@@ -28,15 +28,16 @@ func InitElasticClient() {
 
 	client, err := es.NewClient(esCfg)
 	if err != nil {
-		panic(fmt.Sprintf("Failed to create ElasticSearch Client: %v", err))
+		return fmt.Errorf("Failed to create elastic search client: %w", err)
 	}
 
 	res, err := client.Info(client.Info.WithContext(context.Background()))
 	if err != nil {
-		panic(fmt.Sprintf("ElasticSearch Health Check Faileed: %v", err))
+		return fmt.Errorf("Elastic search service is not healthy (not yet available) - %w", err)
 	}
 	defer res.Body.Close()
 
 	fmt.Println("ElasticSearch Connected Successfully")
 	Client = client
+	return nil
 }

@@ -117,3 +117,20 @@ WHERE email = $2;
 UPDATE users
 SET is_verified = TRUE
 WHERE email = $1;
+
+-- name: GetUserByRegNo :one
+SELECT *
+FROM users
+WHERE reg_no = $1;
+
+-- name: CompleteUserProfile :exec
+UPDATE users
+SET
+  name = $2,
+  reg_no = $3,
+  phone_no = $4,
+  gender = $5,
+  hostel_block = $6,
+  room_no = $7,
+  is_profile_complete = TRUE
+WHERE email = $1;

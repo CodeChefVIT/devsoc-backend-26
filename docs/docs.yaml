@@ -22,6 +22,10 @@ tags:
     description: >
       Judge and panel can write comments for teams. Supports creating, updating, retrieving, and deleting comments linked to teams.
 
+  - name: Ideas
+    description: >
+      Team idea submission and retrieval. Team leaders can create and update their team's idea, while all team members can view ideas.
+
   - name: Admin
     description: >
       Administrative and panel-only operations such as idea review, filtering submissions by track, and generating leaderboards based on cumulative team scores.
@@ -187,19 +191,37 @@ components:
     Log:
       type: object
       properties:
-        id: { type: string, format: uuid }
-        type: { type: string }
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        method:
+          type: string
+        url:
+          type: string
+        ip_address:
+          type: string
+          format: ipv4
+        user_agent:
+          type: string
         body:
           type: object
-        created_by: { type: string }
+          additionalProperties: true
+        created_by:
+          type: string
+          nullable: true
         created_at:
           type: string
           format: date-time
       required:
         - id
         - type
+        - method
+        - url
+        - ip_address
+        - user_agent
         - body
-        - created_by
         - created_at
 
     JoinTeamRequest:
@@ -1272,6 +1294,297 @@ paths:
           description: User does not exist
         "500":
           description: Failed to unban user
+  
+  /admin/logs/all:
+    get:
+      summary: Get recent logs
+      description: |
+        Returns the most recent application logs (up to 1000).
+        Logs include request metadata and optional request body.
+      tags:
+        - Logs
+        - Admin
+      responses:
+        "200":
+          description: Successfully retrieved logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Log"
+        "500":
+          description: Failed to fetch logs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: failed to fetch logs
+
+  /admin/logs/search:
+    get:
+      summary: Search logs
+      description: Search application logs using a keyword across URL, user agent, and type fields.
+      tags:
+        - Logs
+        - Admin
+      parameters:
+        - name: q
+          in: query
+          description: Keyword to search logs (e.g. "docs", "GET", "Mozilla")
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Logs matching the search query
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Log'
+
+        '400':
+          description: Missing search query
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                status: fail
+                message: The search query is required to search the logs!
+
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # idea routes
+  /idea:
+    get:
+      summary: Get all ideas for team
+      description: Retrieve all ideas for the authenticated user's team with pagination support
+      tags: [Ideas]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+          description: Maximum number of ideas to return (default 10)
+      responses:
+        "200":
+          description: List of ideas retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ideas:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Idea"
+        "401":
+          description: Unauthorized - invalid or missing JWT token
+        "404":
+          description: User must join or create a team first
+        "500":
+          description: Failed to fetch ideas
+
+  /idea/{id}:
+    get:
+      summary: Get idea by ID
+      description: Retrieve a specific idea using its UUID
+      tags: [Ideas]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: The UUID of the idea to retrieve
+      responses:
+        "200":
+          description: Idea retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  idea:
+                    $ref: "#/components/schemas/Idea"
+        "400":
+          description: Invalid idea ID format
+        "404":
+          description: Idea not found
+        "500":
+          description: Failed to fetch idea
+
+  /idea/team:
+    get:
+      summary: Get team's idea
+      description: Retrieve the idea submitted by the authenticated user's team
+      tags: [Ideas]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Team idea retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  idea:
+                    $ref: "#/components/schemas/Idea"
+        "401":
+          description: Unauthorized - invalid or missing JWT token
+        "404":
+          description: User must join a team or idea not found for this team
+        "500":
+          description: Failed to fetch idea
+
+  /idea/create:
+    post:
+      summary: Create a new idea
+      description: Create a new idea for the team. Only team leaders can create ideas.
+      tags: [Ideas]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  description: Title of the idea
+                description:
+                  type: string
+                  description: Detailed description of the idea
+                track:
+                  type: string
+                  description: Track/category of the idea
+                is_selected:
+                  type: boolean
+                  default: false
+                  description: Whether the idea is selected
+              required:
+                - title
+                - description
+                - track
+      responses:
+        "200":
+          description: Idea created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Idea created successfully!"
+        "400":
+          description: Invalid request - validation errors
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: array
+                    items:
+                      type: string
+        "401":
+          description: Unauthorized - invalid or missing JWT token
+        "403":
+          description: Forbidden - only team leaders can create ideas
+        "404":
+          description: User not found or user not in a team
+        "409":
+          description: Conflict - idea already exists for this team
+        "500":
+          description: Failed to create idea
+
+  /idea/update:
+    put:
+      summary: Update existing idea
+      description: Update an idea for the team. Only team leaders can update ideas.
+      tags: [Ideas]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                  description: UUID of the idea to update
+                title:
+                  type: string
+                  description: Updated title of the idea
+                description:
+                  type: string
+                  description: Updated description of the idea
+                track:
+                  type: string
+                  description: Updated track/category of the idea
+                is_selected:
+                  type: boolean
+                  description: Whether the idea is selected
+              required:
+                - id
+                - title
+                - description
+                - track
+      responses:
+        "200":
+          description: Idea updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Idea updated successfully"
+        "400":
+          description: Invalid request - validation errors
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: array
+                    items:
+                      type: string
+        "401":
+          description: Unauthorized - invalid or missing JWT token
+        "403":
+          description: Forbidden - only team leaders can update ideas
+        "404":
+          description: User not found, user not in a team, or idea does not exist
+        "409":
+          description: Conflict - idea does not exist for this team
+        "500":
+          description: Failed to update idea
 
   # user routes
   /user/submit:

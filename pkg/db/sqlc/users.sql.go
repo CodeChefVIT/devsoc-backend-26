@@ -22,6 +22,42 @@ func (q *Queries) BanUser(ctx context.Context, email string) error {
 	return err
 }
 
+const completeUserProfile = `-- name: CompleteUserProfile :exec
+UPDATE users
+SET
+  name = $2,
+  reg_no = $3,
+  phone_no = $4,
+  gender = $5,
+  hostel_block = $6,
+  room_no = $7,
+  is_profile_complete = TRUE
+WHERE email = $1
+`
+
+type CompleteUserProfileParams struct {
+	Email       string
+	Name        string
+	RegNo       string
+	PhoneNo     string
+	Gender      string
+	HostelBlock string
+	RoomNo      int32
+}
+
+func (q *Queries) CompleteUserProfile(ctx context.Context, arg CompleteUserProfileParams) error {
+	_, err := q.db.Exec(ctx, completeUserProfile,
+		arg.Email,
+		arg.Name,
+		arg.RegNo,
+		arg.PhoneNo,
+		arg.Gender,
+		arg.HostelBlock,
+		arg.RoomNo,
+	)
+	return err
+}
+
 const createUser = `-- name: CreateUser :exec
 INSERT INTO users (
   id,
@@ -241,6 +277,35 @@ SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
 	row := q.db.QueryRow(ctx, getUserByEmail, email)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.TeamID,
+		&i.Name,
+		&i.Email,
+		&i.PhoneNo,
+		&i.RegNo,
+		&i.Gender,
+		&i.HostelBlock,
+		&i.RoomNo,
+		&i.GithubProfile,
+		&i.Role,
+		&i.IsLeader,
+		&i.IsVerified,
+		&i.IsBanned,
+		&i.IsProfileComplete,
+	)
+	return i, err
+}
+
+const getUserByRegNo = `-- name: GetUserByRegNo :one
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete
+FROM users
+WHERE reg_no = $1
+`
+
+func (q *Queries) GetUserByRegNo(ctx context.Context, regNo string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByRegNo, regNo)
 	var i User
 	err := row.Scan(
 		&i.ID,

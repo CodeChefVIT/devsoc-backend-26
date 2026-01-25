@@ -17,6 +17,7 @@ import (
 
 var Validate      *validator.Validate
 var alphaNumRegex = regexp.MustCompile(`^[a-zA-Z0-9\s]+$`)
+var regNoRegex = regexp.MustCompile(`^[0-9]{2}[A-Z]{3}[0-9]{4}$`)
 
 func ValidateAlphaNum(str string) bool {
 	return alphaNumRegex.MatchString(str)
@@ -24,6 +25,10 @@ func ValidateAlphaNum(str string) bool {
 
 func InitValidator() {
 	Validate = validator.New()
+
+	Validate.RegisterValidation("regno", func(fl validator.FieldLevel) bool {
+		return regNoRegex.MatchString(fl.Field().String())
+	})
 }
 func FormatValidationErrors(err error) string {
 	ve, ok := err.(validator.ValidationErrors)
@@ -32,6 +37,8 @@ func FormatValidationErrors(err error) string {
 	}
 	e := ve[0]
 	switch e.Tag() {
+	case "regno":
+		return fmt.Sprintf("%s must be in format 24ABC1234", e.Field())
 	case "required":
 		return fmt.Sprintf("%s field is required", e.Field())
 	case "email":
@@ -84,6 +91,65 @@ func ValSub(t, d, g, f, o string) string {
 
 	return ""
 }
+
+func IdeaCreateVal(t, d, tr string) string {
+	t = strings.TrimSpace(t)
+	if t == "" {
+		return "title is required"
+	}
+	if utf8.RuneCountInString(t) > 100 {
+		return "title too long"
+	}
+
+	d = strings.TrimSpace(d)
+	if d == "" {
+		return "description is required"
+	}
+	if utf8.RuneCountInString(d) > 1000 {
+		return "description too long"
+	}
+
+	validTracks := map[string]struct{}{
+		"AI/ML": {},
+		"WEB3":  {},
+	}
+
+	if _, ok := validTracks[tr]; !ok {
+		return "track not valid"
+	}
+
+	return ""
+}
+
+func IdeaUpdateVal(t, d, tr string) string {
+	if strings.TrimSpace(t) != "" {
+		title := strings.TrimSpace(t)
+		if utf8.RuneCountInString(title) > 100 {
+			return "title too long"
+		}
+	}
+
+	if strings.TrimSpace(d) != "" {
+		desc := strings.TrimSpace(d)
+		if utf8.RuneCountInString(desc) > 1000 {
+			return "description too long"
+		}
+	}
+
+	if strings.TrimSpace(tr) != "" {
+		validTracks := map[string]struct{}{
+			"AI/ML": {},
+			"WEB3":  {},
+		}
+		if _, ok := validTracks[tr]; !ok {
+			return "track not valid"
+		}
+	}
+
+	return ""
+}
+
+
 
 
 type ValidatedPanelRow struct {

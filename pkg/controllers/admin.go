@@ -565,7 +565,7 @@ func GetAllUsers(ec echo.Context) error {
 	users, err := db.Queries.GetAllUsers(ctx, sqlc.GetAllUsersParams{
 		Column1: name,
 		Column2: cursorUUID,
-		Limit:   int32(limit),
+		Limit:   int32(limit + 1),
 		Column4: gender,
 	})
 	if err != nil {
@@ -575,11 +575,11 @@ func GetAllUsers(ec echo.Context) error {
 		})
 	}
 
-	nextCursor := utils.GetNextUserCursor(users)
-
 	var nextCursorStr string
-	if nextCursor.Valid {
+	if len(users) > int(limit) {
+		nextCursor := users[len(users)-1].ID
 		nextCursorStr = nextCursor.String()
+		users = users[:limit]
 	} else {
 		nextCursorStr = ""
 	}
@@ -623,6 +623,7 @@ func GetUserByEmail(ec echo.Context) error {
 func GetUsersByGender(ec echo.Context) error {
 	gender := ec.Param("gender")
 	ctx := ec.Request().Context()
+
 	if gender != "M" && gender != "F" && gender != "O" {
 		return ec.JSON(http.StatusBadRequest, &models.Response{
 			Status:  "fail",
@@ -889,7 +890,7 @@ func UnbanUser(c echo.Context) error {
 
 func GetSubmissionByTeam(c echo.Context) error {
 	ctx := c.Request().Context()
-	// based on uuid 
+	// based on uuid
 	teamIDStr := c.Param("team_id")
 
 	teamID, err := uuid.Parse(teamIDStr)

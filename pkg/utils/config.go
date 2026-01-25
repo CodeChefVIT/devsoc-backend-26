@@ -30,14 +30,15 @@ type cfg struct {
 
 var Config cfg
 
-func LoadConfig() {
+func LoadConfig() error {
 	if err := godotenv.Load(); err != nil {
-		fmt.Printf("No .env file found")
+		return fmt.Errorf("No .env file found")
 	}
 
 	if err := env.Parse(&Config); err != nil {
-		fmt.Printf("Failed while trying to parse env: %+v", err)
+		return fmt.Errorf("Failed while trying to parse env: %+v", err)
 	}
 
 	fmt.Printf("Configuration successfully loaded\n")
+	return nil
 }

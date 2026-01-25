@@ -15,9 +15,32 @@ import (
 )
 
 func main() {
-	utils.LoadConfig()
-	utils.InitDB()
-	elastic.InitElasticClient()
+
+	// This if-else looks messy but in future if you ever wanna add better error handling you need these
+
+	if err := utils.LoadConfig(); err != nil {
+		log.Fatal(err)
+	}
+	if err := utils.InitDB(); err != nil {
+		log.Fatal(err)
+	}
+
+	if err := elastic.InitElasticClient(); err != nil {
+		log.Fatal(err)
+	}
+
+	jwtSecret := os.Getenv("JWT_SECRET")
+	log.Printf("JWT_SECRET from env: '%s' (length: %d)", jwtSecret, len(jwtSecret))
+
+	// Initialize JWT key AFTER loading .env
+	JwtKey := []byte(jwtSecret)
+
+	//             // Verify it's loaded
+	if len(JwtKey) == 0 {
+		log.Fatal("JWT_SECRET not set in environment")
+	}
+
+	log.Printf("JWT Key initialized successfully (length: %d)", len(JwtKey))
 
 	jwtSecret := os.Getenv("JWT_SECRET")
 	log.Printf("JWT_SECRET from env: '%s' (length: %d)", jwtSecret, len(jwtSecret))
@@ -37,8 +60,13 @@ func main() {
 	if err := elastic.CheckLogsIndex(ctx); err != nil {
 		log.Fatal(err)
 	}
-	redis.InitRedis()
-	redis.InitRequestManager()
+
+	if err := redis.InitRedis(); err != nil {
+		log.Fatal(err)
+	}
+	if err := redis.InitRequestManager(); err != nil {
+		log.Fatal(err)
+	}
 
 	e := echo.New()
 

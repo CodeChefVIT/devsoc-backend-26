@@ -12,7 +12,7 @@ import (
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
 )
-
+// refresh change karna hai
 func VerifyOTP(c echo.Context) error {
 	ctx := c.Request().Context()
 
@@ -80,17 +80,17 @@ func RequestOTP(c echo.Context) error {
 			"message": "Invalid email",
 		})
 	}
-	userExists, err := db.Queries.UserExistsByEmail(ctx, req.Email)
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Internal server error",
-		})
-	}
-	if !userExists {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"message": "User not found",
-		})
-	}
+	// _, err := db.Queries.UserExistsByEmail(ctx, req.Email)
+	// if err != nil {
+	// 	return c.JSON(http.StatusInternalServerError, echo.Map{
+	// 		"message": "Internal server error",
+	// 	})
+	// }
+	// if !userExists {
+	// 	return c.JSON(http.StatusNotFound, echo.Map{
+	// 		"message": "User not found",
+	// 	})
+	// }
 	key := "otp:" + req.Email
 	exists, err := redis.Client.Exists(ctx, key).Result()
 	if err != nil {
@@ -185,3 +185,4 @@ func RefreshToken(c echo.Context) error {
 		"message": "Tokens refreshed successfully",
 	})
 }
+
