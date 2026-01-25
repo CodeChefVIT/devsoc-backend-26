@@ -565,7 +565,7 @@ func GetAllUsers(ec echo.Context) error {
 	users, err := db.Queries.GetAllUsers(ctx, sqlc.GetAllUsersParams{
 		Column1: name,
 		Column2: cursorUUID,
-		Limit:   int32(limit+1),
+		Limit:   int32(limit + 1),
 		Column4: gender,
 	})
 	if err != nil {
@@ -577,9 +577,9 @@ func GetAllUsers(ec echo.Context) error {
 
 	var nextCursorStr string
 	if len(users) > int(limit) {
-		 nextCursor := users[len(users)-1].ID
-		 nextCursorStr = nextCursor.String()
-		 users = users[:limit]
+		nextCursor := users[len(users)-1].ID
+		nextCursorStr = nextCursor.String()
+		users = users[:limit]
 	} else {
 		nextCursorStr = ""
 	}
@@ -620,35 +620,6 @@ func GetUserByEmail(ec echo.Context) error {
 	})
 }
 
-<<<<<<< HEAD
-func GetUsersByGender(ec echo.Context) error{
-	gender :=ec.Param("gender")
-	ctx:=ec.Request().Context()
-	if(gender!="M" &&   gender!="F"&&   gender!="O"){
-		return ec.JSON(http.StatusBadRequest,&models.Response{
-			Status: "fail",
-			Message : "Gender should be M ,F or O",
-
-		})}
-
-		users,err:=db.Queries.GetUsersByGender(ctx,gender)
-  if (err!=nil){
-			return ec.JSON(http.StatusInternalServerError,&models.Response{
-				Status: "fail",
-				Message: err.Error(),
-
-			})
-		}
-
-		return ec.JSON(http.StatusOK,&models.Response{
-			Status: "success",
-			Message: "Users fetched successfully",
-			Data: map[string]interface{}{
-				"users": users,
-
-			},
-		})
-
 func GetUsersByGender(ec echo.Context) error {
 	gender := ec.Param("gender")
 	ctx := ec.Request().Context()
@@ -676,7 +647,6 @@ func GetUsersByGender(ec echo.Context) error {
 		},
 	})
 }
-
 
 func GetTeamAdmin(c echo.Context) error {
 	ctx := c.Request().Context()
@@ -920,7 +890,7 @@ func UnbanUser(c echo.Context) error {
 
 func GetSubmissionByTeam(c echo.Context) error {
 	ctx := c.Request().Context()
-	// based on uuid 
+	// based on uuid
 	teamIDStr := c.Param("team_id")
 
 	teamID, err := uuid.Parse(teamIDStr)
