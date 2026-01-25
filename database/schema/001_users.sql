@@ -14,7 +14,8 @@ CREATE TABLE users (
   is_leader BOOLEAN NOT NULL,
   is_verified BOOLEAN NOT NULL,
   is_banned BOOLEAN NOT NULL,
-  is_profile_complete BOOLEAN NOT NULL
+  is_profile_complete BOOLEAN NOT NULL,
+  pass_hash TEXT NOT NULL,
 );
 
 -- +goose Down

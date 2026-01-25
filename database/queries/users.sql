@@ -14,11 +14,13 @@ INSERT INTO users (
   is_leader,
   is_verified,
   is_banned,
-  is_profile_complete
+  is_profile_complete,
+  pass_hash
 ) VALUES (
   $1, $2, $3, $4, $5, $6,
   $7, $8, $9, $10,
-  $11, $12, $13, $14, $15
+  $11, $12, $13, $14, $15,
+  $16
 );
 
 -- name: UserExistsByEmail :one
