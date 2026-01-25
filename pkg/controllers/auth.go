@@ -23,7 +23,7 @@ func VerifyOTP(c echo.Context) error {
 		})
 	}
 
-	if err := validator.ValidatePayload(req); err != nil {
+	if err := utils.ValidatePayload(req); err != nil {
 		return c.JSON(http.StatusNotAcceptable, echo.Map{
 			"status": "failed",
 			"error":  "invalid input",
@@ -51,15 +51,7 @@ func VerifyOTP(c echo.Context) error {
 		})
 	}
 
-	accessToken, err := auth.CreateAccessToken(&user)
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"status": "failed",
-			"error":  "token generation failed",
-		})
-	}
-
-	refreshToken, err := auth.CreateRefreshToken(&user)
+	accessToken, refreshToken, err := utils.GenerateTokens(user.ID.String(), user.Email)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"status": "failed",
@@ -87,7 +79,6 @@ func VerifyOTP(c echo.Context) error {
 	})
 }
 
-
 func RequestOTP(c echo.Context) error {
 	var req dto.RequestOTP
 
@@ -98,7 +89,7 @@ func RequestOTP(c echo.Context) error {
 		})
 	}
 
-	if err := validator.ValidatePayload(req); err != nil {
+	if err := utils.ValidatePayload(req); err != nil {
 		return c.JSON(http.StatusNotAcceptable, echo.Map{
 			"status": "failed",
 			"error":  "invalid input",
@@ -141,7 +132,6 @@ func RequestOTP(c echo.Context) error {
 		"message": "otp generated",
 	})
 }
-
 
 func Logout(c echo.Context) error {
 	accessErr := utils.ClearCookie(c, "access_token")
@@ -196,4 +186,3 @@ func RefreshToken(c echo.Context) error {
 		"message": "Tokens refreshed successfully",
 	})
 }
-
