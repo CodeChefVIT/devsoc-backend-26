@@ -9,22 +9,22 @@ import (
 	"github.com/labstack/echo/v4"
 	"errors"
 )
- // prod ke pehle pls fix 
+
 var JwtKey = []byte(os.Getenv("JWT_SECRET"))
 
-func GenerateTokens( email string) (string, string, error) {
-	accessToken, err := CreateJWT( email, "access", time.Hour)
+func GenerateTokens(userID, email string) (string, string, error) {
+	accessToken, err := CreateJWT(userID, email, "access", time.Hour)
 	if err != nil {
 		return "", "", err
 	}
-	refreshToken, err := CreateJWT(email, "refresh", 24*time.Hour)
+	refreshToken, err := CreateJWT(userID, email, "refresh", 24*time.Hour)
 	if err != nil {
 		return "", "", err
 	}
 	return accessToken, refreshToken, nil
 }
 
-func CreateJWT( email string, tokenType string, expiry time.Duration) (string, error) {
+func CreateJWT(userID string, email string, tokenType string, expiry time.Duration) (string, error) {
 	t := jwt.New()
 
 	//t.Set(jwt.SubjectKey, userID)

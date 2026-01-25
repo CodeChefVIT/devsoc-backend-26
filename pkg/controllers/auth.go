@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	//"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
@@ -15,7 +15,7 @@ import (
 )
 // refresh change karna hai
 func VerifyOTP(c echo.Context) error {
-	//ctx := c.Request().Context()
+	ctx := c.Request().Context()
 
 	var req dto.Verify
 	if err := c.Bind(&req); err != nil {
@@ -23,44 +23,42 @@ func VerifyOTP(c echo.Context) error {
 			"message": "Invalid request payload",
 		})
 	}
-	if req.Email == "abc@vitsudent.ac.in" && req.OTP == "123456" {
-	
-	// otpKey := "otp:" + req.Email
-	// attemptKey := "otp_attempts:" + req.Email
-	// attempts, _ := redis.Client.Incr(ctx, attemptKey).Result()
-	// if attempts == 1 {
-	// 	redis.Client.Expire(ctx, attemptKey, 10*time.Minute)
-	// }
+	otpKey := "otp:" + req.Email
+	attemptKey := "otp_attempts:" + req.Email
+	attempts, _ := redis.Client.Incr(ctx, attemptKey).Result()
+	if attempts == 1 {
+		redis.Client.Expire(ctx, attemptKey, 10*time.Minute)
+	}
 
-	// if attempts > 5 {
-	// 	return c.JSON(http.StatusTooManyRequests, echo.Map{
-	// 		"message": "Too many invalid attempts. Try again later.",
-	// 	})
-	// }
-	// storedHash, err := redis.Client.Get(ctx, otpKey).Result()
-	// if err != nil {
-	// 	return c.JSON(http.StatusBadRequest, echo.Map{
-	// 		"message": "OTP not sent or expired",
-	// 	})
-	// }
-	// if utils.HashOTP(req.OTP) != storedHash {
-	// 	return c.JSON(http.StatusBadRequest, echo.Map{
-	// 		"message": "Invalid OTP",
-	// 	})
-	// }
-	// redis.Client.Del(ctx, otpKey, attemptKey)
-	// userID, err := db.Queries.GetUserIDByEmail(ctx, req.Email)
-	// if err != nil {
-	// 	return c.JSON(http.StatusInternalServerError, echo.Map{
-	// 		"message": "Internal server error",
-	// 	})
-	// }
-	// if err := db.Queries.MarkUserAsVerified(ctx, req.Email); err != nil {
-	// 	return c.JSON(http.StatusInternalServerError, echo.Map{
-	// 		"message": "Internal server error",
-	// 	})
-	// }
-	accessToken, refreshToken, err := utils.GenerateTokens(req.Email,)
+	if attempts > 5 {
+		return c.JSON(http.StatusTooManyRequests, echo.Map{
+			"message": "Too many invalid attempts. Try again later.",
+		})
+	}
+	storedHash, err := redis.Client.Get(ctx, otpKey).Result()
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "OTP not sent or expired",
+		})
+	}
+	if utils.HashOTP(req.OTP) != storedHash {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "Invalid OTP",
+		})
+	}
+	redis.Client.Del(ctx, otpKey, attemptKey)
+	userID, err := db.Queries.GetUserIDByEmail(ctx, req.Email)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"message": "Internal server error",
+		})
+	}
+	if err := db.Queries.MarkUserAsVerified(ctx, req.Email); err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"message": "Internal server error",
+		})
+	}
+	accessToken, refreshToken, err := utils.GenerateTokens(userID.String(),req.Email,)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"message": "Failed to generate tokens",
@@ -69,7 +67,6 @@ func VerifyOTP(c echo.Context) error {
 
 	c.SetCookie(utils.AccessCookie(accessToken))
 	c.SetCookie(utils.RefreshCookie(refreshToken))
-}
 	return c.JSON(http.StatusOK, echo.Map{
 		"message": "Login successful",
 	})
@@ -160,7 +157,7 @@ func RefreshToken(c echo.Context) error {
 			"message": "Invalid refresh token",
 		})
 	}
-	//userID := token.Subject()
+	userID := token.Subject()
 	emailClaim, ok := token.Get("email")
 	if !ok {
 		return c.JSON(http.StatusUnauthorized, echo.Map{
@@ -173,7 +170,7 @@ func RefreshToken(c echo.Context) error {
 			"message": "Invalid email claim",
 		})
 	}
-	newAccessToken, newRefreshToken, err := utils.GenerateTokens(email)
+	newAccessToken, newRefreshToken, err := utils.GenerateTokens(userID, email)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"message": "Failed to generate tokens",
