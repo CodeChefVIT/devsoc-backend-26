@@ -38,6 +38,7 @@ func LoadConfig() error {
 	if err := env.Parse(&Config); err != nil {
 		return fmt.Errorf("Failed while trying to parse env: %+v", err)
 	}
+	fmt.Println(Config.PostgresHost)
 
 	fmt.Printf("Configuration successfully loaded\n")
 	return nil
