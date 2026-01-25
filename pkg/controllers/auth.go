@@ -33,37 +33,45 @@ func Signup(c echo.Context) error {
 	ctx := c.Request().Context()
 
 	_, err := db.Queries.GetUserByEmail(ctx, req.Email)
-	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{
+	if err == nil {
+		return c.JSON(http.StatusConflict, echo.Map{
 			"status": "failed",
-			"error":  "user not found",
+			"error":  "user already exists",
 		})
 	}
 
-	key := "otp:" + req.Email
+	key := "auth:secret:" + req.Email
 
 	exists, _ := redis.Client.Exists(ctx, key).Result()
 	if exists == 1 {
 		return c.JSON(http.StatusTooManyRequests, echo.Map{
 			"status": "failed",
-			"error":  "otp already sent",
+			"error":  "credentials already issued",
 		})
 	}
 
-	otp, _ := utils.GeneratePass()
-	hashed := utils.HashPass(otp)
+	secret, _ := utils.GeneratePass()
+	hashed := utils.HashPass(secret)
 
-	err = redis.Client.Set(ctx, key, hashed, 5*time.Minute).Err()
+	err = redis.Client.Set(
+		ctx,
+		key,
+		hashed,
+		7*24*time.Hour,
+	).Err()
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"status": "failed",
-			"error":  "failed to store otp",
+			"error":  "failed to store credentials",
 		})
 	}
 
 	return c.JSON(http.StatusOK, echo.Map{
-		"status":  "success",
-		"message": "otp generated",
+		"status": "success",
+		"data": echo.Map{
+			"login_secret": secret,
+			"expires_in":   "7 days",
+		},
 	})
 }
 
@@ -85,17 +93,15 @@ func Login(c echo.Context) error {
 	}
 
 	ctx := c.Request().Context()
-	key := "otp:" + req.Email
+	key := "auth:secret:" + req.Email
 
 	stored, err := redis.Client.Get(ctx, key).Result()
-	if err != nil || utils.HashPass(req.OTP) != stored {
+	if err != nil || utils.HashPass(req.Secret) != stored {
 		return c.JSON(http.StatusUnauthorized, echo.Map{
 			"status": "failed",
-			"error":  "invalid otp",
+			"error":  "invalid credentials",
 		})
 	}
-
-	redis.Client.Del(ctx, key)
 
 	user, err := db.Queries.GetUserByEmail(ctx, req.Email)
 	if err != nil {
@@ -115,7 +121,7 @@ func Login(c echo.Context) error {
 
 	redis.Client.Set(
 		ctx,
-		"refresh:"+user.ID.String(),
+		"auth:refresh:"+user.ID.String(),
 		refreshToken,
 		24*time.Hour,
 	)
