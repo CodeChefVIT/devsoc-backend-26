@@ -74,11 +74,13 @@ INSERT INTO users (
   is_leader,
   is_verified,
   is_banned,
-  is_profile_complete
+  is_profile_complete,
+  pass_hash
 ) VALUES (
   $1, $2, $3, $4, $5, $6,
   $7, $8, $9, $10,
-  $11, $12, $13, $14, $15
+  $11, $12, $13, $14, $15,
+  $16
 )
 `
 
@@ -98,6 +100,7 @@ type CreateUserParams struct {
 	IsVerified        bool
 	IsBanned          bool
 	IsProfileComplete bool
+	PassHash          string
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
@@ -117,6 +120,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
 		arg.IsVerified,
 		arg.IsBanned,
 		arg.IsProfileComplete,
+		arg.PassHash,
 	)
 	return err
 }
@@ -242,7 +246,7 @@ func (q *Queries) GetTeamIDByEmail(ctx context.Context, email string) (pgtype.UU
 }
 
 const getTeamLeaderByID = `-- name: GetTeamLeaderByID :one
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash
 FROM users
 WHERE team_id = $1::uuid
   AND is_leader = true
@@ -267,12 +271,13 @@ func (q *Queries) GetTeamLeaderByID(ctx context.Context, dollar_1 pgtype.UUID) (
 		&i.IsVerified,
 		&i.IsBanned,
 		&i.IsProfileComplete,
+		&i.PassHash,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete FROM users WHERE email = $1
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -294,12 +299,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.IsVerified,
 		&i.IsBanned,
 		&i.IsProfileComplete,
+		&i.PassHash,
 	)
 	return i, err
 }
 
 const getUserByRegNo = `-- name: GetUserByRegNo :one
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash
 FROM users
 WHERE reg_no = $1
 `
@@ -323,6 +329,7 @@ func (q *Queries) GetUserByRegNo(ctx context.Context, regNo string) (User, error
 		&i.IsVerified,
 		&i.IsBanned,
 		&i.IsProfileComplete,
+		&i.PassHash,
 	)
 	return i, err
 }
@@ -341,7 +348,7 @@ func (q *Queries) GetUserIDByEmail(ctx context.Context, email string) (pgtype.UU
 }
 
 const getUsersByGender = `-- name: GetUsersByGender :many
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete FROM users WHERE gender = $1
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash FROM users WHERE gender = $1
 `
 
 func (q *Queries) GetUsersByGender(ctx context.Context, gender string) ([]User, error) {
@@ -369,6 +376,7 @@ func (q *Queries) GetUsersByGender(ctx context.Context, gender string) ([]User, 
 			&i.IsVerified,
 			&i.IsBanned,
 			&i.IsProfileComplete,
+			&i.PassHash,
 		); err != nil {
 			return nil, err
 		}

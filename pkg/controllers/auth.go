@@ -66,6 +66,8 @@ func Signup(c echo.Context) error {
 		})
 	}
 
+	//_, err = db.Queries.CreateUser(ctx, )
+
 	return c.JSON(http.StatusOK, echo.Map{
 		"status": "success",
 		"data": echo.Map{
