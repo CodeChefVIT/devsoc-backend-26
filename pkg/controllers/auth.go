@@ -3,7 +3,7 @@ package controllers
 import (
 	"net/http"
 	"time"
-
+	"fmt"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
@@ -48,17 +48,20 @@ func VerifyOTP(c echo.Context) error {
 	redis.Client.Del(ctx, otpKey, attemptKey)
 	userID, err := db.Queries.GetUserIDByEmail(ctx, req.Email)
 	if err != nil {
+		fmt.Printf("%v\n", err)
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"message": "Internal server error",
 		})
 	}
 	if err := db.Queries.MarkUserAsVerified(ctx, req.Email); err != nil {
+		fmt.Printf("%v\n", err)
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"message": "Internal server error",
 		})
 	}
 	accessToken, refreshToken, err := utils.GenerateTokens(userID.String(),req.Email,)
 	if err != nil {
+		fmt.Printf("%v\n", err)
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"message": "Failed to generate tokens",
 		})

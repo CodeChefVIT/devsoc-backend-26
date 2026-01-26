@@ -9,4 +9,6 @@ import (
 func seedRoutes(api *echo.Group, q *sqlc.Queries) {
 	seed := api.Group("/seed")
 	seed.GET("/users", seeder.SeedUsers)
+	seed.POST("/signup-mock", seeder.SignUp)
+	seed.POST("/request-mock", seeder.MockRequestOTP)
 }
