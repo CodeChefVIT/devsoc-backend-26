@@ -156,9 +156,9 @@ LIMIT $1
 
 type GetLeaderboardParams struct {
 	Limit        int32
-	CursorTotal  *int64
+	CursorTotal  pgtype.Int8
 	CursorTeamID pgtype.UUID
-	Name         *string
+	Name         pgtype.Text
 }
 
 type GetLeaderboardRow struct {

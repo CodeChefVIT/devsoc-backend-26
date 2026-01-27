@@ -30,5 +30,4 @@ func SendMail(email, otp string) error {
 		msg,
 	)
 	//fmt .Println("OTP for", email,":",otp)
-	// return nil
 }

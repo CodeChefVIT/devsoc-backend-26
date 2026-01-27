@@ -25,6 +25,8 @@ func SeedUsers(c echo.Context) error {
 		})
 	}
 
+	// rand.Seed is unnecessary in Go 1.20+
+
 	for i := 0; i < 10; i++ {
 
 		userID := uuid.New()
@@ -34,47 +36,31 @@ func SeedUsers(c echo.Context) error {
 		phone := randomPhone()
 		regNo := "23BCE" + randomDigits(4)
 
-		passHash := utils.HashPass("password123")
-
 		teamId, _ := utils.GenerateTeamCode(6)
+		// Convert teamId string to pgtype.UUID
 		teamUUID, err := uuid.Parse(teamId)
 		if err != nil {
 			return err
 		}
 
-		// 1) Create user with email + pass hash
 		err = db.Queries.CreateUser(c.Request().Context(), sqlc.CreateUserParams{
-			ID:       toPgUUID(userID),
-			Email:    email,
-			PassHash: passHash,
+			ID:                toPgUUID(userID),
+			TeamID:            toPgUUID(teamUUID),
+			Name:              name,
+			Email:             email,
+			PhoneNo:           phone,
+			RegNo:             regNo,
+			Gender:            genders[rand.Intn(len(genders))],
+			HostelBlock:       hostelBlocks[rand.Intn(len(hostelBlocks))],
+			RoomNo:            int32(rand.Intn(500) + 1),
+			GithubProfile:     "https://github.com/" + userID.String()[:6],
+			Role:              "participant",
+			IsLeader:          false,
+			IsVerified:        true,
+			IsBanned:          false,
+			IsProfileComplete: true,
 		})
-		if err != nil {
-			return c.JSON(http.StatusInternalServerError, echo.Map{
-				"error": err.Error(),
-			})
-		}
 
-		// 2) Assign team
-		err = db.Queries.UpdateTeamByEmail(c.Request().Context(), sqlc.UpdateTeamByEmailParams{
-			TeamID: toPgUUID(teamUUID),
-			Email:  email,
-		})
-		if err != nil {
-			return c.JSON(http.StatusInternalServerError, echo.Map{
-				"error": err.Error(),
-			})
-		}
-
-		// 3) Complete profile
-		err = db.Queries.CompleteUserProfile(c.Request().Context(), sqlc.CompleteUserProfileParams{
-			Email:       email,
-			Name:        &name,
-			RegNo:       &regNo,
-			PhoneNo:     &phone,
-			Gender:      &genders[rand.Intn(len(genders))],
-			HostelBlock: &hostelBlocks[rand.Intn(len(hostelBlocks))],
-			RoomNo:      int32Ptr(int32(rand.Intn(500) + 1)),
-		})
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, echo.Map{
 				"error": err.Error(),
@@ -92,10 +78,6 @@ func toPgUUID(u uuid.UUID) pgtype.UUID {
 		Bytes: u,
 		Valid: true,
 	}
-}
-
-func int32Ptr(i int32) *int32 {
-	return &i
 }
 
 func randomDigits(n int) string {
