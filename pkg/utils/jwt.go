@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http"
+	"os"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -51,6 +53,7 @@ func AccessCookie(token string) *http.Cookie {
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   Config.CookieSecure,
 		MaxAge:   int(time.Hour.Seconds()),
 	}
 }
@@ -61,6 +64,7 @@ func RefreshCookie(token string) *http.Cookie {
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   Config.CookieSecure,
 		MaxAge:   int((24 * time.Hour).Seconds()),
 	}
 }

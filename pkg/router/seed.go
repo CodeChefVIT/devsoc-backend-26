@@ -10,4 +10,6 @@ func seedRoutes(api *echo.Group, q *sqlc.Queries) {
 	_ = q // I'm just ignoring the param here coz the problem output is annoying me idk why this is there
 	seed := api.Group("/seed")
 	seed.GET("/users", seeder.SeedUsers)
+	seed.POST("/signup-mock", seeder.SignUp)
+	seed.POST("/request-mock", seeder.MockRequestOTP)
 }
