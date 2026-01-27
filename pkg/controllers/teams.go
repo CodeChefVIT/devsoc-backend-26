@@ -12,6 +12,13 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
+// This function is to generate a pointer for round qualified
+// This is happening because our schema contains nullable round
+// -> I ain't fixing allat I'm just doing this workaround 🙏🙏
+func ptrInt32(v int32) *int32 {
+	return &v
+}
+
 func CreateTeam(c echo.Context) error {
 	var req dto.CreateTeamRequest
 	if err := c.Bind(&req); err != nil {
@@ -36,15 +43,12 @@ func CreateTeam(c echo.Context) error {
 				Bytes: uuid.New(),
 				Valid: true,
 			},
-			Name:     req.Name,
-			TeamSize: 1,
-			RoundQualified: pgtype.Int4{
-				Int32: 0,
-				Valid: true,
-			},
-			Code:       code,
-			IsBanned:   false,
-			TotalScore: 0,
+			Name:           req.Name,
+			TeamSize:       1,
+			RoundQualified: ptrInt32(0),
+			Code:           code,
+			IsBanned:       false,
+			TotalScore:     0,
 		})
 
 		if err == nil {
@@ -137,10 +141,7 @@ func UpdateTeam(c echo.Context) error {
 
 	round := existing.RoundQualified
 	if req.RoundQualified != nil {
-		round = pgtype.Int4{
-			Int32: *req.RoundQualified,
-			Valid: true,
-		}
+		round = ptrInt32(*req.RoundQualified)
 	}
 
 	err = db.Queries.UpdateTeam(c.Request().Context(), sqlc.UpdateTeamParams{
@@ -198,7 +199,7 @@ func ToggleTeamBan(c echo.Context) error {
 	}
 
 	return c.JSON(http.StatusOK, echo.Map{
-		"message":    "team ban status toggled",
-		"is_banned":  newBanStatus,
+		"message":   "team ban status toggled",
+		"is_banned": newBanStatus,
 	})
 }

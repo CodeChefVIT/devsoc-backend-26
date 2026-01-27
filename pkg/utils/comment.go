@@ -39,7 +39,7 @@ func ValidateTeamAndRound(
 		return pgtype.UUID{}, ErrTeamNotFound
 	}
 
-	if !team.RoundQualified.Valid || team.RoundQualified.Int32 < *round {
+	if team.RoundQualified == nil || *team.RoundQualified < *round {
 		return pgtype.UUID{}, ErrTeamNotQualified
 	}
 
