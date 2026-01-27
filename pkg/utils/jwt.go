@@ -2,8 +2,8 @@ package utils
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -11,7 +11,15 @@ import (
 	"github.com/lestrrat-go/jwx/v2/jwt"
 )
 
-var JwtKey = []byte(os.Getenv("JWT_SECRET"))
+var JwtKey []byte
+
+func LoadJwtKey() error {
+	if Config.JWTSecret == "" {
+		return fmt.Errorf("JWT_SECRET is not set")
+	}
+	JwtKey = []byte(Config.JWTSecret)
+	return nil
+}
 
 func GenerateTokens(userID, email string) (string, string, error) {
 	accessToken, err := CreateJWT(userID, email, "access", time.Hour)

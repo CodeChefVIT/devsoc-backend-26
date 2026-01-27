@@ -8,6 +8,8 @@ import (
 )
 
 type cfg struct {
+	JWTSecret string `env:"JWT_SECRET,notEmpty"`
+
 	Port             string `env:"PORT" envDefault:"8080"`
 	PostgresHost     string `env:"POSTGRES_HOST,notEmpty"`
 	PostgresPort     string `env:"POSTGRES_PORT,notEmpty"`
