@@ -5,10 +5,12 @@ import (
 	"time"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
@@ -33,31 +35,44 @@ func Signup(c echo.Context) error {
 
 	ctx := c.Request().Context()
 
-	_, err := db.Queries.GetUserByEmail(ctx, req.Email)
-	if err == nil {
+	exists, err := db.Queries.UserExistsByEmail(ctx, req.Email)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"status": "failed",
+			"error":  "failed to check user",
+		})
+	}
+
+	if exists {
 		return c.JSON(http.StatusConflict, echo.Map{
 			"status": "failed",
 			"error":  "user already exists",
 		})
 	}
 
-	key := "auth:secret:" + req.Email
+	secret, _ := utils.GeneratePass()
+	hashedSecret := utils.HashPass(secret)
 
-	exists, _ := redis.Client.Exists(ctx, key).Result()
-	if exists == 1 {
-		return c.JSON(http.StatusTooManyRequests, echo.Map{
+	userID := uuid.New()
+
+	err = db.Queries.CreateUser(ctx, sqlc.CreateUserParams{
+		ID:       pgtype.UUID{Bytes: userID},
+		Email:    req.Email,
+		PassHash: hashedSecret,
+	})
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"status": "failed",
-			"error":  "credentials already issued",
+			"error":  "failed to create user",
 		})
 	}
 
-	secret, _ := utils.GeneratePass()
-	hashed := utils.HashPass(secret)
+	key := "auth:secret:" + req.Email
 
 	err = redis.Client.Set(
 		ctx,
 		key,
-		hashed,
+		hashedSecret,
 		7*24*time.Hour,
 	).Err()
 	if err != nil {
