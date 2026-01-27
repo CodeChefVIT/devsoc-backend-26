@@ -59,7 +59,7 @@ func VerifyOTP(c echo.Context) error {
 			"message": "Internal server error",
 		})
 	}
-	accessToken, refreshToken, err := utils.GenerateTokens(userID.String(),req.Email,)
+	accessToken, refreshToken, err := utils.GenerateTokens(userID.String(), req.Email)
 	if err != nil {
 		fmt.Printf("%v\n", err)
 		return c.JSON(http.StatusInternalServerError, echo.Map{
@@ -73,6 +73,7 @@ func VerifyOTP(c echo.Context) error {
 		"message": "Login successful",
 	})
 }
+
 func RequestOTP(c echo.Context) error {
 	ctx := c.Request().Context()
 
@@ -132,6 +133,7 @@ func RequestOTP(c echo.Context) error {
 		"message": "OTP sent successfully",
 	})
 }
+
 func Logout(c echo.Context) error {
 	accessErr := utils.ClearCookie(c, "access_token")
 	refreshErr := utils.ClearCookie(c, "refresh_token")
@@ -145,6 +147,7 @@ func Logout(c echo.Context) error {
 		"message": "bye bye!",
 	})
 }
+
 func RefreshToken(c echo.Context) error {
 	rtCookie, err := c.Cookie("refresh_token")
 	if err != nil || rtCookie.Value == "" {
