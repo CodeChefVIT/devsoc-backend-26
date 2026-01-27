@@ -31,18 +31,19 @@ SET
   gender = $5,
   hostel_block = $6,
   room_no = $7,
-  is_profile_complete = TRUE
+  is_profile_complete = TRUE,
+  updated_at = now()
 WHERE email = $1
 `
 
 type CompleteUserProfileParams struct {
 	Email       string
-	Name        string
-	RegNo       string
-	PhoneNo     string
-	Gender      string
-	HostelBlock string
-	RoomNo      int32
+	Name        pgtype.Text
+	RegNo       pgtype.Text
+	PhoneNo     pgtype.Text
+	Gender      pgtype.Text
+	HostelBlock pgtype.Text
+	RoomNo      pgtype.Int4
 }
 
 func (q *Queries) CompleteUserProfile(ctx context.Context, arg CompleteUserProfileParams) error {
@@ -61,67 +62,22 @@ func (q *Queries) CompleteUserProfile(ctx context.Context, arg CompleteUserProfi
 const createUser = `-- name: CreateUser :exec
 INSERT INTO users (
   id,
-  team_id,
-  name,
   email,
-  phone_no,
-  reg_no,
-  gender,
-  hostel_block,
-  room_no,
-  github_profile,
-  role,
-  is_leader,
-  is_verified,
-  is_banned,
-  is_profile_complete,
-  pass_hash
+  pass_hash,
+  is_profile_complete
 ) VALUES (
-  $1, $2, $3, $4, $5, $6,
-  $7, $8, $9, $10,
-  $11, $12, $13, $14, $15,
-  $16
+  $1, $2, $3, false
 )
 `
 
 type CreateUserParams struct {
-	ID                pgtype.UUID
-	TeamID            pgtype.UUID
-	Name              string
-	Email             string
-	PhoneNo           string
-	RegNo             string
-	Gender            string
-	HostelBlock       string
-	RoomNo            int32
-	GithubProfile     string
-	Role              string
-	IsLeader          bool
-	IsVerified        bool
-	IsBanned          bool
-	IsProfileComplete bool
-	PassHash          string
+	ID       pgtype.UUID
+	Email    string
+	PassHash string
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
-	_, err := q.db.Exec(ctx, createUser,
-		arg.ID,
-		arg.TeamID,
-		arg.Name,
-		arg.Email,
-		arg.PhoneNo,
-		arg.RegNo,
-		arg.Gender,
-		arg.HostelBlock,
-		arg.RoomNo,
-		arg.GithubProfile,
-		arg.Role,
-		arg.IsLeader,
-		arg.IsVerified,
-		arg.IsBanned,
-		arg.IsProfileComplete,
-		arg.PassHash,
-	)
+	_, err := q.db.Exec(ctx, createUser, arg.ID, arg.Email, arg.PassHash)
 	return err
 }
 
@@ -174,15 +130,15 @@ type GetAllUsersParams struct {
 type GetAllUsersRow struct {
 	ID                pgtype.UUID
 	TeamID            pgtype.UUID
-	Name              string
+	Name              pgtype.Text
 	Email             string
-	PhoneNo           string
-	RegNo             string
-	Gender            string
-	HostelBlock       string
-	RoomNo            int32
-	GithubProfile     string
-	Role              string
+	PhoneNo           pgtype.Text
+	RegNo             pgtype.Text
+	Gender            pgtype.Text
+	HostelBlock       pgtype.Text
+	RoomNo            pgtype.Int4
+	GithubProfile     pgtype.Text
+	Role              pgtype.Text
 	IsLeader          bool
 	IsVerified        bool
 	IsBanned          bool
@@ -246,7 +202,7 @@ func (q *Queries) GetTeamIDByEmail(ctx context.Context, email string) (pgtype.UU
 }
 
 const getTeamLeaderByID = `-- name: GetTeamLeaderByID :one
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash, created_at, updated_at
 FROM users
 WHERE team_id = $1::uuid
   AND is_leader = true
@@ -272,12 +228,14 @@ func (q *Queries) GetTeamLeaderByID(ctx context.Context, dollar_1 pgtype.UUID) (
 		&i.IsBanned,
 		&i.IsProfileComplete,
 		&i.PassHash,
+		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash FROM users WHERE email = $1
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash, created_at, updated_at FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -300,17 +258,19 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.IsBanned,
 		&i.IsProfileComplete,
 		&i.PassHash,
+		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
 
 const getUserByRegNo = `-- name: GetUserByRegNo :one
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash, created_at, updated_at
 FROM users
 WHERE reg_no = $1
 `
 
-func (q *Queries) GetUserByRegNo(ctx context.Context, regNo string) (User, error) {
+func (q *Queries) GetUserByRegNo(ctx context.Context, regNo pgtype.Text) (User, error) {
 	row := q.db.QueryRow(ctx, getUserByRegNo, regNo)
 	var i User
 	err := row.Scan(
@@ -330,6 +290,8 @@ func (q *Queries) GetUserByRegNo(ctx context.Context, regNo string) (User, error
 		&i.IsBanned,
 		&i.IsProfileComplete,
 		&i.PassHash,
+		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
@@ -348,10 +310,10 @@ func (q *Queries) GetUserIDByEmail(ctx context.Context, email string) (pgtype.UU
 }
 
 const getUsersByGender = `-- name: GetUsersByGender :many
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash FROM users WHERE gender = $1
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash, created_at, updated_at FROM users WHERE gender = $1
 `
 
-func (q *Queries) GetUsersByGender(ctx context.Context, gender string) ([]User, error) {
+func (q *Queries) GetUsersByGender(ctx context.Context, gender pgtype.Text) ([]User, error) {
 	rows, err := q.db.Query(ctx, getUsersByGender, gender)
 	if err != nil {
 		return nil, err
@@ -377,6 +339,8 @@ func (q *Queries) GetUsersByGender(ctx context.Context, gender string) ([]User, 
 			&i.IsBanned,
 			&i.IsProfileComplete,
 			&i.PassHash,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -400,11 +364,11 @@ WHERE team_id = $1::uuid
 `
 
 type GetUsersByTeamIdRow struct {
-	Name        string
+	Name        pgtype.Text
 	Email       string
-	RegNo       string
-	PhoneNo     string
-	HostelBlock string
+	RegNo       pgtype.Text
+	PhoneNo     pgtype.Text
+	HostelBlock pgtype.Text
 }
 
 func (q *Queries) GetUsersByTeamId(ctx context.Context, dollar_1 pgtype.UUID) ([]GetUsersByTeamIdRow, error) {

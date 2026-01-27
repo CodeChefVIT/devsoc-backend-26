@@ -82,18 +82,20 @@ type Team struct {
 type User struct {
 	ID                pgtype.UUID
 	TeamID            pgtype.UUID
-	Name              string
+	Name              pgtype.Text
 	Email             string
-	PhoneNo           string
-	RegNo             string
-	Gender            string
-	HostelBlock       string
-	RoomNo            int32
-	GithubProfile     string
-	Role              string
+	PhoneNo           pgtype.Text
+	RegNo             pgtype.Text
+	Gender            pgtype.Text
+	HostelBlock       pgtype.Text
+	RoomNo            pgtype.Int4
+	GithubProfile     pgtype.Text
+	Role              pgtype.Text
 	IsLeader          bool
 	IsVerified        bool
 	IsBanned          bool
 	IsProfileComplete bool
 	PassHash          string
+	CreatedAt         pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
 }
