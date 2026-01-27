@@ -40,10 +40,10 @@ func SetScore(c echo.Context) error {
 	if err != nil {
 		return c.JSON(http.StatusNotFound, echo.Map{"error": "team not found"})
 	}
-	if !team.RoundQualified.Valid {
+	if team.RoundQualified == nil {
 		return c.JSON(http.StatusBadRequest, echo.Map{"error": "team qualification not set"})
 	}
-	if roundVal > team.RoundQualified.Int32 {
+	if roundVal > *team.RoundQualified {
 		return c.JSON(http.StatusBadRequest, echo.Map{"error": "team not qualified for this round"})
 	}
 
@@ -207,4 +207,3 @@ func DeleteScore(c echo.Context) error {
 		"message": "score successfully deleted",
 	})
 }
-

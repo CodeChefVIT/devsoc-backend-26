@@ -33,10 +33,10 @@ type Log struct {
 	Type      string
 	Method    string
 	Url       string
-	IpAddress pgtype.Text
-	UserAgent pgtype.Text
+	IpAddress *string
+	UserAgent *string
 	Body      []byte
-	CreatedBy pgtype.Text
+	CreatedBy *string
 	CreatedAt pgtype.Timestamp
 }
 
@@ -73,7 +73,7 @@ type Team struct {
 	ID             pgtype.UUID
 	Name           string
 	TeamSize       int32
-	RoundQualified pgtype.Int4
+	RoundQualified *int32
 	Code           string
 	IsBanned       bool
 	TotalScore     int32
@@ -82,15 +82,15 @@ type Team struct {
 type User struct {
 	ID                pgtype.UUID
 	TeamID            pgtype.UUID
-	Name              pgtype.Text
+	Name              *string
 	Email             string
-	PhoneNo           pgtype.Text
-	RegNo             pgtype.Text
-	Gender            pgtype.Text
-	HostelBlock       pgtype.Text
-	RoomNo            pgtype.Int4
-	GithubProfile     pgtype.Text
-	Role              pgtype.Text
+	PhoneNo           *string
+	RegNo             *string
+	Gender            *string
+	HostelBlock       *string
+	RoomNo            *int32
+	GithubProfile     *string
+	Role              *string
 	IsLeader          bool
 	IsVerified        bool
 	IsBanned          bool

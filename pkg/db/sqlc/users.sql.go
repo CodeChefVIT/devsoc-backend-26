@@ -38,12 +38,12 @@ WHERE email = $1
 
 type CompleteUserProfileParams struct {
 	Email       string
-	Name        pgtype.Text
-	RegNo       pgtype.Text
-	PhoneNo     pgtype.Text
-	Gender      pgtype.Text
-	HostelBlock pgtype.Text
-	RoomNo      pgtype.Int4
+	Name        *string
+	RegNo       *string
+	PhoneNo     *string
+	Gender      *string
+	HostelBlock *string
+	RoomNo      *int32
 }
 
 func (q *Queries) CompleteUserProfile(ctx context.Context, arg CompleteUserProfileParams) error {
@@ -130,20 +130,20 @@ type GetAllUsersParams struct {
 type GetAllUsersRow struct {
 	ID                pgtype.UUID
 	TeamID            pgtype.UUID
-	Name              pgtype.Text
+	Name              *string
 	Email             string
-	PhoneNo           pgtype.Text
-	RegNo             pgtype.Text
-	Gender            pgtype.Text
-	HostelBlock       pgtype.Text
-	RoomNo            pgtype.Int4
-	GithubProfile     pgtype.Text
-	Role              pgtype.Text
+	PhoneNo           *string
+	RegNo             *string
+	Gender            *string
+	HostelBlock       *string
+	RoomNo            *int32
+	GithubProfile     *string
+	Role              *string
 	IsLeader          bool
 	IsVerified        bool
 	IsBanned          bool
 	IsProfileComplete bool
-	RoundQualified    pgtype.Int4
+	RoundQualified    *int32
 }
 
 func (q *Queries) GetAllUsers(ctx context.Context, arg GetAllUsersParams) ([]GetAllUsersRow, error) {
@@ -270,7 +270,7 @@ FROM users
 WHERE reg_no = $1
 `
 
-func (q *Queries) GetUserByRegNo(ctx context.Context, regNo pgtype.Text) (User, error) {
+func (q *Queries) GetUserByRegNo(ctx context.Context, regNo *string) (User, error) {
 	row := q.db.QueryRow(ctx, getUserByRegNo, regNo)
 	var i User
 	err := row.Scan(
@@ -313,7 +313,7 @@ const getUsersByGender = `-- name: GetUsersByGender :many
 SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash, created_at, updated_at FROM users WHERE gender = $1
 `
 
-func (q *Queries) GetUsersByGender(ctx context.Context, gender pgtype.Text) ([]User, error) {
+func (q *Queries) GetUsersByGender(ctx context.Context, gender *string) ([]User, error) {
 	rows, err := q.db.Query(ctx, getUsersByGender, gender)
 	if err != nil {
 		return nil, err
@@ -364,11 +364,11 @@ WHERE team_id = $1::uuid
 `
 
 type GetUsersByTeamIdRow struct {
-	Name        pgtype.Text
+	Name        *string
 	Email       string
-	RegNo       pgtype.Text
-	PhoneNo     pgtype.Text
-	HostelBlock pgtype.Text
+	RegNo       *string
+	PhoneNo     *string
+	HostelBlock *string
 }
 
 func (q *Queries) GetUsersByTeamId(ctx context.Context, dollar_1 pgtype.UUID) ([]GetUsersByTeamIdRow, error) {

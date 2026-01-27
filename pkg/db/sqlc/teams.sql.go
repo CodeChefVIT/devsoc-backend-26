@@ -29,7 +29,7 @@ type CreateTeamParams struct {
 	ID             pgtype.UUID
 	Name           string
 	TeamSize       int32
-	RoundQualified pgtype.Int4
+	RoundQualified *int32
 	Code           string
 	IsBanned       bool
 	TotalScore     int32
@@ -144,12 +144,12 @@ type GetTeamByTrackRow struct {
 	ID             pgtype.UUID
 	Name           string
 	TeamSize       int32
-	RoundQualified pgtype.Int4
+	RoundQualified *int32
 	Code           string
 	IsBanned       bool
-	Title          pgtype.Text
-	Description    pgtype.Text
-	Track          pgtype.Text
+	Title          *string
+	Description    *string
+	Track          *string
 }
 
 func (q *Queries) GetTeamByTrack(ctx context.Context, track string) ([]GetTeamByTrackRow, error) {
@@ -232,7 +232,7 @@ WHERE id = $6
 type UpdateTeamParams struct {
 	Name           string
 	TeamSize       int32
-	RoundQualified pgtype.Int4
+	RoundQualified *int32
 	IsBanned       bool
 	TotalScore     int32
 	ID             pgtype.UUID
