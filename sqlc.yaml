@@ -9,4 +9,3 @@ sql:
         package: "sqlc"
         out: "pkg/db/sqlc"
         sql_package: "pgx/v5"
-        emit_pointers_for_null_types: true

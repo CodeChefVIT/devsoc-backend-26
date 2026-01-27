@@ -15,9 +15,7 @@ func AdminRoutes(api *echo.Group) {
 	admin.GET("/panels", controllers.GetPanels)
 
 	// logs
-
-	admin.GET("/logs/all", controllers.GetLogs)
-	admin.GET("/logs/search", controllers.GetLog)
+	admin.GET("/logs", controllers.GetLogs)
 
 	// board-only routes
 	admin.POST("/panels", controllers.UploadPanelsCSV)
@@ -36,5 +34,8 @@ func AdminRoutes(api *echo.Group) {
 	// moderation
 	admin.POST("/ban", controllers.BanUser)
 	admin.POST("/unban", controllers.UnbanUser)
+
+	admin.GET("/logs/all", controllers.GetLogs)
+	admin.GET("/logs/search", controllers.GetLog)
 
 }

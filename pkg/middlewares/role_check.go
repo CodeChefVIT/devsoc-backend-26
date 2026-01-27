@@ -22,7 +22,7 @@ func CheckRole(roles ...string) echo.MiddlewareFunc {
 			}
 
 			for _, r := range roles {
-				if user.Role != nil && *user.Role == r {
+				if user.Role == r {
 					return next(c)
 				}
 			}
