@@ -4,8 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/http"
-	"os"
 	"time"
 
 	"github.com/labstack/echo/v4"
