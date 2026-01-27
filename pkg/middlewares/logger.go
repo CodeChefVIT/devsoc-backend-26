@@ -11,7 +11,6 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/elastic"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
 )
 
@@ -26,25 +25,20 @@ func RequestLogger(next echo.HandlerFunc) echo.HandlerFunc {
 			req.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
 		}
 
-		var createdBy pgtype.Text
+		var createdBy *string
 		if uid, ok := c.Get("user_id").(string); ok && uid != "" {
-			createdBy = pgtype.Text{String: uid, Valid: true}
-		} else {
-			createdBy = pgtype.Text{Valid: false}
+			createdBy = &uid
 		}
 
+		ip := c.RealIP()
+		ua := req.UserAgent()
+
 		log := sqlc.CreateLogParams{
-			Type:   "request",
-			Method: req.Method,
-			Url:    req.URL.Path,
-			IpAddress: pgtype.Text{
-				String: c.RealIP(),
-				Valid:  true,
-			},
-			UserAgent: pgtype.Text{
-				String: req.UserAgent(),
-				Valid:  true,
-			},
+			Type:      "request",
+			Method:    req.Method,
+			Url:       req.URL.Path,
+			IpAddress: &ip,
+			UserAgent: &ua,
 			Body:      sanitizeBody(bodyBytes),
 			CreatedBy: createdBy,
 		}
@@ -56,14 +50,13 @@ func RequestLogger(next echo.HandlerFunc) echo.HandlerFunc {
 				Type:      log.Type,
 				Method:    log.Method,
 				URL:       log.Url,
-				IPAddress: log.IpAddress.String,
-				UserAgent: log.UserAgent.String,
+				IPAddress: *log.IpAddress,
+				UserAgent: *log.UserAgent,
 				CreatedAt: time.Now(),
 			}
 
-			if log.CreatedBy.Valid {
-				idstr := log.CreatedBy.String
-				esLog.CreatedBy = &idstr
+			if log.CreatedBy != nil {
+				esLog.CreatedBy = log.CreatedBy
 			}
 
 			if len(log.Body) > 0 {

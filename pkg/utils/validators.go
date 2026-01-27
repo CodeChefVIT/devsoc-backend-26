@@ -4,6 +4,7 @@ import (
 	"encoding/csv"
 	"errors"
 	"fmt"
+	"log"
 	"regexp"
 	"strconv"
 
@@ -15,7 +16,7 @@ import (
 	"unicode/utf8"
 )
 
-var Validate      *validator.Validate
+var Validate *validator.Validate
 var alphaNumRegex = regexp.MustCompile(`^[a-zA-Z0-9\s]+$`)
 var regNoRegex = regexp.MustCompile(`^[0-9]{2}[A-Z]{3}[0-9]{4}$`)
 
@@ -55,7 +56,6 @@ func FormatValidationErrors(err error) string {
 		return fmt.Sprintf("%s field is invalid", e.Field())
 	}
 }
-
 
 func ValSub(t, d, g, f, o string) string {
 	t = strings.TrimSpace(t)
@@ -149,9 +149,6 @@ func IdeaUpdateVal(t, d, tr string) string {
 	return ""
 }
 
-
-
-
 type ValidatedPanelRow struct {
 	PanelNo int32
 	Members []models.PanelMember
@@ -212,3 +209,13 @@ func ValidatePanelRow(i int, row []string) (int, []models.PanelMember, error) {
 	return no, members, nil
 }
 
+func ValidatePayload(v any) error {
+	if Validate == nil {
+		return errors.New("validator not initialized")
+	}
+	if err := Validate.Struct(v); err != nil {
+		log.Printf("Validation failed: %v", err)
+		return err
+	}
+	return nil
+}
