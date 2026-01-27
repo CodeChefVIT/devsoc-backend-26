@@ -56,7 +56,7 @@ func Signup(c echo.Context) error {
 	userID := uuid.New()
 
 	err = db.Queries.CreateUser(ctx, sqlc.CreateUserParams{
-		ID:       pgtype.UUID{Bytes: userID},
+		ID:       pgtype.UUID{Bytes: userID, Valid: true},
 		Email:    req.Email,
 		PassHash: hashedSecret,
 	})
@@ -139,8 +139,9 @@ func Login(c echo.Context) error {
 	accessToken, refreshToken, err := utils.GenerateTokens(userID, user.Email)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"status": "failed",
-			"error":  "token generation failed",
+			"status":  "failed",
+			"message": err.Error(),
+			"error":   "token generation failed",
 		})
 	}
 
