@@ -70,7 +70,11 @@ func VerifyOTP(c echo.Context) error {
 	c.SetCookie(utils.AccessCookie(accessToken))
 	c.SetCookie(utils.RefreshCookie(refreshToken))
 	return c.JSON(http.StatusOK, echo.Map{
-		"message": "Login successful",
+		"status": "success",
+		// "data":   echo.Map{
+		// 	//"login_secret": secret,  // The user should not actually see their pass on signup - this is just for test we will add mailer soon
+		// 	// "expires_in":   "7 days",
+		// },
 	})
 }
 func RequestOTP(c echo.Context) error {
