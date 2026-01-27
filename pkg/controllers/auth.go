@@ -94,10 +94,10 @@ func Signup(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, echo.Map{
 		"status": "success",
-		"data": echo.Map{
-			"login_secret": secret,
-			"expires_in":   "7 days",
-		},
+		// "data": echo.Map{
+		// 	"login_secret": secret,
+		// 	"expires_in":   "7 days",
+		// },
 	})
 }
 
