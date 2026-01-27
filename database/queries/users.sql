@@ -1,11 +1,24 @@
 -- name: CreateUser :exec
 INSERT INTO users (
   id,
+  team_id,
+  name,
   email,
-  pass_hash,
+  phone_no,
+  reg_no,
+  gender,
+  hostel_block,
+  room_no,
+  github_profile,
+  role,
+  is_leader,
+  is_verified,
+  is_banned,
   is_profile_complete
 ) VALUES (
-  $1, $2, $3, false
+  $1, $2, $3, $4, $5, $6,
+  $7, $8, $9, $10,
+  $11, $12, $13, $14, $15
 );
 
 -- name: UserExistsByEmail :one
@@ -119,6 +132,5 @@ SET
   gender = $5,
   hostel_block = $6,
   room_no = $7,
-  is_profile_complete = TRUE,
-  updated_at = now()
+  is_profile_complete = TRUE
 WHERE email = $1;

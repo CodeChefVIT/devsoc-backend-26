@@ -29,8 +29,9 @@ func GetLogs(c echo.Context) error {
 		}
 
 		var createdBy *string
-		if l.CreatedBy != nil {
-			createdBy = l.CreatedBy
+		if l.CreatedBy.Valid {
+			s := l.CreatedBy.String
+			createdBy = &s
 		}
 
 		resp = append(resp, dto.Log{
