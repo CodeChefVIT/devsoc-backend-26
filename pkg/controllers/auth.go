@@ -8,6 +8,7 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
+	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
@@ -111,7 +112,16 @@ func Login(c echo.Context) error {
 		})
 	}
 
-	accessToken, refreshToken, err := utils.GenerateTokens(user.ID.String(), user.Email)
+	if !user.ID.Valid {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"status": "failed",
+			"error":  "invalid user id",
+		})
+	}
+
+	userID := uuid.UUID(user.ID.Bytes).String()
+
+	accessToken, refreshToken, err := utils.GenerateTokens(userID, user.Email)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"status": "failed",
@@ -121,7 +131,7 @@ func Login(c echo.Context) error {
 
 	redis.Client.Set(
 		ctx,
-		"auth:refresh:"+user.ID.String(),
+		"auth:refresh:"+userID,
 		refreshToken,
 		24*time.Hour,
 	)
@@ -133,7 +143,7 @@ func Login(c echo.Context) error {
 		"status":  "success",
 		"message": "login successful",
 		"data": echo.Map{
-			"user_id": user.ID,
+			"user_id": userID,
 			"email":   user.Email,
 		},
 	})
@@ -152,6 +162,7 @@ func Logout(c echo.Context) error {
 		"message": "bye bye!",
 	})
 }
+
 func RefreshToken(c echo.Context) error {
 	rtCookie, err := c.Cookie("refresh_token")
 	if err != nil || rtCookie.Value == "" {
@@ -159,32 +170,39 @@ func RefreshToken(c echo.Context) error {
 			"message": "Refresh token missing",
 		})
 	}
+
 	refreshToken := rtCookie.Value
+
 	token, err := jwt.ParseString(refreshToken, jwt.WithKey(jwa.HS256, utils.JwtKey))
 	if err != nil {
 		return c.JSON(http.StatusUnauthorized, echo.Map{
 			"message": "Invalid refresh token",
 		})
 	}
+
 	userID := token.Subject()
+
 	emailClaim, ok := token.Get("email")
 	if !ok {
 		return c.JSON(http.StatusUnauthorized, echo.Map{
 			"message": "Invalid token claims",
 		})
 	}
+
 	email, ok := emailClaim.(string)
 	if !ok {
 		return c.JSON(http.StatusUnauthorized, echo.Map{
 			"message": "Invalid email claim",
 		})
 	}
+
 	newAccessToken, newRefreshToken, err := utils.GenerateTokens(userID, email)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"message": "Failed to generate tokens",
 		})
 	}
+
 	c.SetCookie(utils.AccessCookie(newAccessToken))
 	c.SetCookie(utils.RefreshCookie(newRefreshToken))
 
