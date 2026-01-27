@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"time"
-	"fmt"
+
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
@@ -38,7 +38,6 @@ func Signup(c echo.Context) error {
 
 	exists, err := db.Queries.UserExistsByEmail(ctx, req.Email)
 	if err != nil {
-		fmt.Printf("%v\n", err)
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"status": "failed",
 			"error":  "failed to check user",
@@ -87,7 +86,6 @@ func Signup(c echo.Context) error {
 		7*24*time.Hour,
 	).Err()
 	if err != nil {
-		fmt.Printf("%v\n", err)
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"status": "failed",
 			"error":  "failed to store credentials",
