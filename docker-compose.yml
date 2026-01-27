@@ -65,6 +65,11 @@ services:
         condition: service_started
       redis:
         condition: service_started
+    command: >
+      sh -c "
+      goose -dir database/schema up &&
+      air -c .air.toml
+      "
 
 volumes:
   postgres_data:

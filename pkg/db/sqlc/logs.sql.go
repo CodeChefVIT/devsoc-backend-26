@@ -7,8 +7,6 @@ package sqlc
 
 import (
 	"context"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createLog = `-- name: CreateLog :exec
@@ -29,10 +27,10 @@ type CreateLogParams struct {
 	Type      string
 	Method    string
 	Url       string
-	IpAddress pgtype.Text
-	UserAgent pgtype.Text
+	IpAddress *string
+	UserAgent *string
 	Body      []byte
-	CreatedBy pgtype.Text
+	CreatedBy *string
 }
 
 func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) error {
@@ -66,7 +64,7 @@ LIMIT $2
 `
 
 type GetLogsByUserParams struct {
-	CreatedBy pgtype.Text
+	CreatedBy *string
 	Limit     int32
 }
 

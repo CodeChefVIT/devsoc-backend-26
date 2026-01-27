@@ -21,6 +21,11 @@ func main() {
 	if err := utils.LoadConfig(); err != nil {
 		log.Fatal(err)
 	}
+
+	if err := utils.LoadJwtKey(); err != nil {
+		log.Fatal(err)
+	}
+
 	if err := utils.InitDB(); err != nil {
 		log.Fatal(err)
 	}
