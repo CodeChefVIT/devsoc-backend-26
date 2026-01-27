@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"fmt"
 	"net/http"
 	"time"
 
@@ -61,9 +62,18 @@ func Signup(c echo.Context) error {
 		PassHash: hashedSecret,
 	})
 	if err != nil {
+		fmt.Printf("%v\n", err)
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"status": "failed",
 			"error":  "failed to create user",
+		})
+	}
+
+	if err := db.Queries.MarkUserAsVerified(ctx, req.Email); err != nil {
+		fmt.Printf("%v\n", err)
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"status": "failed",
+			"error":  "failed to verify user",
 		})
 	}
 
