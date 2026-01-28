@@ -16,7 +16,7 @@ import (
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
 )
-
+// fix before contest 
 func Signup(c echo.Context) error {
 	var req dto.Signup
 
@@ -94,10 +94,10 @@ func Signup(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, echo.Map{
 		"status": "success",
-		// "data": echo.Map{
-		// 	"login_secret": secret,
-		// 	"expires_in":   "7 days",
-		// },
+		"data": echo.Map{
+			"login_secret": secret,
+			"expires_in":   "7 days",
+		},
 	})
 }
 
