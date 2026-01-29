@@ -397,6 +397,28 @@ func (q *Queries) GetUsersByTeamId(ctx context.Context, dollar_1 pgtype.UUID) ([
 	return items, nil
 }
 
+const makeLeader = `-- name: MakeLeader :exec
+UPDATE users
+SET
+  is_leader = TRUE,
+  role = 'leader',
+  team_id = $1,
+  updated_at = now()
+WHERE email = $2
+  AND role = 'user'
+  AND is_leader = FALSE
+`
+
+type MakeLeaderParams struct {
+	TeamID pgtype.UUID
+	Email  string
+}
+
+func (q *Queries) MakeLeader(ctx context.Context, arg MakeLeaderParams) error {
+	_, err := q.db.Exec(ctx, makeLeader, arg.TeamID, arg.Email)
+	return err
+}
+
 const markUserAsVerified = `-- name: MarkUserAsVerified :exec
 UPDATE users
 SET is_verified = TRUE

@@ -26,6 +26,17 @@ func CreateTeam(c echo.Context) error {
 			"error": err.Error(),
 		})
 	}
+	    user, ok := c.Get("user").(sqlc.User)
+		if !ok {
+			return c.JSON(http.StatusUnauthorized, echo.Map{
+			"error": "User not found",
+		})
+		}
+		if user.TeamID.Valid{
+			return c.JSON(http.StatusUnauthorized, echo.Map{
+			"error": "User already in team",
+		})
+		}
 
 	var team sqlc.Team
 	var err error
@@ -63,10 +74,8 @@ func CreateTeam(c echo.Context) error {
 	}
 
 	return c.JSON(http.StatusCreated, echo.Map{
-		"id":        team.ID,
 		"name":      team.Name,
 		"code":      team.Code,
-		"team_size": team.TeamSize,
 	})
 }
 

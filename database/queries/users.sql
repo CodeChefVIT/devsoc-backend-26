@@ -122,3 +122,14 @@ SET
   is_profile_complete = TRUE,
   updated_at = now()
 WHERE email = $1;
+
+-- name: MakeLeader :exec
+UPDATE users
+SET
+  is_leader = TRUE,
+  role = 'leader',
+  team_id = $1,
+  updated_at = now()
+WHERE email = $2
+  AND role = 'user'
+  AND is_leader = FALSE;
