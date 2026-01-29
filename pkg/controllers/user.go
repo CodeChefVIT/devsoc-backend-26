@@ -190,9 +190,12 @@ func GetMe(c echo.Context) error {
 		"gender":              user.Gender,
 		"hostel_block":        user.HostelBlock,
 		"room_no":             user.RoomNo,
+		"github_profile":      user.GithubProfile,
+		"role":                user.Role,
 		"is_verified":         user.IsVerified,
 		"is_profile_complete": user.IsProfileComplete,
 		"is_leader":           user.IsLeader,
+		"is_banned":           user.IsBanned,
 	})
 }
 
