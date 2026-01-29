@@ -10,7 +10,7 @@ CREATE TABLE users (
   hostel_block TEXT NULL,
   room_no INT NULL,
   github_profile TEXT NULL,
-  role TEXT NULL,
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user', 'leader')),
   is_leader BOOLEAN NOT NULL DEFAULT false,
   is_verified BOOLEAN NOT NULL DEFAULT false,
   is_banned BOOLEAN NOT NULL DEFAULT false,
