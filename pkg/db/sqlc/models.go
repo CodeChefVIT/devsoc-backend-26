@@ -90,7 +90,7 @@ type User struct {
 	HostelBlock       *string
 	RoomNo            *int32
 	GithubProfile     *string
-	Role              *string
+	Role              string
 	IsLeader          bool
 	IsVerified        bool
 	IsBanned          bool

@@ -42,4 +42,11 @@ func AdminRoutes(api *echo.Group) {
 	admin.POST("/ban", controllers.BanUser)
 	admin.POST("/unban", controllers.UnbanUser)
 	admin.PATCH("/team/:id/ban", controllers.ToggleTeamBan) // wtvr current ban status is just toggle it
+
+	admin.GET("/logs/all", controllers.GetLogs)
+	admin.GET("/logs/search", controllers.GetLog)
+
+	// submission routes
+	admin.GET("/submission/team/:team_id", controllers.GetSubmissionByTeam)
+	admin.GET("/submissions", controllers.GetAllSubmissions)
 }

@@ -168,15 +168,10 @@ func AcceptRequest(c echo.Context) error {
 }
 
 func GetMe(c echo.Context) error {
-	ctx := c.Request().Context()
+	//ctx := c.Request().Context()
 
-	me, ok := c.Get("email").(string)
+	user, ok := c.Get("user").(sqlc.User)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "Unauthorized"})
-	}
-
-	user, err := db.Queries.GetUserByEmail(ctx, me)
-	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"message": "Failed to fetch user"})
 	}
 

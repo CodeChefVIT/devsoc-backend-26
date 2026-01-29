@@ -520,6 +520,7 @@ func DeletePanelMember(c echo.Context) error {
 		Message: "Panel member deleted",
 	})
 }
+
 func GetAllUsers(ec echo.Context) error {
 	ctx := ec.Request().Context()
 	limitParam := ec.QueryParam("limit")
@@ -761,7 +762,8 @@ func GetTeamLeaderByID(c echo.Context) error {
 func GetTeamsByTrack(c echo.Context) error {
 	trackParam := c.Param("track")
 
-	track := strings.ToLower(trackParam)
+func GetTeamsByTrack(c echo.Context) error {
+	trackParam := c.Param("track")
 
 	teams, err := db.Queries.GetTeamByTrack(c.Request().Context(), track)
 
@@ -770,7 +772,6 @@ func GetTeamsByTrack(c echo.Context) error {
 			Status:  "fail",
 			Message: err.Error(),
 		})
-
 	}
 
 	return c.JSON(http.StatusOK, &models.Response{
@@ -782,6 +783,7 @@ func GetTeamsByTrack(c echo.Context) error {
 	})
 
 }
+
 func BanUser(c echo.Context) error {
 	var payload dto.BanUserRequest
 
@@ -875,4 +877,44 @@ func UnbanUser(c echo.Context) error {
 		Message: "User unbanned successfully",
 		Data:    map[string]interface{}{},
 	})
+}
+
+func GetSubmissionByTeam(c echo.Context) error {
+	ctx := c.Request().Context()
+	// based on uuid
+	teamIDStr := c.Param("team_id")
+
+	teamID, err := uuid.Parse(teamIDStr)
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "Invalid team ID format",
+		})
+	}
+
+	submission, err := db.Queries.GetSubmissionByTeamID(ctx, pgtype.UUID{Bytes: teamID, Valid: true})
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) || errors.Is(err, pgx.ErrNoRows) {
+			return c.JSON(http.StatusNotFound, echo.Map{
+				"message": "Submission not found",
+			})
+		}
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"message": "Failed to fetch submission",
+		})
+	}
+
+	return c.JSON(http.StatusOK, submission)
+}
+
+func GetAllSubmissions(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	submissions, err := db.Queries.GetAllSubmissions(ctx)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"message": "Failed to fetch submissions",
+		})
+	}
+
+	return c.JSON(http.StatusOK, submissions)
 }
