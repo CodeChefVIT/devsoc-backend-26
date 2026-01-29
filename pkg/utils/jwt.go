@@ -21,22 +21,23 @@ func LoadJwtKey() error {
 	return nil
 }
 
-func GenerateTokens(userID, email string) (string, string, error) {
-	accessToken, err := CreateJWT(userID, email, "access", time.Hour)
+func GenerateTokens(userID,role, email string) (string, string, error) {
+	accessToken, err := CreateJWT(userID, role, email, "access", time.Hour)
 	if err != nil {
 		return "", "", err
 	}
-	refreshToken, err := CreateJWT(userID, email, "refresh", 24*time.Hour)
+	refreshToken, err := CreateJWT(userID,role, email, "refresh", 24*time.Hour)
 	if err != nil {
 		return "", "", err
 	}
 	return accessToken, refreshToken, nil
 }
 
-func CreateJWT(userID string, email string, tokenType string, expiry time.Duration) (string, error) {
+func CreateJWT(userID string, role string, email string, tokenType string, expiry time.Duration) (string, error) {
 	t := jwt.New()
 
 	t.Set(jwt.SubjectKey, userID)
+	t.Set("role",role)
 	t.Set("email", email)
 	t.Set("token_type", tokenType)
 	t.Set(jwt.IssuedAtKey, time.Now())
