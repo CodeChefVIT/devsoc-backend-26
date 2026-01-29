@@ -35,16 +35,24 @@ func GenerateTokens(userID,role, email string) (string, string, error) {
 
 func CreateJWT(userID string, role string, email string, tokenType string, expiry time.Duration) (string, error) {
 	t := jwt.New()
-
+    if tokenType == "access"{
 	t.Set(jwt.SubjectKey, userID)
 	t.Set("role",role)
 	t.Set("email", email)
 	t.Set("token_type", tokenType)
 	t.Set(jwt.IssuedAtKey, time.Now())
 	t.Set(jwt.ExpirationKey, time.Now().Add(expiry))
-
 	signed, err := jwt.Sign(t, jwt.WithKey(jwa.HS256, JwtKey))
 	return string(signed), err
+	}
+	t.Set(jwt.SubjectKey, userID)
+	t.Set("email", email)
+	t.Set("token_type", tokenType)
+	t.Set(jwt.IssuedAtKey, time.Now())
+	t.Set(jwt.ExpirationKey, time.Now().Add(expiry))
+	signed, err := jwt.Sign(t, jwt.WithKey(jwa.HS256, JwtKey))
+	return string(signed), err
+
 }
 func AccessCookie(token string) *http.Cookie {
 	return &http.Cookie{

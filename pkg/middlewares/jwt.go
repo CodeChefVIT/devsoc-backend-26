@@ -46,8 +46,6 @@ func JWTAuth(next echo.HandlerFunc) echo.HandlerFunc {
 		if userID == "" {
 			return echo.ErrUnauthorized
 		}
- 
-
 
 		emailVal, ok := tok.Get("email")
 		if !ok {
