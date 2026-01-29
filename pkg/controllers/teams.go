@@ -307,6 +307,8 @@ func GetRequests(c echo.Context) error {
 	return c.JSON(http.StatusOK, echo.Map{"requests": requests})
 }
 
+
+
 func AcceptRequest(c echo.Context) error {
 	ctx := c.Request().Context()
 
@@ -445,4 +447,26 @@ func Leave(c echo.Context) error {
 		}
 
 	return c.JSON(http.StatusOK, echo.Map{"message": "left team successfully"})
+}
+func Kick(c echo.Context)error{
+   ctx := c.Request().Context()
+   var req dto.Kick
+   if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"error": err.Error(),
+		})
+	}
+	pgMyAss := pgtype.UUID{
+        Bytes:  req.TeamId,
+        Valid: true,
+    }
+	
+	if err := db.Queries.LeaveTeam(ctx, pgMyAss); err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to leave team"})
+	}
+	if err := db.Queries.DecrementSize(ctx, pgMyAss); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to decrement team size"})
+		}
+
+	return c.JSON(http.StatusOK, echo.Map{"message": "Kicked"})
 }
