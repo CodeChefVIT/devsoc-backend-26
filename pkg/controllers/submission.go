@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
@@ -8,6 +9,7 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
 )
@@ -124,4 +126,39 @@ func UpdateSubmission(c echo.Context) error {
 	return c.JSON(http.StatusOK, echo.Map{
 		"message": "Submission updated successfully!",
 	})
+}
+
+func GetSubmission(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	email, ok := c.Get("email").(string)
+	if !ok {
+		email = c.QueryParam("email")
+		if email == "" {
+			return c.JSON(http.StatusUnauthorized, echo.Map{
+				"message": "Unauthorized: email required",
+			})
+		}
+	}
+
+	teamID, err := db.Queries.GetTeamIDByEmail(ctx, email)
+	if err != nil {
+		return c.JSON(http.StatusNotFound, echo.Map{
+			"message": "User or team not found",
+		})
+	}
+
+	submission, err := db.Queries.GetSubmissionByTeamID(ctx, teamID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return c.JSON(http.StatusNotFound, echo.Map{
+				"message": "Submission not found",
+			})
+		}
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"message": "Failed to fetch submission",
+		})
+	}
+
+	return c.JSON(http.StatusOK, submission)
 }
