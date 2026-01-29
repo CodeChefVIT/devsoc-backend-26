@@ -141,5 +141,36 @@ SET
   role = 'user',
   is_leader = FALSE,
   updated_at = now()
-WHERE id = $1;
+WHERE id = $1::uuid;
+
+-- name: SwapLeader :exec
+WITH new_leader AS (
+  SELECT id
+  FROM users
+  WHERE team_id = $1::uuid
+    AND is_leader = FALSE
+  LIMIT 1
+)
+UPDATE users
+SET
+  is_leader = CASE
+    WHEN id = (SELECT id FROM new_leader) THEN TRUE
+    ELSE FALSE
+  END,
+  role = CASE
+    WHEN id = (SELECT id FROM new_leader) THEN 'leader'
+    ELSE 'user'
+  END,
+  team_id = CASE
+    WHEN id = (SELECT id FROM new_leader) THEN team_id
+    ELSE NULL
+  END,
+  updated_at = now()
+WHERE team_id = $1::uuid
+  AND (
+    is_leader = TRUE
+    OR id = (SELECT id FROM new_leader)
+  )
+  AND EXISTS (SELECT 1 FROM new_leader);
+
 

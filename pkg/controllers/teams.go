@@ -381,6 +381,23 @@ func AcceptRequest(c echo.Context) error {
 	return c.JSON(http.StatusOK, echo.Map{"message": "user added to team successfully"})
 }
 func Leave(c echo.Context)error{
+  //ctx := c.Request().Context()
+   user, ok := c.Get("user").(sqlc.User)
+		fmt.Print(user)
+		if !ok {
+			return c.JSON(http.StatusUnauthorized, echo.Map{
+			"error": "User not found",
+		})
+		}
+		if !user.TeamID.Valid{
+			return c.JSON(http.StatusUnauthorized, echo.Map{
+			"error": "User not in any team",
+		})
+		}
+		if user.IsLeader{
+			
+		}
+
 
 	
  
