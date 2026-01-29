@@ -9,13 +9,16 @@ func AdminRoutes(api *echo.Group) {
 	admin := api.Group("/admin")
 	// admin.Use(middlewares.JWTAuth)
 
+	// ideas
 	admin.GET("/ideas/filter", controllers.GetIdeasByTrack)
 	admin.GET("/ideas", controllers.GetAllIdeas)
+	admin.GET("/ideas/:id", controllers.GetIdea)
+
+	// misc
 	admin.GET("/leaderboard", controllers.GetLeaderBoard)
 	admin.GET("/panels", controllers.GetPanels)
 
 	// logs
-
 	admin.GET("/logs/all", controllers.GetLogs)
 	admin.GET("/logs/search", controllers.GetLog)
 
@@ -26,15 +29,17 @@ func AdminRoutes(api *echo.Group) {
 	admin.DELETE("/panels/members", controllers.DeletePanelMember)
 
 	// team & user routes
+	admin.GET("/team", controllers.GetAllTeams)
 	admin.GET("/team/leader/:id", controllers.GetTeamLeaderByID)
 	admin.GET("/teams/track/:track", controllers.GetTeamsByTrack)
 	admin.GET("/users", controllers.GetAllUsers)
 	admin.GET("/user/:email", controllers.GetUserByEmail)
 	admin.GET("/users/:gender", controllers.GetUsersByGender)
 	admin.GET("/team/:id", controllers.GetTeamAdmin)
+	//// teams.GET("/:id", controllers.GetTeam) this was in teams routes but i alr c a function above idk
 
 	// moderation
 	admin.POST("/ban", controllers.BanUser)
 	admin.POST("/unban", controllers.UnbanUser)
-
+	admin.PATCH("/team/:id/ban", controllers.ToggleTeamBan) // wtvr current ban status is just toggle it
 }
