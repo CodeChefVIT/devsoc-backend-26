@@ -380,3 +380,10 @@ func AcceptRequest(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, echo.Map{"message": "user added to team successfully"})
 }
+func Leave(c echo.Context)error{
+
+	
+ 
+  return c.JSON(http.StatusOK, echo.Map{"message": "Left team successfully"})
+
+}

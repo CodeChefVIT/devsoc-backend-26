@@ -397,6 +397,21 @@ func (q *Queries) GetUsersByTeamId(ctx context.Context, dollar_1 pgtype.UUID) ([
 	return items, nil
 }
 
+const leaveTeam = `-- name: LeaveTeam :exec
+UPDATE users
+SET
+  team_id = NULL,
+  role = 'user',
+  is_leader = FALSE,
+  updated_at = now()
+WHERE id = $1
+`
+
+func (q *Queries) LeaveTeam(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, leaveTeam, id)
+	return err
+}
+
 const makeLeader = `-- name: MakeLeader :exec
 UPDATE users
 SET

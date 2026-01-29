@@ -133,3 +133,13 @@ SET
 WHERE email = $2
   AND role = 'user'
   AND is_leader = FALSE;
+
+-- name: LeaveTeam :exec
+UPDATE users
+SET
+  team_id = NULL,
+  role = 'user',
+  is_leader = FALSE,
+  updated_at = now()
+WHERE id = $1;
+

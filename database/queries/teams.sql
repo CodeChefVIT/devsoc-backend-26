@@ -56,3 +56,8 @@ WHERE id = $1;
 UPDATE teams
 SET team_size = team_size + 1
 WHERE id = $1;
+
+-- name: DecrementSize :exec
+UPDATE teams
+SET team_size = team_size - 1
+WHERE id = $1;
