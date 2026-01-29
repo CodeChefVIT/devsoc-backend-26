@@ -15,7 +15,6 @@ import (
 )
 
 func main() {
-
 	// This if-else looks messy but in future if you ever wanna add better error handling you need these
 
 	if err := utils.LoadConfig(); err != nil {
