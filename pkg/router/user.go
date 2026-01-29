@@ -15,7 +15,6 @@ func UserRoutes(api *echo.Group) {
 	user.POST("/cancel", controllers.CancelRequest, middlewares.JWTAuth)
 	user.GET("/requests", controllers.GetRequests, middlewares.JWTAuth)
 	user.POST("/accept", controllers.AcceptRequest, middlewares.JWTAuth)
-
 	user.GET("/me", controllers.GetMe, middlewares.JWTAuth)
 	user.POST("/completeprofile", controllers.CompleteProfile, middlewares.JWTAuth)
 }
