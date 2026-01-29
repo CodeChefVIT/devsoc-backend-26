@@ -1,7 +1,10 @@
 package controllers
 
 import (
+	"fmt"
 	"net/http"
+
+	"time"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
@@ -10,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
+	
 )
 
 // This function is to generate a pointer for round qualified
@@ -26,6 +30,18 @@ func CreateTeam(c echo.Context) error {
 			"error": err.Error(),
 		})
 	}
+	    user, ok := c.Get("user").(sqlc.User)
+		fmt.Print(user)
+		if !ok {
+			return c.JSON(http.StatusUnauthorized, echo.Map{
+			"error": "User not found",
+		})
+		}
+		if user.TeamID.Valid{
+			return c.JSON(http.StatusUnauthorized, echo.Map{
+			"error": "User already in team",
+		})
+		}
 
 	var team sqlc.Team
 	var err error
@@ -55,18 +71,27 @@ func CreateTeam(c echo.Context) error {
 			break
 		}
 	}
-
+   err = db.Queries.MakeLeader(c.Request().Context(), sqlc.MakeLeaderParams{
+		TeamID: team.ID,
+		Email:  user.Email,
+	})
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"error": "failed to create team",
+			"error": "failed to promote user to leader",
+		})
+	}
+	accessToken, err := utils.CreateJWT( user.ID.String(), "leader", user.Email, "access", time.Hour,)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"error": "failed to update token",
 		})
 	}
 
+	c.SetCookie(utils.AccessCookie(accessToken))
+
 	return c.JSON(http.StatusCreated, echo.Map{
-		"id":        team.ID,
-		"name":      team.Name,
-		"code":      team.Code,
-		"team_size": team.TeamSize,
+		"name": team.Name,
+		"code": team.Code,
 	})
 }
 

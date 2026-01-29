@@ -759,30 +759,27 @@ func GetTeamLeaderByID(c echo.Context) error {
 		},
 	})
 }
-func GetTeamsByTrack(c echo.Context) error {
-	trackParam := c.Param("track")
 
 func GetTeamsByTrack(c echo.Context) error {
-	trackParam := c.Param("track")
+    trackParam := c.Param("track")
 
-	teams, err := db.Queries.GetTeamByTrack(c.Request().Context(), track)
+    teams, err := db.Queries.GetTeamByTrack(c.Request().Context(), trackParam)
+    if err != nil {
+        return c.JSON(http.StatusInternalServerError, &models.Response{
+            Status:  "fail",
+            Message: err.Error(),
+        })
+    }
 
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, &models.Response{
-			Status:  "fail",
-			Message: err.Error(),
-		})
-	}
-
-	return c.JSON(http.StatusOK, &models.Response{
-		Status:  "success",
-		Message: "Teams fetched successfully by track",
-		Data: map[string]interface{}{
-			"teams": teams,
-		},
-	})
-
+    return c.JSON(http.StatusOK, &models.Response{
+        Status:  "success",
+        Message: "Teams fetched successfully by track",
+        Data: map[string]interface{}{
+            "teams": teams,
+        },
+    })
 }
+
 
 func BanUser(c echo.Context) error {
 	var payload dto.BanUserRequest
