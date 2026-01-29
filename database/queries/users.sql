@@ -143,34 +143,40 @@ SET
   updated_at = now()
 WHERE id = $1::uuid;
 
--- name: SwapLeader :exec
+-- name: SwapLeader :one
 WITH new_leader AS (
   SELECT id
   FROM users
   WHERE team_id = $1::uuid
     AND is_leader = FALSE
   LIMIT 1
+),
+updated AS (
+  UPDATE users
+  SET
+    is_leader = CASE
+      WHEN id = (SELECT id FROM new_leader) THEN TRUE
+      ELSE FALSE
+    END,
+    role = CASE
+      WHEN id = (SELECT id FROM new_leader) THEN 'leader'
+      ELSE 'user'
+    END,
+    team_id = CASE
+      WHEN id = (SELECT id FROM new_leader) THEN team_id
+      ELSE NULL
+    END,
+    updated_at = now()
+  WHERE team_id = $1::uuid
+    AND (
+      is_leader = TRUE
+      OR id = (SELECT id FROM new_leader)
+    )
+    AND EXISTS (SELECT 1 FROM new_leader)
+  RETURNING *
 )
-UPDATE users
-SET
-  is_leader = CASE
-    WHEN id = (SELECT id FROM new_leader) THEN TRUE
-    ELSE FALSE
-  END,
-  role = CASE
-    WHEN id = (SELECT id FROM new_leader) THEN 'leader'
-    ELSE 'user'
-  END,
-  team_id = CASE
-    WHEN id = (SELECT id FROM new_leader) THEN team_id
-    ELSE NULL
-  END,
-  updated_at = now()
-WHERE team_id = $1::uuid
-  AND (
-    is_leader = TRUE
-    OR id = (SELECT id FROM new_leader)
-  )
-  AND EXISTS (SELECT 1 FROM new_leader);
+SELECT *
+FROM updated
+WHERE id = (SELECT id FROM new_leader);
 
 

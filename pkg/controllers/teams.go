@@ -79,14 +79,9 @@ func CreateTeam(c echo.Context) error {
 			"error": "failed to promote user to leader",
 		})
 	}
-	accessToken, err := utils.CreateJWT( user.ID.String(), "leader", user.Email, "access", time.Hour,)
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"error": "failed to update token",
-		})
-	}
-
-	c.SetCookie(utils.AccessCookie(accessToken))
+	if err := utils.ReissueToken(c, user.ID.String(), "leader", user.Email, "access", time.Hour); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to update token"})
+		}
 
 	return c.JSON(http.StatusCreated, echo.Map{
 		"name": team.Name,
@@ -380,27 +375,74 @@ func AcceptRequest(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, echo.Map{"message": "user added to team successfully"})
 }
-func Leave(c echo.Context)error{
-  //ctx := c.Request().Context()
-   user, ok := c.Get("user").(sqlc.User)
-		fmt.Print(user)
-		if !ok {
-			return c.JSON(http.StatusUnauthorized, echo.Map{
-			"error": "User not found",
+
+func Leave(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"error": "User not found"})
+	}
+
+	if !user.TeamID.Valid {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "User not in any team"})
+	}
+
+	teamID := user.TeamID
+	team, err := db.Queries.GetTeamById(ctx, teamID)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to fetch team"})
+	}
+
+	if user.IsLeader {
+		if team.TeamSize < 2 {
+			if err := db.Queries.LeaveTeam(ctx, user.ID); err != nil {
+				return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to leave team"})
+			}
+
+			if err := db.Queries.DecrementSize(ctx, teamID); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to decrement team size"})
+		    }
+
+			if err := utils.ReissueToken(c, user.ID.String(), "user", user.Email, "access", time.Hour); err != nil {
+				return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to update token"})
+			}
+
+			return c.JSON(http.StatusOK, echo.Map{"message": "left team successfully"})
+		}
+
+		new, err := db.Queries.SwapLeader(ctx, teamID)
+		if err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to assign new leader"})
+		}
+
+		if err := db.Queries.DecrementSize(ctx, teamID); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to decrement team size"})
+		}
+
+		if err := db.Queries.LeaveTeam(ctx, user.ID); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to leave team"})
+		}
+
+		if err := utils.ReissueToken(c, user.ID.String(), "user", user.Email, "access", time.Hour); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to update token"})
+		}
+
+		return c.JSON(http.StatusOK, echo.Map{
+			"message": "team left, new leader assigned",
+			"leader": echo.Map{
+				"name":  new.Name,
+				"email": new.Email,
+			},
 		})
-		}
-		if !user.TeamID.Valid{
-			return c.JSON(http.StatusUnauthorized, echo.Map{
-			"error": "User not in any team",
-		})
-		}
-		if user.IsLeader{
-			
+	}
+
+	if err := db.Queries.LeaveTeam(ctx, user.ID); err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to leave team"})
+	}
+	if err := db.Queries.DecrementSize(ctx, teamID); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to decrement team size"})
 		}
 
-
-	
- 
-  return c.JSON(http.StatusOK, echo.Map{"message": "Left team successfully"})
-
+	return c.JSON(http.StatusOK, echo.Map{"message": "left team successfully"})
 }
