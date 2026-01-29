@@ -26,3 +26,7 @@ type UnBanTeamRequest struct {
 type Kick struct {
 	TeamId uuid.UUID `json:"id" validate:"required"`
 }
+
+type Reject struct {
+	Email string `json:"email" validate:"required"`
+}

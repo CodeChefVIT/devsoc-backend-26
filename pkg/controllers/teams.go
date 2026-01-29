@@ -286,6 +286,47 @@ func CancelRequest(c echo.Context) error {
 	return c.JSON(http.StatusOK, echo.Map{"message": "join request cancelled"})
 }
 
+
+func Reject(c echo.Context) error {
+	ctx := c.Request().Context()
+	var req dto.Reject
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "invalid request body"})
+	}
+
+	email := req.Email
+	if email == "" {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "email is required"})
+	}
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"error": "user not found"})
+	}
+	userKey := email
+	teamCode, err := redis.RequestManager.Get(ctx, userKey).Result()
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "no pending join request found"})
+	}
+	teamKey := user.TeamID.String()
+	isMember, err := redis.RequestManager.SIsMember(ctx, teamKey, userKey).Result()
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "internal error"})
+	}
+	if !isMember {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "no pending request from user"})
+	}
+	teamKey = teamCode
+	if err := redis.RequestManager.Del(ctx, userKey).Err(); err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to cancel request"})
+	}
+	if err := redis.RequestManager.SRem(ctx, teamKey, email).Err(); err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to cancel request"})
+	}
+
+	return c.JSON(http.StatusOK, echo.Map{"message": "join request cancelled"})
+}
+
+
 func GetRequests(c echo.Context) error {
 	ctx := c.Request().Context()
 
