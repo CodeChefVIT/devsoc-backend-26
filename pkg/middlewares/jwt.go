@@ -7,6 +7,8 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
+	"net/http"
 )
 
 var jwtKey = []byte(os.Getenv("JWT_SECRET"))
@@ -40,10 +42,10 @@ func JWTAuth(next echo.HandlerFunc) echo.HandlerFunc {
 			return echo.ErrUnauthorized
 		}
 
-		// userID := tok.Subject()
-		// if userID == "" {
-		// 	return echo.ErrUnauthorized
-		// }
+		userID := tok.Subject()
+		if userID == "" {
+			return echo.ErrUnauthorized
+		}
 
 		emailVal, ok := tok.Get("email")
 		if !ok {
@@ -54,9 +56,30 @@ func JWTAuth(next echo.HandlerFunc) echo.HandlerFunc {
 		if !ok {
 			return echo.ErrUnauthorized
 		}
-		// c.Set("userID", userID)
-		c.Set("email", email)
+		roleVal, ok := tok.Get("role")
+		if !ok {
+			return echo.ErrUnauthorized
+		}
+		user, err := db.Queries.GetUserByEmail(c.Request().Context(), email)
+	    if err != nil {
+		return c.JSON(http.StatusNotFound, echo.Map{
+			"status": "failed",
+			"error":  "Access Denied",
+		})
 
+	}
+
+		role, ok := roleVal.(string)
+		if userID != user.ID.String(){
+			return c.JSON(http.StatusNotFound, echo.Map{
+			"status": "failed",
+			"error":  "Not a valid token",
+		})
+		}
+		c.Set("userID", userID)
+		c.Set("user", user)
+		c.Set("email", email)
+		c.Set("role",role)
 		return next(c)
 	}
 }
