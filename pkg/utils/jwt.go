@@ -9,6 +9,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
+
 )
 
 var JwtKey []byte
@@ -90,3 +91,13 @@ func ClearCookie(c echo.Context, name string) error {
 	})
 	return nil
 }
+
+func ReissueToken(c echo.Context, userID string, role, email, tokenType string, duration time.Duration) error {
+	accessToken, err := CreateJWT(userID, role, email, tokenType, duration)
+	if err != nil {
+		return err
+	}
+	c.SetCookie(AccessCookie(accessToken))
+	return nil
+}
+

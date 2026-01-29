@@ -397,6 +397,21 @@ func (q *Queries) GetUsersByTeamId(ctx context.Context, dollar_1 pgtype.UUID) ([
 	return items, nil
 }
 
+const leaveTeam = `-- name: LeaveTeam :exec
+UPDATE users
+SET
+  team_id = NULL,
+  role = 'user',
+  is_leader = FALSE,
+  updated_at = now()
+WHERE id = $1::uuid
+`
+
+func (q *Queries) LeaveTeam(ctx context.Context, dollar_1 pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, leaveTeam, dollar_1)
+	return err
+}
+
 const makeLeader = `-- name: MakeLeader :exec
 UPDATE users
 SET
@@ -428,6 +443,90 @@ WHERE email = $1
 func (q *Queries) MarkUserAsVerified(ctx context.Context, email string) error {
 	_, err := q.db.Exec(ctx, markUserAsVerified, email)
 	return err
+}
+
+const swapLeader = `-- name: SwapLeader :one
+WITH new_leader AS (
+  SELECT id
+  FROM users
+  WHERE team_id = $1::uuid
+    AND is_leader = FALSE
+  LIMIT 1
+),
+updated AS (
+  UPDATE users
+  SET
+    is_leader = CASE
+      WHEN id = (SELECT id FROM new_leader) THEN TRUE
+      ELSE FALSE
+    END,
+    role = CASE
+      WHEN id = (SELECT id FROM new_leader) THEN 'leader'
+      ELSE 'user'
+    END,
+    team_id = CASE
+      WHEN id = (SELECT id FROM new_leader) THEN team_id
+      ELSE NULL
+    END,
+    updated_at = now()
+  WHERE team_id = $1::uuid
+    AND (
+      is_leader = TRUE
+      OR id = (SELECT id FROM new_leader)
+    )
+    AND EXISTS (SELECT 1 FROM new_leader)
+  RETURNING id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash, created_at, updated_at
+)
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash, created_at, updated_at
+FROM updated
+WHERE id = (SELECT id FROM new_leader)
+`
+
+type SwapLeaderRow struct {
+	ID                pgtype.UUID
+	TeamID            pgtype.UUID
+	Name              *string
+	Email             string
+	PhoneNo           *string
+	RegNo             *string
+	Gender            *string
+	HostelBlock       *string
+	RoomNo            *int32
+	GithubProfile     *string
+	Role              string
+	IsLeader          bool
+	IsVerified        bool
+	IsBanned          bool
+	IsProfileComplete bool
+	PassHash          string
+	CreatedAt         pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
+}
+
+func (q *Queries) SwapLeader(ctx context.Context, dollar_1 pgtype.UUID) (SwapLeaderRow, error) {
+	row := q.db.QueryRow(ctx, swapLeader, dollar_1)
+	var i SwapLeaderRow
+	err := row.Scan(
+		&i.ID,
+		&i.TeamID,
+		&i.Name,
+		&i.Email,
+		&i.PhoneNo,
+		&i.RegNo,
+		&i.Gender,
+		&i.HostelBlock,
+		&i.RoomNo,
+		&i.GithubProfile,
+		&i.Role,
+		&i.IsLeader,
+		&i.IsVerified,
+		&i.IsBanned,
+		&i.IsProfileComplete,
+		&i.PassHash,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const unbanUser = `-- name: UnbanUser :exec
