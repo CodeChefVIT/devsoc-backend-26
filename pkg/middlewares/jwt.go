@@ -68,8 +68,16 @@ func JWTAuth(next echo.HandlerFunc) echo.HandlerFunc {
 			"status": "failed",
 			"error":  "Access Denied",
 		})
+
 	}
+
 		role, ok := roleVal.(string)
+		if userID != user.ID.String(){
+			return c.JSON(http.StatusNotFound, echo.Map{
+			"status": "failed",
+			"error":  "Not a valid token",
+		})
+		}
 		c.Set("userID", userID)
 		c.Set("user", user)
 		c.Set("email", email)
