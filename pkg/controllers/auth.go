@@ -145,8 +145,7 @@ func Login(c echo.Context) error {
 	}
 
 	userID := uuid.UUID(user.ID.Bytes).String()
-
-	accessToken, refreshToken, err := utils.GenerateTokens(userID, user.Email)
+	accessToken, refreshToken, err := utils.GenerateTokens(userID,user.Role, user.Email)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"status":  "failed",
@@ -190,6 +189,7 @@ func Logout(c echo.Context) error {
 }
 
 func RefreshToken(c echo.Context) error {
+	ctx := c.Request().Context()
 	rtCookie, err := c.Cookie("refresh_token")
 	if err != nil || rtCookie.Value == "" {
 		return c.JSON(http.StatusUnauthorized, echo.Map{
@@ -221,8 +221,15 @@ func RefreshToken(c echo.Context) error {
 			"message": "Invalid email claim",
 		})
 	}
+	user, err := db.Queries.GetUserByEmail(ctx, email)
+	if err != nil {
+		return c.JSON(http.StatusNotFound, echo.Map{
+			"status": "failed",
+			"error":  "user not found",
+		})
+	}
 
-	newAccessToken, newRefreshToken, err := utils.GenerateTokens(userID, email)
+	newAccessToken, newRefreshToken, err := utils.GenerateTokens(userID,user.Role, email)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"message": "Failed to generate tokens",
