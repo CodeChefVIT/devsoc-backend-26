@@ -1,5 +1,6 @@
 package seeder
 
+/*
 import (
 	"fmt"
 	"net/http"
@@ -64,7 +65,7 @@ func MockRequestOTP(c echo.Context) error {
 			"message": "Internal server error",
 		})
 	}
-	
+
 	return c.JSON(http.StatusOK, echo.Map{
 		"message": "your OTP is " + otp,
 	})
@@ -108,7 +109,7 @@ func SignUp(c echo.Context) error {
 		IsLeader:          false,
 		IsVerified:        false,
 		IsBanned:          false,
-		IsProfileComplete: true, 
+		IsProfileComplete: true,
 	}
 
 	if err := db.Queries.CreateUser(ctx, createUserParams); err != nil {
@@ -122,3 +123,4 @@ func SignUp(c echo.Context) error {
 		"message": "User created successfully",
 	})
 }
+*/

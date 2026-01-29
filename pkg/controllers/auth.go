@@ -1,136 +1,177 @@
 package controllers
 
 import (
+	"fmt"
 	"net/http"
 	"time"
-	"fmt"
+
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
 )
-// refresh change karna hai
-func VerifyOTP(c echo.Context) error {
-	ctx := c.Request().Context()
+// fix before contest 
+func Signup(c echo.Context) error {
+	var req dto.Signup
 
-	var req dto.Verify
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "Invalid request payload",
+			"status": "failed",
+			"error":  "invalid request",
 		})
-	}
-	otpKey := "otp:" + req.Email
-	attemptKey := "otp_attempts:" + req.Email
-	attempts, _ := redis.Client.Incr(ctx, attemptKey).Result()
-	if attempts == 1 {
-		redis.Client.Expire(ctx, attemptKey, 10*time.Minute)
 	}
 
-	if attempts > 5 {
-		return c.JSON(http.StatusTooManyRequests, echo.Map{
-			"message": "Too many invalid attempts. Try again later.",
+	if err := utils.ValidatePayload(req); err != nil {
+		return c.JSON(http.StatusNotAcceptable, echo.Map{
+			"status": "failed",
+			"error":  "invalid input",
 		})
 	}
-	storedHash, err := redis.Client.Get(ctx, otpKey).Result()
+
+	ctx := c.Request().Context()
+
+	exists, err := db.Queries.UserExistsByEmail(ctx, req.Email)
 	if err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "OTP not sent or expired",
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"status": "failed",
+			"error":  "failed to check user",
 		})
 	}
-	if utils.HashOTP(req.OTP) != storedHash {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "Invalid OTP",
+
+	if exists {
+		return c.JSON(http.StatusConflict, echo.Map{
+			"status": "failed",
+			"error":  "user already exists",
 		})
 	}
-	redis.Client.Del(ctx, otpKey, attemptKey)
-	userID, err := db.Queries.GetUserIDByEmail(ctx, req.Email)
+
+	secret, _ := utils.GeneratePass()
+	hashedSecret := utils.HashPass(secret)
+
+	userID := uuid.New()
+
+	err = db.Queries.CreateUser(ctx, sqlc.CreateUserParams{
+		ID:       pgtype.UUID{Bytes: userID, Valid: true},
+		Email:    req.Email,
+		PassHash: hashedSecret,
+	})
 	if err != nil {
 		fmt.Printf("%v\n", err)
 		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Internal server error",
+			"status": "failed",
+			"error":  "failed to create user",
 		})
 	}
+
 	if err := db.Queries.MarkUserAsVerified(ctx, req.Email); err != nil {
 		fmt.Printf("%v\n", err)
 		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Internal server error",
-		})
-	}
-	accessToken, refreshToken, err := utils.GenerateTokens(userID.String(), req.Email)
-	if err != nil {
-		fmt.Printf("%v\n", err)
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Failed to generate tokens",
+			"status": "failed",
+			"error":  "failed to verify user",
 		})
 	}
 
-	c.SetCookie(utils.AccessCookie(accessToken))
-	c.SetCookie(utils.RefreshCookie(refreshToken))
+	key := "auth:secret:" + req.Email
+
+	err = redis.Client.Set(
+		ctx,
+		key,
+		hashedSecret,
+		7*24*time.Hour,
+	).Err()
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"status": "failed",
+			"error":  "failed to store credentials",
+		})
+	}
+
 	return c.JSON(http.StatusOK, echo.Map{
-		"message": "Login successful",
+		"status": "success",
+		"data": echo.Map{
+			"login_secret": secret,
+			"expires_in":   "7 days",
+		},
 	})
 }
 
-func RequestOTP(c echo.Context) error {
-	ctx := c.Request().Context()
+func Login(c echo.Context) error {
+	var req dto.Login
 
-	var req dto.RequestOTP
-	if err := c.Bind(&req); err != nil || req.Email == "" {
+	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "Invalid email",
+			"status": "failed",
+			"error":  "invalid request",
 		})
 	}
-	// _, err := db.Queries.UserExistsByEmail(ctx, req.Email)
-	// if err != nil {
-	// 	return c.JSON(http.StatusInternalServerError, echo.Map{
-	// 		"message": "Internal server error",
-	// 	})
-	// }
-	// if !userExists {
-	// 	return c.JSON(http.StatusNotFound, echo.Map{
-	// 		"message": "User not found",
-	// 	})
-	// }
-	key := "otp:" + req.Email
-	exists, err := redis.Client.Exists(ctx, key).Result()
+
+	if err := utils.ValidatePayload(req); err != nil {
+		return c.JSON(http.StatusNotAcceptable, echo.Map{
+			"status": "failed",
+			"error":  "invalid input",
+		})
+	}
+
+	ctx := c.Request().Context()
+	key := "auth:secret:" + req.Email
+
+	stored, err := redis.Client.Get(ctx, key).Result()
+	if err != nil || utils.HashPass(req.Secret) != stored {
+		return c.JSON(http.StatusUnauthorized, echo.Map{
+			"status": "failed",
+			"error":  "invalid credentials",
+		})
+	}
+
+	user, err := db.Queries.GetUserByEmail(ctx, req.Email)
+	if err != nil {
+		return c.JSON(http.StatusNotFound, echo.Map{
+			"status": "failed",
+			"error":  "user not found",
+		})
+	}
+
+	if !user.ID.Valid {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"status": "failed",
+			"error":  "invalid user id",
+		})
+	}
+
+	userID := uuid.UUID(user.ID.Bytes).String()
+
+	accessToken, refreshToken, err := utils.GenerateTokens(userID, user.Email)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Internal server error",
+			"status":  "failed",
+			"message": err.Error(),
+			"error":   "token generation failed",
 		})
 	}
-	if exists == 1 {
-		return c.JSON(http.StatusTooManyRequests, echo.Map{
-			"message": "OTP already sent. Please wait before requesting again.",
-		})
-	}
-	otp, err := utils.GenerateOTP()
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Failed to generate OTP",
-		})
-	}
-	hashedOTP := utils.HashOTP(otp)
-	if err := redis.Client.Set(
+
+	redis.Client.Set(
 		ctx,
-		key,
-		hashedOTP,
-		5*time.Minute,
-	).Err(); err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Internal server error",
-		})
-	}
-	if err := utils.SendMail(req.Email, otp); err != nil {
-		redis.Client.Del(ctx, key)
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Failed to send OTP",
-		})
-	}
+		"auth:refresh:"+userID,
+		refreshToken,
+		24*time.Hour,
+	)
+
+	c.SetCookie(utils.AccessCookie(accessToken))
+	c.SetCookie(utils.RefreshCookie(refreshToken))
+
 	return c.JSON(http.StatusOK, echo.Map{
-		"message": "OTP sent successfully",
+		"status":  "success",
+		"message": "login successful",
+		"data": echo.Map{
+			"user_id": userID,
+			"email":   user.Email,
+		},
 	})
 }
 
@@ -155,32 +196,39 @@ func RefreshToken(c echo.Context) error {
 			"message": "Refresh token missing",
 		})
 	}
+
 	refreshToken := rtCookie.Value
+
 	token, err := jwt.ParseString(refreshToken, jwt.WithKey(jwa.HS256, utils.JwtKey))
 	if err != nil {
 		return c.JSON(http.StatusUnauthorized, echo.Map{
 			"message": "Invalid refresh token",
 		})
 	}
+
 	userID := token.Subject()
+
 	emailClaim, ok := token.Get("email")
 	if !ok {
 		return c.JSON(http.StatusUnauthorized, echo.Map{
 			"message": "Invalid token claims",
 		})
 	}
+
 	email, ok := emailClaim.(string)
 	if !ok {
 		return c.JSON(http.StatusUnauthorized, echo.Map{
 			"message": "Invalid email claim",
 		})
 	}
+
 	newAccessToken, newRefreshToken, err := utils.GenerateTokens(userID, email)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"message": "Failed to generate tokens",
 		})
 	}
+
 	c.SetCookie(utils.AccessCookie(newAccessToken))
 	c.SetCookie(utils.RefreshCookie(newRefreshToken))
 
@@ -188,4 +236,3 @@ func RefreshToken(c echo.Context) error {
 		"message": "Tokens refreshed successfully",
 	})
 }
-

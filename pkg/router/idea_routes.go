@@ -8,8 +8,7 @@ import (
 func IdeaRoutes(api *echo.Group) {
 	idea := api.Group("/idea")
 
-	idea.GET("/", controllers.GetallIdeas)
-	idea.GET("/:id", controllers.GetIdea)
+	//idea.GET("/", controllers.GetallIdeas)
 	idea.GET("/team", controllers.GetIdeaByTeamID)
 	idea.POST("/create", controllers.CreateIdea)
 	idea.PUT("/update", controllers.UpdateIdea)

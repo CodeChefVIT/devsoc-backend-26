@@ -90,30 +90,21 @@ func GetLeaderBoard(c echo.Context) error {
 			Message: err.Error(),
 		})
 	}
-	var cursorTotal pgtype.Int8
+
+	var cursorTotal *int64
 	if ct := c.QueryParam("cursor_total"); ct != "" {
 		if v, err := strconv.ParseInt(ct, 10, 64); err == nil {
-			cursorTotal = pgtype.Int8{
-				Int64: v,
-				Valid: true,
-			}
-		} else {
-			cursorTotal = pgtype.Int8{Valid: false}
+			cursorTotal = &v
 		}
-	} else {
-		cursorTotal = pgtype.Int8{Valid: false}
 	}
+
 	if !cursor.Valid {
 		cursor = pgtype.UUID{Valid: false}
 	}
-	var nameParam pgtype.Text
+
+	var nameParam *string
 	if name != "" {
-		nameParam = pgtype.Text{
-			String: name,
-			Valid:  true,
-		}
-	} else {
-		nameParam = pgtype.Text{Valid: false}
+		nameParam = &name
 	}
 
 	rows, err := db.Queries.GetLeaderboard(ctx, sqlc.GetLeaderboardParams{
@@ -131,6 +122,7 @@ func GetLeaderBoard(c echo.Context) error {
 			},
 		})
 	}
+
 	leaderboard := []models.TeamLeaderboard{}
 	teamIndex := make(map[string]int)
 
@@ -152,20 +144,18 @@ func GetLeaderBoard(c echo.Context) error {
 			teamIndex[teamID] = idx
 		}
 
-		leaderboard[idx].Rounds = append(
-			leaderboard[idx].Rounds,
-			models.Round{
-				Round:          int(row.Round),
-				Design:         int(row.Design),
-				Implementation: int(row.Implementation),
-				Presentation:   int(row.Presentation),
-				RoundTotal:     int(row.RoundTotal),
-			},
-		)
+		leaderboard[idx].Rounds = append(leaderboard[idx].Rounds, models.Round{
+			Round:          int(row.Round),
+			Design:         int(row.Design),
+			Implementation: int(row.Implementation),
+			Presentation:   int(row.Presentation),
+			RoundTotal:     int(row.RoundTotal),
+		})
 
 		nextCursorTeam = row.TeamID
 		nextCursorTotal = row.OverallTotal
 	}
+
 	return c.JSON(http.StatusOK, &models.Response{
 		Status:  "success",
 		Message: "Leaderboard fetched successfully",
@@ -623,7 +613,6 @@ func GetUserByEmail(ec echo.Context) error {
 func GetUsersByGender(ec echo.Context) error {
 	gender := ec.Param("gender")
 	ctx := ec.Request().Context()
-
 	if gender != "M" && gender != "F" && gender != "O" {
 		return ec.JSON(http.StatusBadRequest, &models.Response{
 			Status:  "fail",
@@ -631,7 +620,7 @@ func GetUsersByGender(ec echo.Context) error {
 		})
 	}
 
-	users, err := db.Queries.GetUsersByGender(ctx, gender)
+	users, err := db.Queries.GetUsersByGender(ctx, &gender)
 	if err != nil {
 		return ec.JSON(http.StatusInternalServerError, &models.Response{
 			Status:  "fail",
@@ -770,13 +759,14 @@ func GetTeamLeaderByID(c echo.Context) error {
 		},
 	})
 }
+func GetTeamsByTrack(c echo.Context) error {
+	trackParam := c.Param("track")
 
 func GetTeamsByTrack(c echo.Context) error {
 	trackParam := c.Param("track")
 
-	track := strings.ToLower(trackParam)
-
 	teams, err := db.Queries.GetTeamByTrack(c.Request().Context(), track)
+
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Status:  "fail",
@@ -791,6 +781,7 @@ func GetTeamsByTrack(c echo.Context) error {
 			"teams": teams,
 		},
 	})
+
 }
 
 func BanUser(c echo.Context) error {
