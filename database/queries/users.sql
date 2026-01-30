@@ -143,6 +143,13 @@ SET
   updated_at = now()
 WHERE id = $1::uuid;
 
+
+-- name: GetTeamIDByUID :one
+SELECT team_id
+FROM users
+WHERE id = $1::uuid;
+
+
 -- name: SwapLeader :one
 WITH new_leader AS (
   SELECT id
@@ -175,8 +182,4 @@ updated AS (
     AND EXISTS (SELECT 1 FROM new_leader)
   RETURNING *
 )
-SELECT *
-FROM updated
-WHERE id = (SELECT id FROM new_leader);
-
-
+SELECT * FROM updated;

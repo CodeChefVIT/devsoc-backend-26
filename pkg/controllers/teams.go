@@ -506,10 +506,19 @@ func Kick(c echo.Context)error{
 		return c.JSON(http.StatusUnauthorized, echo.Map{"error": "User not found"})
 	}
 	
+	reqid, err := db.Queries.GetTeamIDByUID(ctx, pgMyAss)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to assign new leader"})
+	}
+
+	if reqid != user.TeamID{
+		return c.JSON(http.StatusUnauthorized, echo.Map{"error": "User not found in your team"})
+	}
+
 	if err := db.Queries.LeaveTeam(ctx, pgMyAss); err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to leave team"})
 	}
-	if err := db.Queries.DecrementSize(ctx, user.TeamID); err != nil {
+	if err := db.Queries.DecrementSize(ctx, reqid); err != nil {
 			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to decrement team size"})
 		}
 
