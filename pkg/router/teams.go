@@ -2,22 +2,20 @@ package router
 
 import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/controllers"
-	"github.com/labstack/echo/v4"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
+	"github.com/labstack/echo/v4"
 )
-
 
 func teamRoutes(api *echo.Group) {
 	teams := api.Group("/teams")
-	teams.POST("", controllers.CreateTeam,middlewares.JWTAuth)
+	teams.POST("", controllers.CreateTeam, middlewares.JWTAuth)
 	teams.PATCH("/:id", controllers.UpdateTeam)
 	teams.POST("/join", controllers.JoinTeam, middlewares.JWTAuth)
 	teams.POST("/cancel", controllers.CancelRequest, middlewares.JWTAuth)
 	teams.GET("/requests", controllers.GetRequests, middlewares.JWTAuth)
 	teams.POST("/accept", controllers.AcceptRequest, middlewares.JWTAuth)
-	teams.POST("/leave",controllers.Leave,middlewares.JWTAuth)
-	teams.POST("/kick",controllers.Kick)
-	teams.POST("/reject",controllers.Reject,middlewares.JWTAuth)
+	teams.POST("/leave", controllers.Leave, middlewares.JWTAuth)
+	teams.POST("/kick", controllers.Kick, middlewares.JWTAuth)
+	teams.POST("/reject", controllers.Reject, middlewares.JWTAuth)
 
 }
-
