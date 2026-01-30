@@ -23,7 +23,7 @@ type AcceptRequest struct {
 }
 
 type Kick struct {
-	TeamId uuid.UUID `json:"id" validate:"required"`
+	Id uuid.UUID `json:"id" validate:"required"`
 }
 
 type Reject struct {

@@ -498,7 +498,7 @@ func Kick(c echo.Context)error{
 		})
 	}
 	pgMyAss := pgtype.UUID{
-        Bytes:  req.TeamId,
+        Bytes:  req.Id,
         Valid: true,
     }
 	
