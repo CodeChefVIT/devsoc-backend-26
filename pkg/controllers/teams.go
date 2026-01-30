@@ -501,11 +501,15 @@ func Kick(c echo.Context)error{
         Bytes:  req.Id,
         Valid: true,
     }
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"error": "User not found"})
+	}
 	
 	if err := db.Queries.LeaveTeam(ctx, pgMyAss); err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to leave team"})
 	}
-	if err := db.Queries.DecrementSize(ctx, pgMyAss); err != nil {
+	if err := db.Queries.DecrementSize(ctx, user.TeamID); err != nil {
 			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to decrement team size"})
 		}
 
