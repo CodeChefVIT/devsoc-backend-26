@@ -4,15 +4,15 @@ import (
 	"fmt"
 	"net/http"
 	"time"
+
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
-	
 )
 
 // This function is to generate a pointer for round qualified
@@ -222,6 +222,7 @@ func ToggleTeamBan(c echo.Context) error {
 		"is_banned": newBanStatus,
 	})
 }
+
 func JoinTeam(c echo.Context) error {
 	ctx := c.Request().Context()
 
@@ -286,7 +287,6 @@ func CancelRequest(c echo.Context) error {
 	return c.JSON(http.StatusOK, echo.Map{"message": "join request cancelled"})
 }
 
-
 func Reject(c echo.Context) error {
 	ctx := c.Request().Context()
 	var req dto.Reject
@@ -326,28 +326,63 @@ func Reject(c echo.Context) error {
 	return c.JSON(http.StatusOK, echo.Map{"message": "join request cancelled"})
 }
 
-
 func GetRequests(c echo.Context) error {
 	ctx := c.Request().Context()
 
 	email, ok := c.Get("email").(string)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "Unauthorized"})
+		return c.JSON(http.StatusUnauthorized, echo.Map{
+			"message": "Unauthorized",
+		})
 	}
 
 	teamID, err := db.Queries.GetTeamIDByEmail(ctx, email)
 	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{"message": "User or team not found"})
+		return c.JSON(http.StatusNotFound, echo.Map{
+			"message": "User or team not found",
+		})
 	}
 
-	requests, err := redis.RequestManager.SMembers(ctx, teamID.String()).Result()
-	if err != nil || len(requests) == 0 {
-		return c.JSON(http.StatusOK, echo.Map{"requests": []string{}})
+	requestEmails, err := redis.RequestManager.
+		SMembers(ctx, teamID.String()).
+		Result()
+
+	if err != nil || len(requestEmails) == 0 {
+		return c.JSON(http.StatusOK, echo.Map{
+			"requests": []echo.Map{},
+		})
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{"requests": requests})
+	res := make([]echo.Map, 0, len(requestEmails))
+	for _, reqEmail := range requestEmails {
+		u, err := db.Queries.GetUserByEmail(ctx, reqEmail)
+		if err != nil {
+			continue
+		}
+
+		res = append(res, echo.Map{
+			"id":                  u.ID,
+			"email":               u.Email,
+			"name":                u.Name,
+			"reg_no":              u.RegNo,
+			"phone_no":            u.PhoneNo,
+			"gender":              u.Gender,
+			"github_profile":      u.GithubProfile,
+			"hostel_block":        u.HostelBlock,
+			"room_no":             u.RoomNo,
+			"role":                u.Role,
+			"is_leader":           u.IsLeader,
+			"is_banned":           u.IsBanned,
+			"is_verified":         u.IsVerified,
+			"is_profile_complete": u.IsProfileComplete,
+			"team_id":             u.TeamID,
+		})
+	}
+
+	return c.JSON(http.StatusOK, echo.Map{
+		"requests": res,
+	})
 }
-
 
 
 func AcceptRequest(c echo.Context) error {
@@ -489,6 +524,7 @@ func Leave(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, echo.Map{"message": "left team successfully"})
 }
+
 func Kick(c echo.Context)error{
    ctx := c.Request().Context()
    var req dto.Kick
@@ -523,4 +559,39 @@ func Kick(c echo.Context)error{
 		}
 
 	return c.JSON(http.StatusOK, echo.Map{"message": "Kicked"})
+}
+
+func GetTeamMembers(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	uid, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"error": "invalid team id",
+		})
+	}
+
+	teamID := pgtype.UUID{
+		Bytes: uid,
+		Valid: true,
+	}
+
+	members, err := db.Queries.GetTeamMembersByTeamID(ctx, teamID)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"error": err.Error(),
+		})
+	}
+
+	res := make([]echo.Map, 0, len(members))
+	for _, m := range members {
+		res = append(res, echo.Map{
+			"id":        m.ID,
+			"name":      m.Name,
+			"reg_no":    m.RegNo,
+			"is_leader": m.IsLeader,
+		})
+	}
+
+	return c.JSON(http.StatusOK, res)
 }
