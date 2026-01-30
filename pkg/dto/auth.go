@@ -7,3 +7,13 @@ type Login struct {
 type Signup struct {
 	Email string `json:"email" validate:"required,email"`
 }
+type SignupJob struct {
+	Email string
+}
+type SignupResult struct {
+	Email    string
+	Password string
+	Status   string
+	Error    string
+}
+
