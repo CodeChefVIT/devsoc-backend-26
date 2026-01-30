@@ -58,6 +58,17 @@ func (q *Queries) CreateTeam(ctx context.Context, arg CreateTeamParams) (Team, e
 	return i, err
 }
 
+const decrementSize = `-- name: DecrementSize :exec
+UPDATE teams
+SET team_size = team_size - 1
+WHERE id = $1
+`
+
+func (q *Queries) DecrementSize(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, decrementSize, id)
+	return err
+}
+
 const getAllTeams = `-- name: GetAllTeams :many
 SELECT id, name, team_size, round_qualified, code, is_banned, total_score
 FROM teams

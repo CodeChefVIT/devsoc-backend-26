@@ -15,10 +15,17 @@ type UpdateTeamRequest struct {
 }
 
 
-type BanTeamRequest struct {
+type JoinTeamRequest struct {
+	TeamCode string `json:"team_code" validate:"required"`
+}
+type AcceptRequest struct {
+	Email string `json:"email" validate:"required,email"`
+}
+
+type Kick struct {
 	TeamId uuid.UUID `json:"id" validate:"required"`
 }
 
-type UnBanTeamRequest struct {
-	TeamId uuid.UUID `json:"id" validate:"required"`
+type Reject struct {
+	Email string `json:"email" validate:"required"`
 }

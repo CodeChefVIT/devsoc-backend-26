@@ -1,8 +1,9 @@
 package controllers
 
 import (
+	"fmt"
 	"net/http"
-
+	"time"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
@@ -10,6 +11,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
+	
 )
 
 // This function is to generate a pointer for round qualified
@@ -26,6 +29,18 @@ func CreateTeam(c echo.Context) error {
 			"error": err.Error(),
 		})
 	}
+	    user, ok := c.Get("user").(sqlc.User)
+		fmt.Print(user)
+		if !ok {
+			return c.JSON(http.StatusUnauthorized, echo.Map{
+			"error": "User not found",
+		})
+		}
+		if user.TeamID.Valid{
+			return c.JSON(http.StatusUnauthorized, echo.Map{
+			"error": "User already in team",
+		})
+		}
 
 	var team sqlc.Team
 	var err error
@@ -55,18 +70,22 @@ func CreateTeam(c echo.Context) error {
 			break
 		}
 	}
-
+   err = db.Queries.MakeLeader(c.Request().Context(), sqlc.MakeLeaderParams{
+		TeamID: team.ID,
+		Email:  user.Email,
+	})
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"error": "failed to create team",
+			"error": "failed to promote user to leader",
 		})
 	}
+	if err := utils.ReissueToken(c, user.ID.String(), "leader", user.Email, "access", time.Hour); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to update token"})
+		}
 
 	return c.JSON(http.StatusCreated, echo.Map{
-		"id":        team.ID,
-		"name":      team.Name,
-		"code":      team.Code,
-		"team_size": team.TeamSize,
+		"name": team.Name,
+		"code": team.Code,
 	})
 }
 
@@ -202,4 +221,293 @@ func ToggleTeamBan(c echo.Context) error {
 		"message":   "team ban status toggled",
 		"is_banned": newBanStatus,
 	})
+}
+func JoinTeam(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	email, ok := c.Get("email").(string)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "Unauthorized"})
+	}
+
+	var req dto.JoinTeamRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "invalid request"})
+	}
+
+	userKey := email
+	teamKey, err := db.Queries.GetTeamIDByCode(ctx, req.TeamCode)
+	if err != nil {
+		return c.JSON(http.StatusNotFound, echo.Map{"error": "team not found"})
+	}
+
+	teamKeyst := teamKey.String()
+
+	ok, err = redis.RequestManager.SetNX(ctx, userKey, teamKeyst, 30*time.Minute).Result()
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to process request"})
+	}
+	if !ok {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "you already have a pending join request"})
+	}
+
+	if err := redis.RequestManager.SAdd(ctx, teamKeyst, email).Err(); err != nil {
+		redis.RequestManager.Del(ctx, userKey)
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to join team"})
+	}
+
+	return c.JSON(http.StatusOK, echo.Map{"message": "join request sent"})
+}
+
+func CancelRequest(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	email, ok := c.Get("email").(string)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "Unauthorized"})
+	}
+
+	userKey := email
+	teamCode, err := redis.RequestManager.Get(ctx, userKey).Result()
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "no pending join request found"})
+	}
+
+	teamKey := teamCode
+
+	if err := redis.RequestManager.Del(ctx, userKey).Err(); err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to cancel request"})
+	}
+
+	if err := redis.RequestManager.SRem(ctx, teamKey, email).Err(); err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to cancel request"})
+	}
+
+	return c.JSON(http.StatusOK, echo.Map{"message": "join request cancelled"})
+}
+
+
+func Reject(c echo.Context) error {
+	ctx := c.Request().Context()
+	var req dto.Reject
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "invalid request body"})
+	}
+
+	email := req.Email
+	if email == "" {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "email is required"})
+	}
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"error": "user not found"})
+	}
+	userKey := email
+	teamCode, err := redis.RequestManager.Get(ctx, userKey).Result()
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "no pending join request found"})
+	}
+	teamKey := user.TeamID.String()
+	isMember, err := redis.RequestManager.SIsMember(ctx, teamKey, userKey).Result()
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "internal error"})
+	}
+	if !isMember {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "no pending request from user"})
+	}
+	teamKey = teamCode
+	if err := redis.RequestManager.Del(ctx, userKey).Err(); err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to cancel request"})
+	}
+	if err := redis.RequestManager.SRem(ctx, teamKey, email).Err(); err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to cancel request"})
+	}
+
+	return c.JSON(http.StatusOK, echo.Map{"message": "join request cancelled"})
+}
+
+
+func GetRequests(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	email, ok := c.Get("email").(string)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "Unauthorized"})
+	}
+
+	teamID, err := db.Queries.GetTeamIDByEmail(ctx, email)
+	if err != nil {
+		return c.JSON(http.StatusNotFound, echo.Map{"message": "User or team not found"})
+	}
+
+	requests, err := redis.RequestManager.SMembers(ctx, teamID.String()).Result()
+	if err != nil || len(requests) == 0 {
+		return c.JSON(http.StatusOK, echo.Map{"requests": []string{}})
+	}
+
+	return c.JSON(http.StatusOK, echo.Map{"requests": requests})
+}
+
+
+
+func AcceptRequest(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	me, ok := c.Get("email").(string)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "Unauthorized"})
+	}
+
+	var req dto.AcceptRequest
+	if err := c.Bind(&req); err != nil || req.Email == "" {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "invalid request"})
+	}
+
+	teamID, err := db.Queries.GetTeamIDByEmail(ctx, me)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to verify team"})
+	}
+
+	teamKey := teamID.String()
+	userKey := req.Email
+
+	isMember, err := redis.RequestManager.SIsMember(ctx, teamKey, userKey).Result()
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "Internal error"})
+	}
+	if !isMember {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "no pending request from user"})
+	}
+
+	exists, err := db.Queries.UserExistsByEmail(ctx, req.Email)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "internal server error"})
+	}
+	if !exists {
+		return c.JSON(http.StatusNotFound, echo.Map{"error": "user not found"})
+	}
+
+	userTeamID, err := db.Queries.GetTeamIDByEmail(ctx, req.Email)
+	if err == nil && userTeamID.Valid {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "user already in a team"})
+	}
+
+	teamSize, err := db.Queries.GetTeamSizeByID(ctx, teamID)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to get team size"})
+	}
+	if teamSize >= 5 {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "team is full"})
+	}
+
+	err = db.Queries.UpdateTeamByEmail(ctx, sqlc.UpdateTeamByEmailParams{
+		TeamID: teamID,
+		Email:  req.Email,
+	})
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to add user to team"})
+	}
+
+	err = db.Queries.IncrementTeamSize(ctx, teamID)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to update team size"})
+	}
+
+	redis.RequestManager.SRem(ctx, teamKey, userKey)
+	redis.RequestManager.Del(ctx, userKey)
+
+	return c.JSON(http.StatusOK, echo.Map{"message": "user added to team successfully"})
+}
+
+func Leave(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"error": "User not found"})
+	}
+
+	if !user.TeamID.Valid {
+		return c.JSON(http.StatusBadRequest, echo.Map{"error": "User not in any team"})
+	}
+
+	teamID := user.TeamID
+	team, err := db.Queries.GetTeamById(ctx, teamID)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to fetch team"})
+	}
+
+	if user.IsLeader {
+		if team.TeamSize < 2 {
+			if err := db.Queries.LeaveTeam(ctx, user.ID); err != nil {
+				return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to leave team"})
+			}
+
+			if err := db.Queries.DecrementSize(ctx, teamID); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to decrement team size"})
+		    }
+
+			if err := utils.ReissueToken(c, user.ID.String(), "user", user.Email, "access", time.Hour); err != nil {
+				return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to update token"})
+			}
+
+			return c.JSON(http.StatusOK, echo.Map{"message": "left team successfully"})
+		}
+
+		new, err := db.Queries.SwapLeader(ctx, teamID)
+		if err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to assign new leader"})
+		}
+
+		if err := db.Queries.DecrementSize(ctx, teamID); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to decrement team size"})
+		}
+
+		if err := db.Queries.LeaveTeam(ctx, user.ID); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to leave team"})
+		}
+
+		if err := utils.ReissueToken(c, user.ID.String(), "user", user.Email, "access", time.Hour); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to update token"})
+		}
+
+		return c.JSON(http.StatusOK, echo.Map{
+			"message": "team left, new leader assigned",
+			"leader": echo.Map{
+				"name":  new.Name,
+				"email": new.Email,
+			},
+		})
+	}
+
+	if err := db.Queries.LeaveTeam(ctx, user.ID); err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to leave team"})
+	}
+	if err := db.Queries.DecrementSize(ctx, teamID); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to decrement team size"})
+		}
+
+	return c.JSON(http.StatusOK, echo.Map{"message": "left team successfully"})
+}
+func Kick(c echo.Context)error{
+   ctx := c.Request().Context()
+   var req dto.Kick
+   if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"error": err.Error(),
+		})
+	}
+	pgMyAss := pgtype.UUID{
+        Bytes:  req.TeamId,
+        Valid: true,
+    }
+	
+	if err := db.Queries.LeaveTeam(ctx, pgMyAss); err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to leave team"})
+	}
+	if err := db.Queries.DecrementSize(ctx, pgMyAss); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to decrement team size"})
+		}
+
+	return c.JSON(http.StatusOK, echo.Map{"message": "Kicked"})
 }
