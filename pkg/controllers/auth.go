@@ -15,6 +15,8 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
+	"encoding/csv"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/worker"
 )
 // fix before contest 
 func Signup(c echo.Context) error {
@@ -243,3 +245,48 @@ func RefreshToken(c echo.Context) error {
 		"message": "Tokens refreshed successfully",
 	})
 }
+
+func BulkSignup(c echo.Context) error {
+	file, err := c.FormFile("file")
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, "CSV required")
+	}
+
+	src, _ := file.Open()
+	defer src.Close()
+
+	reader := csv.NewReader(src)
+	rows, err := reader.ReadAll()
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, "Invalid CSV format")
+	}
+
+	rows = rows[1:]
+
+	ctx := c.Request().Context()
+	jobs := make(chan dto.SignupJob, len(rows))
+	results := make(chan dto.SignupResult, len(rows))
+
+	workerCount := 8
+	for i := 0; i < workerCount; i++ {
+		go worker.SignupWorker(ctx, jobs, results)
+	}
+
+	for _, row := range rows {
+		jobs <- dto.SignupJob{Email: row[0]}
+	}
+	close(jobs)
+	var output [][]string
+	output = append(output, []string{"email", "password", "status", "error"})
+	for i := 0; i < len(rows); i++ {
+		res := <-results
+		output = append(output, []string{
+			res.Email,
+			res.Password,
+			res.Status,
+			res.Error,
+		})
+	}
+	return utils.WriteCSVResponse(c, output)
+}
+
