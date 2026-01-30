@@ -201,6 +201,19 @@ func (q *Queries) GetTeamIDByEmail(ctx context.Context, email string) (pgtype.UU
 	return team_id, err
 }
 
+const getTeamIDByUID = `-- name: GetTeamIDByUID :one
+SELECT team_id
+FROM users
+WHERE id = $1::uuid
+`
+
+func (q *Queries) GetTeamIDByUID(ctx context.Context, dollar_1 pgtype.UUID) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, getTeamIDByUID, dollar_1)
+	var team_id pgtype.UUID
+	err := row.Scan(&team_id)
+	return team_id, err
+}
+
 const getTeamLeaderByID = `-- name: GetTeamLeaderByID :one
 SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash, created_at, updated_at
 FROM users
@@ -477,9 +490,7 @@ updated AS (
     AND EXISTS (SELECT 1 FROM new_leader)
   RETURNING id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash, created_at, updated_at
 )
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash, created_at, updated_at
-FROM updated
-WHERE id = (SELECT id FROM new_leader)
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_verified, is_banned, is_profile_complete, pass_hash, created_at, updated_at FROM updated
 `
 
 type SwapLeaderRow struct {
