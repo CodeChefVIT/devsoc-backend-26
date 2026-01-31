@@ -58,14 +58,9 @@ func CompleteProfile(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, echo.Map{"message": "Invalid request data"})
 	}
 
-	me, ok := c.Get("email").(string)
+	user, ok := c.Get("user").(sqlc.User)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "Unauthorized"})
-	}
-
-	user, err := db.Queries.GetUserByEmail(ctx, me)
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"message": "Failed to fetch user"})
+		return c.JSON(http.StatusUnauthorized, echo.Map{"error": "User not found"})
 	}
 
 	if !user.IsVerified {
@@ -87,6 +82,7 @@ func CompleteProfile(c echo.Context) error {
 	gender := req.Gender
 	hostel := req.HostelBlock
 	room := int32(req.RoomNo)
+    ghub := req.GithubProfile
 
 	err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
 		Email:       user.Email,
@@ -96,6 +92,7 @@ func CompleteProfile(c echo.Context) error {
 		Gender:      &gender,
 		HostelBlock: &hostel,
 		RoomNo:      &room,
+		GithubProfile: &ghub,
 	})
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"message": "Failed to complete profile"})
@@ -125,6 +122,9 @@ func UpdateProfile(c echo.Context) error {
 	if !ok {
 		return c.JSON(http.StatusUnauthorized, echo.Map{"error": "User not found"})
 	}
+	if !user.IsVerified{
+		return c.JSON(http.StatusUnauthorized, echo.Map{"error": "User not verified"})
+	}
 
 	regNo := req.RegNo
 	existing, err := db.Queries.GetUserByRegNo(ctx, &regNo)
@@ -137,6 +137,7 @@ func UpdateProfile(c echo.Context) error {
 	gender := req.Gender
 	hostel := req.HostelBlock
 	room := int32(req.RoomNo)
+	ghub := req.GithubProfile
 
 	err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
 		Email:       user.Email,
@@ -146,6 +147,7 @@ func UpdateProfile(c echo.Context) error {
 		Gender:      &gender,
 		HostelBlock: &hostel,
 		RoomNo:      &room,
+		GithubProfile: &ghub,
 	})
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"message": "Failed to edit profile"})

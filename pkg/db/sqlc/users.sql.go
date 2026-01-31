@@ -31,19 +31,21 @@ SET
   gender = $5,
   hostel_block = $6,
   room_no = $7,
+  github_profile = $8,
   is_profile_complete = TRUE,
   updated_at = now()
 WHERE email = $1
 `
 
 type CompleteUserProfileParams struct {
-	Email       string
-	Name        *string
-	RegNo       *string
-	PhoneNo     *string
-	Gender      *string
-	HostelBlock *string
-	RoomNo      *int32
+	Email         string
+	Name          *string
+	RegNo         *string
+	PhoneNo       *string
+	Gender        *string
+	HostelBlock   *string
+	RoomNo        *int32
+	GithubProfile *string
 }
 
 func (q *Queries) CompleteUserProfile(ctx context.Context, arg CompleteUserProfileParams) error {
@@ -55,6 +57,7 @@ func (q *Queries) CompleteUserProfile(ctx context.Context, arg CompleteUserProfi
 		arg.Gender,
 		arg.HostelBlock,
 		arg.RoomNo,
+		arg.GithubProfile,
 	)
 	return err
 }
