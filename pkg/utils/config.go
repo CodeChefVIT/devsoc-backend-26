@@ -9,6 +9,9 @@ import (
 
 type cfg struct {
 	JWTSecret string `env:"JWT_SECRET,notEmpty"`
+	FrontendURL string `env:"FRONTEND_URL" envDefault:"http://localhost:3000"`
+	GoogleClientID string `env:"GOOGLE_CLIENT_ID"`
+	GoogleClientSecret string `env:"GOOGLE_CLIENT_SECRET"`
 
 	Port             string `env:"PORT" envDefault:"8080"`
 	PostgresHost     string `env:"POSTGRES_HOST,notEmpty"`

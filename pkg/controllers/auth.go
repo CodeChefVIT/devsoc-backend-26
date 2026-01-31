@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"encoding/csv"
 	"fmt"
 	"net/http"
 	"time"
@@ -10,13 +11,12 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/worker"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
-	"encoding/csv"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/worker"
 )
 // fix before contest 
 func Signup(c echo.Context) error {
@@ -243,6 +243,42 @@ func RefreshToken(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, echo.Map{
 		"message": "Tokens refreshed successfully",
+	})
+}
+
+// AuthMe returns the current access token and user info when an access_cookie
+// is present and valid. This helps frontend sync session after OAuth redirects.
+func AuthMe(c echo.Context) error {
+	// Try to read access token cookie
+	atCookie, err := c.Cookie("access_token")
+	if err != nil || atCookie.Value == "" {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "no access token"})
+	}
+
+	tokenStr := atCookie.Value
+	tok, err := jwt.ParseString(tokenStr, jwt.WithKey(jwa.HS256, utils.JwtKey))
+	if err != nil {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "invalid token"})
+	}
+
+	// ensure token_type == access
+	tokenType, ok := tok.Get("token_type")
+	if !ok || tokenType != "access" {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "invalid token type"})
+	}
+
+	// get email and subject
+	emailClaim, ok := tok.Get("email")
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "invalid token claims"})
+	}
+	email, _ := emailClaim.(string)
+
+	userID := tok.Subject()
+
+	return c.JSON(http.StatusOK, echo.Map{
+		"user_id": userID,
+		"email":   email,
 	})
 }
 
