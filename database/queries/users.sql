@@ -119,6 +119,7 @@ SET
   gender = $5,
   hostel_block = $6,
   room_no = $7,
+  github_profile = $8,
   is_profile_complete = TRUE,
   updated_at = now()
 WHERE email = $1;
