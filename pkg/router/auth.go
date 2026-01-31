@@ -7,8 +7,6 @@ import (
 
 func authRoutes(api *echo.Group) {
 	auth := api.Group("/auth")
-	auth.POST("/signup", controllers.Signup)
-	auth.POST("/login", controllers.Login)
 	auth.GET("/me", controllers.AuthMe)
 	auth.GET("/google", controllers.GoogleAuthStart)
 	auth.GET("/google/callback", controllers.GoogleAuthCallback)

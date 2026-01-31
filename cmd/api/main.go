@@ -4,14 +4,13 @@ import (
 	"context"
 	"log"
 	"net/http"
-	"os"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/elastic"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/router"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
-	"github.com/labstack/echo/v4"
+	"github.com/lbrack/echo/v4"
 )
 
 func main() {
