@@ -103,3 +103,53 @@ func CompleteProfile(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, echo.Map{"message": "Profile completed successfully"})
 }
+
+func UpdateProfile(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	var req dto.CompleteProfileRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{"message": "Invalid request payload"})
+	}
+
+	req.Name = strings.TrimSpace(req.Name)
+	req.RegNo = strings.ToUpper(strings.TrimSpace(req.RegNo))
+	req.Gender = strings.ToUpper(strings.TrimSpace(req.Gender))
+	req.HostelBlock = strings.ToUpper(strings.TrimSpace(req.HostelBlock))
+
+	if err := utils.Validate.Struct(req); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{"message": "Invalid request data"})
+	}
+
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"error": "User not found"})
+	}
+
+	regNo := req.RegNo
+	existing, err := db.Queries.GetUserByRegNo(ctx, &regNo)
+	if err == nil && existing.ID != user.ID {
+		return c.JSON(http.StatusConflict, echo.Map{"message": "Registration number already in use"})
+	}
+
+	name := req.Name
+	phone := req.PhoneNo
+	gender := req.Gender
+	hostel := req.HostelBlock
+	room := int32(req.RoomNo)
+
+	err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
+		Email:       user.Email,
+		Name:        &name,
+		RegNo:       &regNo,
+		PhoneNo:     &phone,
+		Gender:      &gender,
+		HostelBlock: &hostel,
+		RoomNo:      &room,
+	})
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"message": "Failed to edit profile"})
+	}
+
+	return c.JSON(http.StatusOK, echo.Map{"message": "Profile edited successfully"})
+}
