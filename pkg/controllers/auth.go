@@ -2,18 +2,12 @@ package controllers
 
 import (
 	"encoding/csv"
-	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/worker"
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"

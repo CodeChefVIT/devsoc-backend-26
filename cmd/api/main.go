@@ -10,7 +10,7 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/router"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
-	"github.com/lbrack/echo/v4"
+	"github.com/labstack/echo/v4"
 )
 
 func main() {
