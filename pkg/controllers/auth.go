@@ -1,179 +1,24 @@
 package controllers
 
 import (
-	"fmt"
+	"encoding/csv"
 	"net/http"
-	"time"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/worker"
 	"github.com/labstack/echo/v4"
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
-	"encoding/csv"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/worker"
 )
 // fix before contest 
 func Signup(c echo.Context) error {
-	var req dto.Signup
-
-	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"status": "failed",
-			"error":  "invalid request",
-		})
-	}
-
-	if err := utils.ValidatePayload(req); err != nil {
-		return c.JSON(http.StatusNotAcceptable, echo.Map{
-			"status": "failed",
-			"error":  "invalid input",
-		})
-	}
-
-	ctx := c.Request().Context()
-
-	exists, err := db.Queries.UserExistsByEmail(ctx, req.Email)
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"status": "failed",
-			"error":  "failed to check user",
-		})
-	}
-
-	if exists {
-		return c.JSON(http.StatusConflict, echo.Map{
-			"status": "failed",
-			"error":  "user already exists",
-		})
-	}
-
-	secret, _ := utils.GeneratePass()
-	hashedSecret := utils.HashPass(secret)
-
-	userID := uuid.New()
-
-	err = db.Queries.CreateUser(ctx, sqlc.CreateUserParams{
-		ID:       pgtype.UUID{Bytes: userID, Valid: true},
-		Email:    req.Email,
-		PassHash: hashedSecret,
-	})
-	if err != nil {
-		fmt.Printf("%v\n", err)
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"status": "failed",
-			"error":  "failed to create user",
-		})
-	}
-
-	if err := db.Queries.MarkUserAsVerified(ctx, req.Email); err != nil {
-		fmt.Printf("%v\n", err)
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"status": "failed",
-			"error":  "failed to verify user",
-		})
-	}
-
-	key := "auth:secret:" + req.Email
-
-	err = redis.Client.Set(
-		ctx,
-		key,
-		hashedSecret,
-		7*24*time.Hour,
-	).Err()
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"status": "failed",
-			"error":  "failed to store credentials",
-		})
-	}
-
-	return c.JSON(http.StatusOK, echo.Map{
-		"status": "success",
-		"data": echo.Map{
-			"login_secret": secret,
-			"expires_in":   "7 days",
-		},
-	})
+	return c.JSON(http.StatusNotImplemented, echo.Map{"status": "failed", "error": "signup disabled; use OAuth"})
 }
 
 func Login(c echo.Context) error {
-	var req dto.Login
-
-	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"status": "failed",
-			"error":  "invalid request",
-		})
-	}
-
-	if err := utils.ValidatePayload(req); err != nil {
-		return c.JSON(http.StatusNotAcceptable, echo.Map{
-			"status": "failed",
-			"error":  "invalid input",
-		})
-	}
-
-	ctx := c.Request().Context()
-	key := "auth:secret:" + req.Email
-
-	stored, err := redis.Client.Get(ctx, key).Result()
-	if err != nil || utils.HashPass(req.Secret) != stored {
-		return c.JSON(http.StatusUnauthorized, echo.Map{
-			"status": "failed",
-			"error":  "invalid credentials",
-		})
-	}
-
-	user, err := db.Queries.GetUserByEmail(ctx, req.Email)
-	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"status": "failed",
-			"error":  "user not found",
-		})
-	}
-
-	if !user.ID.Valid {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"status": "failed",
-			"error":  "invalid user id",
-		})
-	}
-
-	userID := uuid.UUID(user.ID.Bytes).String()
-	accessToken, refreshToken, err := utils.GenerateTokens(userID,user.Role, user.Email)
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"status":  "failed",
-			"message": err.Error(),
-			"error":   "token generation failed",
-		})
-	}
-
-	redis.Client.Set(
-		ctx,
-		"auth:refresh:"+userID,
-		refreshToken,
-		24*time.Hour,
-	)
-
-	c.SetCookie(utils.AccessCookie(accessToken))
-	c.SetCookie(utils.RefreshCookie(refreshToken))
-
-	return c.JSON(http.StatusOK, echo.Map{
-		"status":  "success",
-		"message": "login successful",
-		"data": echo.Map{
-			"user_id": userID,
-			"email":   user.Email,
-		},
-	})
+	return c.JSON(http.StatusNotImplemented, echo.Map{"status": "failed", "error": "login disabled; use OAuth"})
 }
 
 func Logout(c echo.Context) error {
@@ -243,6 +88,42 @@ func RefreshToken(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, echo.Map{
 		"message": "Tokens refreshed successfully",
+	})
+}
+
+// AuthMe returns the current access token and user info when an access_cookie
+// is present and valid. This helps frontend sync session after OAuth redirects.
+func AuthMe(c echo.Context) error {
+	// Try to read access token cookie
+	atCookie, err := c.Cookie("access_token")
+	if err != nil || atCookie.Value == "" {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "no access token"})
+	}
+
+	tokenStr := atCookie.Value
+	tok, err := jwt.ParseString(tokenStr, jwt.WithKey(jwa.HS256, utils.JwtKey))
+	if err != nil {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "invalid token"})
+	}
+
+	// ensure token_type == access
+	tokenType, ok := tok.Get("token_type")
+	if !ok || tokenType != "access" {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "invalid token type"})
+	}
+
+	// get email and subject
+	emailClaim, ok := tok.Get("email")
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "invalid token claims"})
+	}
+	email, _ := emailClaim.(string)
+
+	userID := tok.Subject()
+
+	return c.JSON(http.StatusOK, echo.Map{
+		"user_id": userID,
+		"email":   email,
 	})
 }
 

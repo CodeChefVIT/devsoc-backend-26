@@ -56,23 +56,33 @@ func CreateJWT(userID string, role string, email string, tokenType string, expir
 
 }
 func AccessCookie(token string) *http.Cookie {
+	s := http.SameSiteLaxMode
+	if Config.CookieSecure {
+		s = http.SameSiteNoneMode
+	}
 	return &http.Cookie{
 		Name:     "access_token",
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   Config.CookieSecure,
+		SameSite: s,
 		MaxAge:   int(time.Hour.Seconds()),
 	}
 }
 
 func RefreshCookie(token string) *http.Cookie {
+	s := http.SameSiteLaxMode
+	if Config.CookieSecure {
+		s = http.SameSiteNoneMode
+	}
 	return &http.Cookie{
 		Name:     "refresh_token",
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   Config.CookieSecure,
+		SameSite: s,
 		MaxAge:   int((24 * time.Hour).Seconds()),
 	}
 }
@@ -82,12 +92,18 @@ func ClearCookie(c echo.Context, name string) error {
 		return errors.New("cookie not found")
 	}
 
+	s := http.SameSiteLaxMode
+	if Config.CookieSecure {
+		s = http.SameSiteNoneMode
+	}
 	c.SetCookie(&http.Cookie{
 		Name:     name,
 		Value:    "",
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   Config.CookieSecure,
 		MaxAge:   -1,
+		SameSite: s,
 	})
 	return nil
 }
