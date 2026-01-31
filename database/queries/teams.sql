@@ -39,8 +39,6 @@ SET name = $1,
     total_score = $5
 WHERE id = $6;
 
-
-
 -- name: GetTeamByTrack :many
 SELECT t.id, t.name, t.team_size, t.round_qualified, t.code, t.is_banned, i.title, i.description, i.track
 FROM teams t
@@ -61,3 +59,24 @@ WHERE id = $1;
 UPDATE teams
 SET team_size = team_size - 1
 WHERE id = $1;
+
+-- name: GetTeamMembersByTeamID :many
+SELECT
+  id,
+  name,
+  email,
+  phone_no,
+  reg_no,
+  gender,
+  hostel_block,
+  room_no,
+  github_profile,
+  role,
+  is_leader,
+  is_verified,
+  is_banned,
+  is_profile_complete,
+  created_at,
+  updated_at
+FROM users
+WHERE team_id = $1;
