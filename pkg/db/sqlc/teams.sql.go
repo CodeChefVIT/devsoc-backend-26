@@ -206,6 +206,84 @@ func (q *Queries) GetTeamIDByCode(ctx context.Context, code string) (pgtype.UUID
 	return id, err
 }
 
+const getTeamMembersByTeamID = `-- name: GetTeamMembersByTeamID :many
+SELECT
+  id,
+  name,
+  email,
+  phone_no,
+  reg_no,
+  gender,
+  hostel_block,
+  room_no,
+  github_profile,
+  role,
+  is_leader,
+  is_verified,
+  is_banned,
+  is_profile_complete,
+  created_at,
+  updated_at
+FROM users
+WHERE team_id = $1
+`
+
+type GetTeamMembersByTeamIDRow struct {
+	ID                pgtype.UUID
+	Name              *string
+	Email             string
+	PhoneNo           *string
+	RegNo             *string
+	Gender            *string
+	HostelBlock       *string
+	RoomNo            *int32
+	GithubProfile     *string
+	Role              string
+	IsLeader          bool
+	IsVerified        bool
+	IsBanned          bool
+	IsProfileComplete bool
+	CreatedAt         pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
+}
+
+func (q *Queries) GetTeamMembersByTeamID(ctx context.Context, teamID pgtype.UUID) ([]GetTeamMembersByTeamIDRow, error) {
+	rows, err := q.db.Query(ctx, getTeamMembersByTeamID, teamID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetTeamMembersByTeamIDRow
+	for rows.Next() {
+		var i GetTeamMembersByTeamIDRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Email,
+			&i.PhoneNo,
+			&i.RegNo,
+			&i.Gender,
+			&i.HostelBlock,
+			&i.RoomNo,
+			&i.GithubProfile,
+			&i.Role,
+			&i.IsLeader,
+			&i.IsVerified,
+			&i.IsBanned,
+			&i.IsProfileComplete,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getTeamSizeByID = `-- name: GetTeamSizeByID :one
 SELECT team_size
 FROM teams
