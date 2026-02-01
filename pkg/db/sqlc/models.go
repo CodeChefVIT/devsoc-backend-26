@@ -92,10 +92,10 @@ type User struct {
 	GithubProfile     *string
 	Role              string
 	IsLeader          bool
-	IsVerified        bool
 	IsBanned          bool
 	IsProfileComplete bool
-	PassHash          string
+	GoogleID          *string
+	GoogleProfilePic  *string
 	CreatedAt         pgtype.Timestamptz
 	UpdatedAt         pgtype.Timestamptz
 }

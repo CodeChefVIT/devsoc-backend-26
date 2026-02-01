@@ -373,7 +373,7 @@ func GetRequests(c echo.Context) error {
 			"role":                u.Role,
 			"is_leader":           u.IsLeader,
 			"is_banned":           u.IsBanned,
-			"is_verified":         u.IsVerified,
+			"profile_pic":         u.GithubProfile,
 			"is_profile_complete": u.IsProfileComplete,
 			"team_id":             u.TeamID,
 		})

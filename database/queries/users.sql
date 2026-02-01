@@ -2,7 +2,8 @@
 INSERT INTO users (
   id,
   email,
-  pass_hash,
+  google_id,
+  google_profile_pic,
   is_profile_complete
 ) VALUES (
   $1, $2, $3, false
@@ -32,9 +33,10 @@ SELECT
   u.hostel_block,
   u.room_no,
   u.github_profile,
+  u.google_id,
+  u.google_profile_pic,
   u.role,
   u.is_leader,
-  u.is_verified,
   u.is_banned,
   u.is_profile_complete,
   t.round_qualified
@@ -99,11 +101,6 @@ WHERE email = $1;
 UPDATE users
 SET team_id = $1
 WHERE email = $2;
-
--- name: MarkUserAsVerified :exec
-UPDATE users
-SET is_verified = TRUE
-WHERE email = $1;
 
 -- name: GetUserByRegNo :one
 SELECT *

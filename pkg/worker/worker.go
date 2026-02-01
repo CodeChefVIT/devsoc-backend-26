@@ -10,7 +10,7 @@ import (
 
 func SignupWorker(ctx context.Context, jobs <-chan dto.SignupJob, results chan<- dto.SignupResult) {
 	for job := range jobs {
-		password, err := SignupUser(ctx, job.Email)
+		_, err := SignupUser(ctx, job.Email)
 		if err != nil {
 			results <- dto.SignupResult{
 				Email:  job.Email,
@@ -21,9 +21,8 @@ func SignupWorker(ctx context.Context, jobs <-chan dto.SignupJob, results chan<-
 		}
 
 		results <- dto.SignupResult{
-			Email:    job.Email,
-			Password: password,
-			Status:   "SUCCESS",
+			Email:  job.Email,
+			Status: "SUCCESS",
 		}
 	}
 }
