@@ -13,7 +13,7 @@ type CompleteProfileRequest struct {
 	PhoneNo     string `json:"phone" validate:"required,numeric,len=10"`
 	Gender      string `json:"gender" validate:"required,oneof=M F O"`
 	Residency   string `json:"residency" validate:"required,oneof=hosteller dayscholar"`
-	HostelBlock string `json:"hostel_block" validate:"omitempty,alpha,len=1"`
+	HostelBlock string `json:"hostel_block" validate:"omitempty,max=10"`
 	GithubProfile string `json:"github_profile"`
 	RoomNo      int    `json:"room_number" validate:"omitempty,min=1"`
 }

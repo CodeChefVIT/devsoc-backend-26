@@ -25,15 +25,16 @@ func (q *Queries) BanUser(ctx context.Context, email string) error {
 const completeUserProfile = `-- name: CompleteUserProfile :exec
 UPDATE users
 SET
-  name = $2,
-  reg_no = $3,
-  phone_no = $4,
-  gender = $5,
-  hostel_block = $6,
-  room_no = $7,
-  github_profile = $8,
-  is_profile_complete = TRUE,
-  updated_at = now()
+	name = $2,
+	reg_no = $3,
+	phone_no = $4,
+	gender = $5,
+	residency = COALESCE($6, residency),
+	hostel_block = $7,
+	room_no = $8,
+	github_profile = $9,
+	is_profile_complete = TRUE,
+	updated_at = now()
 WHERE email = $1
 `
 
@@ -43,6 +44,7 @@ type CompleteUserProfileParams struct {
 	RegNo         *string
 	PhoneNo       *string
 	Gender        *string
+	Residency     *string
 	HostelBlock   *string
 	RoomNo        *int32
 	GithubProfile *string
@@ -55,6 +57,7 @@ func (q *Queries) CompleteUserProfile(ctx context.Context, arg CompleteUserProfi
 		arg.RegNo,
 		arg.PhoneNo,
 		arg.Gender,
+		arg.Residency,
 		arg.HostelBlock,
 		arg.RoomNo,
 		arg.GithubProfile,
@@ -95,6 +98,7 @@ SELECT
   u.phone_no,
   u.reg_no,
   u.gender,
+  u.residency,
   u.hostel_block,
   u.room_no,
   u.github_profile,
@@ -141,6 +145,7 @@ type GetAllUsersRow struct {
 	PhoneNo           *string
 	RegNo             *string
 	Gender            *string
+	Residency         *string
 	HostelBlock       *string
 	RoomNo            *int32
 	GithubProfile     *string
@@ -175,6 +180,7 @@ func (q *Queries) GetAllUsers(ctx context.Context, arg GetAllUsersParams) ([]Get
 			&i.PhoneNo,
 			&i.RegNo,
 			&i.Gender,
+			&i.Residency,
 			&i.HostelBlock,
 			&i.RoomNo,
 			&i.GithubProfile,

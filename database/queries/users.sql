@@ -6,7 +6,7 @@ INSERT INTO users (
   google_profile_pic,
   is_profile_complete
 ) VALUES (
-  $1, $2, $3, false
+  $1, $2, $3, $4, false
 );
 
 -- name: UserExistsByEmail :one
@@ -30,6 +30,7 @@ SELECT
   u.phone_no,
   u.reg_no,
   u.gender,
+  u.residency,
   u.hostel_block,
   u.room_no,
   u.github_profile,
@@ -114,9 +115,10 @@ SET
   reg_no = $3,
   phone_no = $4,
   gender = $5,
-  hostel_block = $6,
-  room_no = $7,
-  github_profile = $8,
+  residency = COALESCE($6, residency),
+  hostel_block = $7,
+  room_no = $8,
+  github_profile = $9,
   is_profile_complete = TRUE,
   updated_at = now()
 WHERE email = $1;
