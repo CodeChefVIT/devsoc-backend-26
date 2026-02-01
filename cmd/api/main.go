@@ -3,12 +3,14 @@ package main
 import (
 	"context"
 	"log"
+	"os"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/elastic"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/router"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
+	emiddleware "github.com/labstack/echo/v4/middleware"
 	"github.com/labstack/echo/v4"
 )
 
@@ -55,6 +57,20 @@ func main() {
 	})
 	utils.InitValidator()
 	e.Use(middlewares.RequestLogger)
+
+	// Only enable CORS in non-production environments. In production, nginx handles CORS.
+	if os.Getenv("ENV") != "production" {
+		corsOrigin := utils.Config.FrontendURL
+		if corsOrigin != "" {
+			corsConfig := emiddleware.CORSWithConfig(emiddleware.CORSConfig{
+				AllowOrigins:     []string{corsOrigin},
+				AllowMethods:     []string{echo.GET, echo.HEAD, echo.PUT, echo.PATCH, echo.POST, echo.DELETE},
+				AllowHeaders:     []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept, echo.HeaderAuthorization},
+				AllowCredentials: true,
+			})
+			e.Use(corsConfig)
+		}
+	}
 	router.RegisterRoute(e)
 
 	port := utils.Config.Port
