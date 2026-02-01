@@ -54,9 +54,20 @@ func main() {
 		cfg := middleware.CORSConfig{
 			AllowOrigins:     []string{allowedOrigin},
 			AllowMethods:     []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions},
-			AllowHeaders:     []string{"Content-Type", "Authorization", "X-Requested-With", "Origin"},
+			AllowHeaders:     []string{"Content-Type", "Authorization", "X-Requested-With", "Origin", "Accept"},
 			AllowCredentials: true,
 		}
+
+		cfg.AllowOriginFunc = func(origin string) (bool, error) {
+			if origin == allowedOrigin {
+				return true, nil
+			}
+			if strings.HasPrefix(origin, allowedOrigin) {
+				return true, nil
+			}
+			return false, nil
+		}
+
 		e.Use(middleware.CORSWithConfig(cfg))
 	}
 
