@@ -3,15 +3,12 @@ package main
 import (
 	"context"
 	"log"
-	"net/http"
-	"strings"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/elastic"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/router"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
-	"github.com/labstack/echo/v4/middleware"
 	"github.com/labstack/echo/v4"
 )
 
@@ -49,27 +46,7 @@ func main() {
 
 	e := echo.New()
 
-	allowedOrigin := strings.TrimRight(utils.Config.FrontendURL, "/")
-	if allowedOrigin != "" {
-		cfg := middleware.CORSConfig{
-			AllowOrigins:     []string{allowedOrigin},
-			AllowMethods:     []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions},
-			AllowHeaders:     []string{"Content-Type", "Authorization", "X-Requested-With", "Origin", "Accept"},
-			AllowCredentials: true,
-		}
-
-		cfg.AllowOriginFunc = func(origin string) (bool, error) {
-			if origin == allowedOrigin {
-				return true, nil
-			}
-			if strings.HasPrefix(origin, allowedOrigin) {
-				return true, nil
-			}
-			return false, nil
-		}
-
-		e.Use(middleware.CORSWithConfig(cfg))
-	}
+    
 
 	e.GET("/health", func(c echo.Context) error {
 		return c.JSON(200, map[string]string{
