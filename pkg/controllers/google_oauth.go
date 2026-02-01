@@ -1,7 +1,9 @@
 package controllers
 
 import (
+	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -18,7 +20,7 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// GoogleTokenInfo represents the response from Google's tokeninfo endpoint
+
 type GoogleTokenInfo struct {
 	Iss           string `json:"iss"`
 	Azp           string `json:"azp"`
@@ -28,6 +30,14 @@ type GoogleTokenInfo struct {
 	EmailVerified string `json:"email_verified"`
 	Exp           string `json:"exp"`
 	Hd            string `json:"hd"`
+}
+
+
+type GoogleUserInfo struct {
+	Sub     string `json:"sub"`
+	Name    string `json:"name"`
+	Email   string `json:"email"`
+	Picture string `json:"picture"`
 }
 
 // GoogleOAuth accepts an ID token from the client, verifies it with Google,
@@ -43,7 +53,6 @@ func GoogleOAuth(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, echo.Map{"status": "failed", "error": "id_token required"})
 	}
 
-	// Verify token with Google tokeninfo endpoint
 	tokeninfoURL := "https://oauth2.googleapis.com/tokeninfo?id_token=" + url.QueryEscape(req.IDToken)
 	resp, err := http.Get(tokeninfoURL)
 	if err != nil {
@@ -59,7 +68,7 @@ func GoogleOAuth(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to parse tokeninfo"})
 	}
 
-	// Validate audience if configured
+	
 	if utils.Config.GoogleClientID != "" && info.Aud != utils.Config.GoogleClientID {
 		return c.JSON(http.StatusUnauthorized, echo.Map{"status": "failed", "error": "invalid token audience"})
 	}
@@ -72,22 +81,33 @@ func GoogleOAuth(c echo.Context) error {
 	}
 
 	ctx := c.Request().Context()
-	// Try to get user
+	
 	user, err := db.Queries.GetUserByEmail(ctx, info.Email)
 	if err != nil {
-		// create new user
+		
+		var gName string
+		if n, derr := extractNameFromIDToken(req.IDToken); derr == nil && n != "" {
+			gName = n
+		}
+		
 		userID := uuid.New()
 		err = db.Queries.CreateUser(ctx, sqlc.CreateUserParams{
-			ID:       pgtype.UUID{Bytes: userID, Valid: true},
-			Email:    info.Email,
-			PassHash: "",
+			ID:                pgtype.UUID{Bytes: userID, Valid: true},
+			Email:             info.Email,
+			GoogleID:          nil,
+			GoogleProfilePic:  nil,
 		})
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to create user"})
 		}
-		if err := db.Queries.MarkUserAsVerified(ctx, info.Email); err != nil {
-			// non-fatal
+
+		if gName != "" {
+			_ = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
+				Email: info.Email,
+				Name:  &gName,
+			})
 		}
+
 		user, err = db.Queries.GetUserByEmail(ctx, info.Email)
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to fetch created user"})
@@ -104,10 +124,10 @@ func GoogleOAuth(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "token generation failed"})
 	}
 
-	// store refresh token
+	
 	err = redis.Client.Set(ctx, "auth:refresh:"+userID, refreshToken, 24*time.Hour).Err()
 	if err != nil {
-		// log but continue
+		
 	}
 
 	c.SetCookie(utils.AccessCookie(accessToken))
@@ -131,7 +151,7 @@ func GoogleAuthStart(c echo.Context) error {
 	if clientID == "" {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "google client id not configured"})
 	}
-	// Use backend callback URL based on request host. Use https when
+	
 	// cookies are marked secure (e.g., running behind TLS).
 	scheme := "http"
 	if utils.Config.CookieSecure {
@@ -189,7 +209,7 @@ func GoogleAuthCallback(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to parse token response"})
 	}
 
-	// Verify id_token via tokeninfo
+	
 	tokeninfoURL := "https://oauth2.googleapis.com/tokeninfo?id_token=" + url.QueryEscape(tok.IdToken)
 	tiResp, err := http.Get(tokeninfoURL)
 	if err != nil {
@@ -205,28 +225,62 @@ func GoogleAuthCallback(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to decode tokeninfo"})
 	}
 
-	// Now reuse logic to create/get user and issue backend tokens
+	
+	var uInfo GoogleUserInfo
+	userinfoURL := "https://openidconnect.googleapis.com/v1/userinfo"
 	ctx := c.Request().Context()
+	reqU, _ := http.NewRequestWithContext(ctx, "GET", userinfoURL, nil)
+	if tok.AccessToken != "" {
+		reqU.Header.Set("Authorization", "Bearer "+tok.AccessToken)
+		uresp, uerr := http.DefaultClient.Do(reqU)
+		if uerr == nil {
+			defer uresp.Body.Close()
+			if uresp.StatusCode == http.StatusOK {
+				_ = json.NewDecoder(uresp.Body).Decode(&uInfo)
+			}
+		}
+	}
+
+	
 	user, err := db.Queries.GetUserByEmail(ctx, info.Email)
 	if err != nil {
-		// create new user
+		
 		userID := uuid.New()
+		var gID *string
+		var gPic *string
+		var gName *string
+		if info.Sub != "" {
+			gID = &info.Sub
+		}
+		if uInfo.Picture != "" {
+			gPic = &uInfo.Picture
+		}
+		if uInfo.Name != "" {
+			gName = &uInfo.Name
+		}
 		err = db.Queries.CreateUser(ctx, sqlc.CreateUserParams{
-			ID:       pgtype.UUID{Bytes: userID, Valid: true},
-			Email:    info.Email,
-			PassHash: "",
+			ID:               pgtype.UUID{Bytes: userID, Valid: true},
+			Email:            info.Email,
+			GoogleID:         gID,
+			GoogleProfilePic: gPic,
 		})
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to create user"})
 		}
-		if err := db.Queries.MarkUserAsVerified(ctx, info.Email); err != nil {
-			// non-fatal
+		
+		if gName != nil {
+			_ = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
+				Email: info.Email,
+				Name:  gName,
+			})
 		}
+
 		user, err = db.Queries.GetUserByEmail(ctx, info.Email)
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to fetch created user"})
 		}
 	}
+
 
 	if !user.ID.Valid {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "invalid user id"})
@@ -238,7 +292,7 @@ func GoogleAuthCallback(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "token generation failed"})
 	}
 
-	// store refresh token
+	
 	_ = redis.Client.Set(ctx, "auth:refresh:"+userID, refreshToken, 24*time.Hour).Err()
 
 	c.SetCookie(utils.AccessCookie(accessToken))
@@ -247,4 +301,29 @@ func GoogleAuthCallback(c echo.Context) error {
 	// Redirect back to frontend
 	frontend := strings.TrimRight(utils.Config.FrontendURL, "/")
 	return c.Redirect(http.StatusFound, frontend)
+}
+
+func extractNameFromIDToken(idToken string) (string, error) {
+	parts := strings.Split(idToken, ".")
+	if len(parts) < 2 {
+		return "", errors.New("invalid id_token")
+	}
+	payload := parts[1]
+	
+	b, err := base64.RawURLEncoding.DecodeString(payload)
+	if err != nil {
+		
+		b, err = base64.StdEncoding.DecodeString(payload)
+		if err != nil {
+			return "", err
+		}
+	}
+	var claims map[string]interface{}
+	if err := json.Unmarshal(b, &claims); err != nil {
+		return "", err
+	}
+	if name, ok := claims["name"].(string); ok {
+		return name, nil
+	}
+	return "", nil
 }

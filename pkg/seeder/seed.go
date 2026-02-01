@@ -34,8 +34,7 @@ func SeedUsers(c echo.Context) error {
 		phone := randomPhone()
 		regNo := "23BCE" + randomDigits(4)
 
-		passHash := utils.HashPass("password123")
-
+        
 		teamId, _ := utils.GenerateTeamCode(6)
 		teamUUID, err := uuid.Parse(teamId)
 		if err != nil {
@@ -44,9 +43,10 @@ func SeedUsers(c echo.Context) error {
 
 		// 1) Create user with email + pass hash
 		err = db.Queries.CreateUser(c.Request().Context(), sqlc.CreateUserParams{
-			ID:       toPgUUID(userID),
-			Email:    email,
-			PassHash: passHash,
+			ID:               toPgUUID(userID),
+			Email:            email,
+			GoogleID:         nil,
+			GoogleProfilePic: nil,
 		})
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, echo.Map{

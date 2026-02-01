@@ -87,15 +87,16 @@ type User struct {
 	PhoneNo           *string
 	RegNo             *string
 	Gender            *string
+	Residency         *string
 	HostelBlock       *string
 	RoomNo            *int32
 	GithubProfile     *string
 	Role              string
 	IsLeader          bool
-	IsVerified        bool
 	IsBanned          bool
 	IsProfileComplete bool
-	PassHash          string
+	GoogleID          *string
+	GoogleProfilePic  *string
 	CreatedAt         pgtype.Timestamptz
 	UpdatedAt         pgtype.Timestamptz
 }

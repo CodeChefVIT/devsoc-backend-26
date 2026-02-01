@@ -2,10 +2,11 @@
 INSERT INTO users (
   id,
   email,
-  pass_hash,
+  google_id,
+  google_profile_pic,
   is_profile_complete
 ) VALUES (
-  $1, $2, $3, false
+  $1, $2, $3, $4, false
 );
 
 -- name: UserExistsByEmail :one
@@ -29,12 +30,14 @@ SELECT
   u.phone_no,
   u.reg_no,
   u.gender,
+  u.residency,
   u.hostel_block,
   u.room_no,
   u.github_profile,
+  u.google_id,
+  u.google_profile_pic,
   u.role,
   u.is_leader,
-  u.is_verified,
   u.is_banned,
   u.is_profile_complete,
   t.round_qualified
@@ -100,11 +103,6 @@ UPDATE users
 SET team_id = $1
 WHERE email = $2;
 
--- name: MarkUserAsVerified :exec
-UPDATE users
-SET is_verified = TRUE
-WHERE email = $1;
-
 -- name: GetUserByRegNo :one
 SELECT *
 FROM users
@@ -117,9 +115,10 @@ SET
   reg_no = $3,
   phone_no = $4,
   gender = $5,
-  hostel_block = $6,
-  room_no = $7,
-  github_profile = $8,
+  residency = COALESCE($6, residency),
+  hostel_block = $7,
+  room_no = $8,
+  github_profile = $9,
   is_profile_complete = TRUE,
   updated_at = now()
 WHERE email = $1;

@@ -158,12 +158,11 @@ func BulkSignup(c echo.Context) error {
 	}
 	close(jobs)
 	var output [][]string
-	output = append(output, []string{"email", "password", "status", "error"})
+	output = append(output, []string{"email", "status", "error"})
 	for i := 0; i < len(rows); i++ {
 		res := <-results
 		output = append(output, []string{
 			res.Email,
-			res.Password,
 			res.Status,
 			res.Error,
 		})

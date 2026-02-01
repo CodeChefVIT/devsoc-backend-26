@@ -30,7 +30,6 @@ func MockUser() echo.MiddlewareFunc {
 				ID:                userID,
 				TeamID:            pgtype.UUID{Valid: false},
 				Email:             "test@vitstudent.ac.in",
-				IsVerified:        true,
 				IsProfileComplete: false,
 				IsBanned:          false,
 				IsLeader:          false,

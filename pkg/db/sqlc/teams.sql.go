@@ -219,7 +219,6 @@ SELECT
   github_profile,
   role,
   is_leader,
-  is_verified,
   is_banned,
   is_profile_complete,
   created_at,
@@ -240,7 +239,6 @@ type GetTeamMembersByTeamIDRow struct {
 	GithubProfile     *string
 	Role              string
 	IsLeader          bool
-	IsVerified        bool
 	IsBanned          bool
 	IsProfileComplete bool
 	CreatedAt         pgtype.Timestamptz
@@ -268,7 +266,6 @@ func (q *Queries) GetTeamMembersByTeamID(ctx context.Context, teamID pgtype.UUID
 			&i.GithubProfile,
 			&i.Role,
 			&i.IsLeader,
-			&i.IsVerified,
 			&i.IsBanned,
 			&i.IsProfileComplete,
 			&i.CreatedAt,

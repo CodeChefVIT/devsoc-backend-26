@@ -79,7 +79,7 @@ func sanitizeBody(body []byte) []byte {
 		return nil
 	}
 
-	for _, k := range []string{"password", "otp", "token"} {
+	for _, k := range []string{"token"} {
 		if _, ok := m[k]; ok {
 			m[k] = "***"
 		}
