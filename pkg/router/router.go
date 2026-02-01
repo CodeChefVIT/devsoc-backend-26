@@ -17,4 +17,5 @@ func RegisterRoute(e *echo.Echo) {
 	CommentRoutes(api)
 	AdminRoutes(api)
 	UserRoutes(api)
+	IdeaRoutes(api)
 }
