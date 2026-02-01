@@ -11,6 +11,7 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/router"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
+	"github.com/labstack/echo/v4/middleware"
 	"github.com/labstack/echo/v4"
 )
 
@@ -48,27 +49,15 @@ func main() {
 
 	e := echo.New()
 
-	// Enable CORS when FRONTEND_URL is configured. Allow credentials and
-	// respond to preflight requests. Must echo exact origin (not '*') so
-	// browsers will accept credentials for cross-site cookies.
 	allowedOrigin := strings.TrimRight(utils.Config.FrontendURL, "/")
 	if allowedOrigin != "" {
-		e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
-			return func(c echo.Context) error {
-				origin := strings.TrimRight(c.Request().Header.Get("Origin"), "/")
-				if origin == allowedOrigin {
-					hdr := c.Response().Header()
-					hdr.Set("Access-Control-Allow-Origin", allowedOrigin)
-					hdr.Set("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS")
-					hdr.Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Origin")
-					hdr.Set("Access-Control-Allow-Credentials", "true")
-					if c.Request().Method == "OPTIONS" {
-						return c.NoContent(http.StatusNoContent)
-					}
-				}
-				return next(c)
-			}
-		})
+		cfg := middleware.CORSConfig{
+			AllowOrigins:     []string{allowedOrigin},
+			AllowMethods:     []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions},
+			AllowHeaders:     []string{"Content-Type", "Authorization", "X-Requested-With", "Origin"},
+			AllowCredentials: true,
+		}
+		e.Use(middleware.CORSWithConfig(cfg))
 	}
 
 	e.GET("/health", func(c echo.Context) error {
