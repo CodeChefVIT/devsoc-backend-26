@@ -2,6 +2,8 @@ package utils
 
 import (
 	"fmt"
+	"net/url"
+	"strings"
 
 	"github.com/caarlos0/env/v11"
 	"github.com/joho/godotenv"
@@ -45,6 +47,14 @@ func LoadConfig() error {
 		return fmt.Errorf("Failed while trying to parse env: %+v", err)
 	}
 	fmt.Println(Config.PostgresHost)
+
+	if Config.FrontendURL != "" {
+		if u, err := url.Parse(strings.TrimRight(Config.FrontendURL, "/")); err == nil {
+			if strings.EqualFold(u.Scheme, "https") {
+				Config.CookieSecure = true
+			}
+		}
+	}
 
 	fmt.Printf("Configuration successfully loaded\n")
 	return nil

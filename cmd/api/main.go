@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/elastic"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
@@ -50,16 +51,16 @@ func main() {
 	// Enable CORS when FRONTEND_URL is configured. Allow credentials and
 	// respond to preflight requests. Must echo exact origin (not '*') so
 	// browsers will accept credentials for cross-site cookies.
-	allowedOrigin := utils.Config.FrontendURL
+	allowedOrigin := strings.TrimRight(utils.Config.FrontendURL, "/")
 	if allowedOrigin != "" {
 		e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
 			return func(c echo.Context) error {
-				origin := c.Request().Header.Get("Origin")
+				origin := strings.TrimRight(c.Request().Header.Get("Origin"), "/")
 				if origin == allowedOrigin {
 					hdr := c.Response().Header()
 					hdr.Set("Access-Control-Allow-Origin", allowedOrigin)
 					hdr.Set("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS")
-					hdr.Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
+					hdr.Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Origin")
 					hdr.Set("Access-Control-Allow-Credentials", "true")
 					if c.Request().Method == "OPTIONS" {
 						return c.NoContent(http.StatusNoContent)
