@@ -3,6 +3,7 @@ package controllers
 import (
 	"encoding/csv"
 	"net/http"
+	"time"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
@@ -12,7 +13,8 @@ import (
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
 )
-// fix before contest 
+
+// fix before contest
 func Signup(c echo.Context) error {
 	return c.JSON(http.StatusNotImplemented, echo.Map{"status": "failed", "error": "signup disabled; use OAuth"})
 }
@@ -76,15 +78,15 @@ func RefreshToken(c echo.Context) error {
 		})
 	}
 
-	newAccessToken, newRefreshToken, err := utils.GenerateTokens(userID,user.Role, email)
+	newAccessToken, newRefreshToken, err := utils.GenerateTokens(userID, user.Role, email)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"message": "Failed to generate tokens",
 		})
 	}
 
-	c.SetCookie(utils.AccessCookie(newAccessToken))
-	c.SetCookie(utils.RefreshCookie(newRefreshToken))
+	c.SetCookie(utils.RefreshCookie("access_token", newAccessToken, time.Hour))
+	c.SetCookie(utils.RefreshCookie("refresh_token", newRefreshToken, 24*time.Hour))
 
 	return c.JSON(http.StatusOK, echo.Map{
 		"message": "Tokens refreshed successfully",
@@ -169,4 +171,3 @@ func BulkSignup(c echo.Context) error {
 	}
 	return utils.WriteCSVResponse(c, output)
 }
-

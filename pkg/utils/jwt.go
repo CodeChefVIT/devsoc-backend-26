@@ -9,7 +9,6 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwt"
-
 )
 
 var JwtKey []byte
@@ -22,12 +21,12 @@ func LoadJwtKey() error {
 	return nil
 }
 
-func GenerateTokens(userID,role, email string) (string, string, error) {
+func GenerateTokens(userID, role, email string) (string, string, error) {
 	accessToken, err := CreateJWT(userID, role, email, "access", time.Hour)
 	if err != nil {
 		return "", "", err
 	}
-	refreshToken, err := CreateJWT(userID,role, email, "refresh", 24*time.Hour)
+	refreshToken, err := CreateJWT(userID, role, email, "refresh", 24*time.Hour)
 	if err != nil {
 		return "", "", err
 	}
@@ -36,15 +35,15 @@ func GenerateTokens(userID,role, email string) (string, string, error) {
 
 func CreateJWT(userID string, role string, email string, tokenType string, expiry time.Duration) (string, error) {
 	t := jwt.New()
-    if tokenType == "access"{
-	t.Set(jwt.SubjectKey, userID)
-	t.Set("role",role)
-	t.Set("email", email)
-	t.Set("token_type", tokenType)
-	t.Set(jwt.IssuedAtKey, time.Now())
-	t.Set(jwt.ExpirationKey, time.Now().Add(expiry))
-	signed, err := jwt.Sign(t, jwt.WithKey(jwa.HS256, JwtKey))
-	return string(signed), err
+	if tokenType == "access" {
+		t.Set(jwt.SubjectKey, userID)
+		t.Set("role", role)
+		t.Set("email", email)
+		t.Set("token_type", tokenType)
+		t.Set(jwt.IssuedAtKey, time.Now())
+		t.Set(jwt.ExpirationKey, time.Now().Add(expiry))
+		signed, err := jwt.Sign(t, jwt.WithKey(jwa.HS256, JwtKey))
+		return string(signed), err
 	}
 	t.Set(jwt.SubjectKey, userID)
 	t.Set("email", email)
@@ -55,37 +54,23 @@ func CreateJWT(userID string, role string, email string, tokenType string, expir
 	return string(signed), err
 
 }
-func AccessCookie(token string) *http.Cookie {
+
+func RefreshCookie(name, token string, maxAge time.Duration) *http.Cookie {
 	s := http.SameSiteLaxMode
 	if Config.CookieSecure {
 		s = http.SameSiteNoneMode
 	}
 	return &http.Cookie{
-		Name:     "access_token",
+		Name:     name,
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   Config.CookieSecure,
 		SameSite: s,
-		MaxAge:   int(time.Hour.Seconds()),
+		MaxAge:   int(maxAge.Seconds()),
 	}
 }
 
-func RefreshCookie(token string) *http.Cookie {
-	s := http.SameSiteLaxMode
-	if Config.CookieSecure {
-		s = http.SameSiteNoneMode
-	}
-	return &http.Cookie{
-		Name:     "refresh_token",
-		Value:    token,
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   Config.CookieSecure,
-		SameSite: s,
-		MaxAge:   int((24 * time.Hour).Seconds()),
-	}
-}
 func ClearCookie(c echo.Context, name string) error {
 	cookie, err := c.Cookie(name)
 	if err != nil || cookie == nil {
@@ -113,7 +98,6 @@ func ReissueToken(c echo.Context, userID string, role, email, tokenType string, 
 	if err != nil {
 		return err
 	}
-	c.SetCookie(AccessCookie(accessToken))
+	c.SetCookie(RefreshCookie("access_token", accessToken, time.Hour))
 	return nil
 }
-
