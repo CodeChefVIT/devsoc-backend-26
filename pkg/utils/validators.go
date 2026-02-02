@@ -110,8 +110,11 @@ func IdeaCreateVal(t, d, tr string) string {
 	}
 
 	validTracks := map[string]struct{}{
-		"AI/ML": {},
-		"WEB3":  {},
+		"Hotfoot AI Challenges": {},
+		"Digital Economy":      {},
+		"Media & Entertainment": {},
+		"Tech for Good":        {},
+		"Open Innovation":      {},
 	}
 
 	if _, ok := validTracks[tr]; !ok {
@@ -138,8 +141,11 @@ func IdeaUpdateVal(t, d, tr string) string {
 
 	if strings.TrimSpace(tr) != "" {
 		validTracks := map[string]struct{}{
-			"AI/ML": {},
-			"WEB3":  {},
+			"Hotfoot AI Challenges": {},
+			"Digital Economy":      {},
+			"Media & Entertainment": {},
+			"Tech for Good":        {},
+			"Open Innovation":      {},
 		}
 		if _, ok := validTracks[tr]; !ok {
 			return "track not valid"
