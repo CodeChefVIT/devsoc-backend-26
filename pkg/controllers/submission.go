@@ -7,6 +7,7 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -19,16 +20,19 @@ func CreateSubmission(c echo.Context) error {
 
 	email, ok := c.Get("email").(string)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{
-			"message": "Unauthorized",
+		return c.JSON(http.StatusUnauthorized, &models.Response{
+			Success: false,
+			Message: "Unauthorized",
 		})
 	}
 
 	var req dto.Create
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "Invalid request",
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "Invalid request payload",
 		})
+
 	}
 
 	if errors := utils.ValSub(
@@ -38,28 +42,34 @@ func CreateSubmission(c echo.Context) error {
 		req.FigmaLink,
 		req.OtherLink,
 	); len(errors) > 0 {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": errors,
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: errors,
 		})
 	}
 
 	teamID, err := db.Queries.GetTeamIDByEmail(ctx, email)
 	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"message": "User or team not found",
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Success: false,
+			Message: "User or team not found",
 		})
+
 	}
 
 	exists, err := db.Queries.Submission(ctx, teamID)
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Internal error",
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "Internal error",
 		})
+
 	}
 
 	if exists {
-		return c.JSON(http.StatusConflict, echo.Map{
-			"message": "Submission already exists for this team",
+		return c.JSON(http.StatusConflict, &models.Response{
+			Success: false,
+			Message: "Submission already exists for this team",
 		})
 	}
 
@@ -77,13 +87,15 @@ func CreateSubmission(c echo.Context) error {
 		TeamID:      teamID,
 	})
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Failed to create submission",
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "Failed to create submission",
 		})
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{
-		"message": "Submission created successfully!",
+	return c.JSON(http.StatusCreated, &models.Response{
+		Success: true,
+		Message: "Submission created successfully",
 	})
 }
 
@@ -92,21 +104,24 @@ func UpdateSubmission(c echo.Context) error {
 
 	email, ok := c.Get("email").(string)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{
-			"message": "Unauthorized",
+		return c.JSON(http.StatusUnauthorized, &models.Response{
+			Success: false,
+			Message: "Unauthorized",
 		})
 	}
 
 	var req dto.Update
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "Invalid request",
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "Invalid request payload",
 		})
 	}
 	teamID, err := db.Queries.GetTeamIDByEmail(ctx, email)
 	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"message": "User or team not found",
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Success: false,
+			Message: "User or team not found",
 		})
 	}
 
@@ -118,13 +133,15 @@ func UpdateSubmission(c echo.Context) error {
 		OtherLink:  req.OtherLink,
 	})
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Failed to update submission",
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "Failed to update submission",
 		})
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{
-		"message": "Submission updated successfully!",
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "Submission updated successfully",
 	})
 }
 
@@ -135,30 +152,40 @@ func GetSubmission(c echo.Context) error {
 	if !ok {
 		email = c.QueryParam("email")
 		if email == "" {
-			return c.JSON(http.StatusUnauthorized, echo.Map{
-				"message": "Unauthorized: email required",
+			return c.JSON(http.StatusUnauthorized, &models.Response{
+				Success: false,
+				Message: "Unauthorized: email required",
 			})
 		}
 	}
 
 	teamID, err := db.Queries.GetTeamIDByEmail(ctx, email)
 	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"message": "User or team not found",
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Success: false,
+			Message: "User or team not found",
 		})
 	}
 
 	submission, err := db.Queries.GetSubmissionByTeamID(ctx, teamID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return c.JSON(http.StatusNotFound, echo.Map{
-				"message": "Submission not found",
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Success: false,
+				Message: "Submission not found",
 			})
+
 		}
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Failed to fetch submission",
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "Failed to fetch submission",
 		})
+
 	}
 
-	return c.JSON(http.StatusOK, submission)
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "Submission fetched successfully",
+		Data:    submission,
+	})
 }
