@@ -371,57 +371,97 @@ func CancelRequest(c echo.Context) error {
 
 func Reject(c echo.Context) error {
 	ctx := c.Request().Context()
+
 	var req dto.Reject
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "invalid request body"})
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "invalid request body",
+		})
 	}
 
 	email := req.Email
 	if email == "" {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "email is required"})
-	}
-	user, ok := c.Get("user").(sqlc.User)
-	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{"error": "user not found"})
-	}
-	userKey := email
-	teamCode, err := redis.RequestManager.Get(ctx, userKey).Result()
-	if err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "no pending join request found"})
-	}
-	teamKey := user.TeamID.String()
-	isMember, err := redis.RequestManager.SIsMember(ctx, teamKey, userKey).Result()
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "internal error"})
-	}
-	if !isMember {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "no pending request from user"})
-	}
-	teamKey = teamCode
-	if err := redis.RequestManager.Del(ctx, userKey).Err(); err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to cancel request"})
-	}
-	if err := redis.RequestManager.SRem(ctx, teamKey, email).Err(); err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to cancel request"})
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "email is required",
+		})
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{"message": "join request cancelled"})
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, &models.Response{
+			Success: false,
+			Message: "user not found",
+		})
+	}
+
+	userKey := email
+
+	teamCode, err := redis.RequestManager.Get(ctx, userKey).Result()
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "no pending join request found",
+		})
+	}
+
+	teamKey := user.TeamID.String()
+
+	isMember, err := redis.RequestManager.SIsMember(ctx, teamKey, userKey).Result()
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "internal error",
+		})
+	}
+
+	if !isMember {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "no pending request from user",
+		})
+	}
+
+	teamKey = teamCode
+
+	if err := redis.RequestManager.Del(ctx, userKey).Err(); err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to cancel request",
+		})
+	}
+
+	if err := redis.RequestManager.SRem(ctx, teamKey, email).Err(); err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to cancel request",
+		})
+	}
+
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "join request rejected",
+	})
 }
+
 
 func GetRequests(c echo.Context) error {
 	ctx := c.Request().Context()
 
 	email, ok := c.Get("email").(string)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{
-			"message": "Unauthorized",
+		return c.JSON(http.StatusUnauthorized, &models.Response{
+			Success: false,
+			Message: "unauthorized",
 		})
 	}
 
 	teamID, err := db.Queries.GetTeamIDByEmail(ctx, email)
 	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"message": "User or team not found",
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Success: false,
+			Message: "user or team not found",
 		})
 	}
 
@@ -430,39 +470,33 @@ func GetRequests(c echo.Context) error {
 		Result()
 
 	if err != nil || len(requestEmails) == 0 {
-		return c.JSON(http.StatusOK, echo.Map{
-			"requests": []echo.Map{},
+		return c.JSON(http.StatusOK, &models.Response{
+			Success: true,
+			Message: "no pending join requests",
+			Data:    []interface{}{},
 		})
 	}
 
-	res := make([]echo.Map, 0, len(requestEmails))
+	res := make([]map[string]interface{}, 0, len(requestEmails))
+
 	for _, reqEmail := range requestEmails {
 		u, err := db.Queries.GetUserByEmail(ctx, reqEmail)
 		if err != nil {
 			continue
 		}
 
-		res = append(res, echo.Map{
+		res = append(res, map[string]interface{}{
 			"id":                  u.ID,
 			"email":               u.Email,
 			"name":                u.Name,
 			"reg_no":              u.RegNo,
-			"phone_no":            u.PhoneNo,
-			"gender":              u.Gender,
-			"github_profile":      u.GithubProfile,
-			"hostel_block":        u.HostelBlock,
-			"room_no":             u.RoomNo,
-			"role":                u.Role,
 			"is_leader":           u.IsLeader,
-			"is_banned":           u.IsBanned,
-			"profile_pic":         u.GithubProfile,
-			"is_profile_complete": u.IsProfileComplete,
-			"team_id":             u.TeamID,
 		})
 	}
-
-	return c.JSON(http.StatusOK, echo.Map{
-		"requests": res,
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "join requests fetched successfully",
+		Data:    res,
 	})
 }
 
