@@ -8,12 +8,12 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
 )
 
 // This function is to generate a pointer for round qualified
@@ -25,36 +25,40 @@ func ptrInt32(v int32) *int32 {
 
 func CreateTeam(c echo.Context) error {
 	var req dto.CreateTeamRequest
+
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"error": err.Error(),
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: err.Error(),
 		})
 	}
-	    user, ok := c.Get("user").(sqlc.User)
-		fmt.Print(user)
-		if !ok {
-			return c.JSON(http.StatusUnauthorized, echo.Map{
-			"error": "User not found",
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, &models.Response{
+			Success: false,
+			Message: "user not found",
 		})
-		}
-		if user.TeamID.Valid{
-			return c.JSON(http.StatusUnauthorized, echo.Map{
-			"error": "User already in team",
+	}
+	if user.TeamID.Valid {
+		return c.JSON(http.StatusUnauthorized, &models.Response{
+			Success: false,
+			Message: "user already in a team",
 		})
-		}
-
-	var team sqlc.Team
-	var err error
-
+	}
+	var (
+		team sqlc.Team
+		err  error
+	)
+	ctx := c.Request().Context()
 	for attempts := 0; attempts < 5; attempts++ {
 		code, genErr := utils.GenerateTeamCode(6)
 		if genErr != nil {
-			return c.JSON(http.StatusInternalServerError, echo.Map{
-				"error": "failed to generate team code",
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Success: false,
+				Message: "failed to generate team code",
 			})
 		}
-
-		team, err = db.Queries.CreateTeam(c.Request().Context(), sqlc.CreateTeamParams{
+		team, err = db.Queries.CreateTeam(ctx, sqlc.CreateTeamParams{
 			ID: pgtype.UUID{
 				Bytes: uuid.New(),
 				Valid: true,
@@ -66,50 +70,81 @@ func CreateTeam(c echo.Context) error {
 			IsBanned:       false,
 			TotalScore:     0,
 		})
-
 		if err == nil {
 			break
 		}
 	}
-   err = db.Queries.MakeLeader(c.Request().Context(), sqlc.MakeLeaderParams{
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to create team",
+		})
+	}
+
+	err = db.Queries.MakeLeader(ctx, sqlc.MakeLeaderParams{
 		TeamID: team.ID,
 		Email:  user.Email,
 	})
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"error": "failed to promote user to leader",
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to promote user to leader",
 		})
 	}
-	if err := utils.ReissueToken(c, user.ID.String(), "leader", user.Email, "access", time.Hour); err != nil {
-			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to update token"})
-		}
 
-	return c.JSON(http.StatusCreated, echo.Map{
-		"name": team.Name,
-		"code": team.Code,
+	if err := utils.ReissueToken(
+		c,
+		user.ID.String(),
+		"leader",
+		user.Email,
+		"access",
+		time.Hour,
+	); err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to update token",
+		})
+	}
+
+	return c.JSON(http.StatusCreated, &models.Response{
+		Success: true,
+		Message: "team created successfully",
+		Data: map[string]interface{}{
+			"name": team.Name,
+			"code": team.Code,
+		},
 	})
 }
+
 
 func GetTeam(c echo.Context) error {
 	uid, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"error": err.Error(),
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: err.Error(),
 		})
 	}
-
 	team, err := db.Queries.GetTeamById(
 		c.Request().Context(),
-		pgtype.UUID{Bytes: uid, Valid: true},
+		pgtype.UUID{
+			Bytes: uid,
+			Valid: true,
+		},
 	)
 	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"error": err.Error(),
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Success: false,
+			Message: err.Error(),
 		})
 	}
-
-	return c.JSON(http.StatusOK, team)
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "team fetched successfully",
+		Data:    team,
+	})
 }
+
 
 func GetAllTeams(c echo.Context) error {
 	teams, err := db.Queries.GetAllTeams(c.Request().Context())
@@ -229,36 +264,67 @@ func JoinTeam(c echo.Context) error {
 
 	email, ok := c.Get("email").(string)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "Unauthorized"})
+		return c.JSON(http.StatusUnauthorized, &models.Response{
+			Success: false,
+			Message: "unauthorized",
+		})
 	}
 
 	var req dto.JoinTeamRequest
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "invalid request"})
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "invalid request",
+		})
 	}
 
 	userKey := email
+
 	teamKey, err := db.Queries.GetTeamIDByCode(ctx, req.TeamCode)
 	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{"error": "team not found"})
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Success: false,
+			Message: "team not found",
+		})
 	}
 
-	teamKeyst := teamKey.String()
+	teamKeyStr := teamKey.String()
 
-	ok, err = redis.RequestManager.SetNX(ctx, userKey, teamKeyst, 30*time.Minute).Result()
+	ok, err = redis.RequestManager.SetNX(
+		ctx,
+		userKey,
+		teamKeyStr,
+		30*time.Minute,
+	).Result()
+
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to process request"})
+		fmt.Printf("Rediserror: %v\n", err)
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to process request",
+		})
 	}
+
 	if !ok {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "you already have a pending join request"})
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "you already have a pending join request",
+		})
 	}
 
-	if err := redis.RequestManager.SAdd(ctx, teamKeyst, email).Err(); err != nil {
+	if err := redis.RequestManager.SAdd(ctx, teamKeyStr, email).Err(); err != nil {
 		redis.RequestManager.Del(ctx, userKey)
-		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to join team"})
+		fmt.Printf("Rediserror: %v\n", err)
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to join team",
+		})
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{"message": "join request sent"})
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "join request sent",
+	})
 }
 
 func CancelRequest(c echo.Context) error {
@@ -266,27 +332,42 @@ func CancelRequest(c echo.Context) error {
 
 	email, ok := c.Get("email").(string)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{"message": "Unauthorized"})
+		return c.JSON(http.StatusUnauthorized, &models.Response{
+			Success: false,
+			Message: "unauthorized",
+		})
 	}
 
 	userKey := email
-	teamCode, err := redis.RequestManager.Get(ctx, userKey).Result()
+
+	teamKey, err := redis.RequestManager.Get(ctx, userKey).Result()
 	if err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "no pending join request found"})
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "no pending join request found",
+		})
 	}
 
-	teamKey := teamCode
-
 	if err := redis.RequestManager.Del(ctx, userKey).Err(); err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to cancel request"})
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to cancel request",
+		})
 	}
 
 	if err := redis.RequestManager.SRem(ctx, teamKey, email).Err(); err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to cancel request"})
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to cancel request",
+		})
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{"message": "join request cancelled"})
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "join request cancelled",
+	})
 }
+
 
 func Reject(c echo.Context) error {
 	ctx := c.Request().Context()
