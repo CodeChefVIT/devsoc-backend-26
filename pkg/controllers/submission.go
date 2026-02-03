@@ -73,7 +73,7 @@ func CreateSubmission(c echo.Context) error {
 		})
 	}
 
-	err = db.Queries.CreateSubmission(ctx, sqlc.CreateSubmissionParams{
+	submission, err := db.Queries.CreateSubmission(ctx, sqlc.CreateSubmissionParams{
 		ID: pgtype.UUID{
 			Bytes: uuid.New(),
 			Valid: true,
@@ -96,6 +96,7 @@ func CreateSubmission(c echo.Context) error {
 	return c.JSON(http.StatusCreated, &models.Response{
 		Success: true,
 		Message: "Submission created successfully",
+		Data:    submission,
 	})
 }
 
@@ -125,7 +126,7 @@ func UpdateSubmission(c echo.Context) error {
 		})
 	}
 
-	err = db.Queries.UpdateSubmission(ctx, sqlc.UpdateSubmissionParams{
+	submission, err := db.Queries.UpdateSubmission(ctx, sqlc.UpdateSubmissionParams{
 		TeamID:     teamID,
 		Title:      req.Title,
 		GithubLink: req.GithubLink,
@@ -142,6 +143,7 @@ func UpdateSubmission(c echo.Context) error {
 	return c.JSON(http.StatusOK, &models.Response{
 		Success: true,
 		Message: "Submission updated successfully",
+		Data:    submission,
 	})
 }
 
