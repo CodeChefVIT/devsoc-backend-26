@@ -717,13 +717,25 @@ func GetTeamMembers(c echo.Context) error {
 	}
 
 	res := make([]map[string]interface{}, 0, len(members))
+	var leader map[string]interface{}
+
 	for _, m := range members {
-		res = append(res, map[string]interface{}{
-			"id":        m.ID,
-			"name":      m.Name,
-			"reg_no":    m.RegNo,
-			"is_leader": m.IsLeader,
-		})
+		member := map[string]interface{}{
+			"id":         m.ID,
+			"name":       m.Name,
+			"reg_no":     m.RegNo,
+			"is_leader":  m.IsLeader,
+		}
+
+		if m.IsLeader {
+			leader = member
+		} else {
+			res = append(res, member)
+		}
+	}
+
+	if leader != nil {
+		res = append([]map[string]interface{}{leader}, res...)
 	}
 
 	return c.JSON(http.StatusOK, &models.Response{
@@ -732,6 +744,7 @@ func GetTeamMembers(c echo.Context) error {
 		Data:    res,
 	})
 }
+
 func MyRequest(c echo.Context) error {
 	ctx := c.Request().Context()
 
