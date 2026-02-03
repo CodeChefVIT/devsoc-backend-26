@@ -10,6 +10,7 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -21,7 +22,10 @@ func CreateComment(c echo.Context) error {
 	var teamUUID pgtype.UUID
 
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()})
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: err.Error(),
+		})
 	}
 
 	ctx := context.Background()
@@ -30,18 +34,33 @@ func CreateComment(c echo.Context) error {
 	if err != nil {
 		switch err {
 		case utils.ErrInvalidTeamID, utils.ErrInvalidRound:
-			return c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()})
+			return c.JSON(http.StatusBadRequest, &models.Response{
+				Success: false,
+				Message: err.Error(),
+			})
 		case utils.ErrTeamNotFound:
-			return c.JSON(http.StatusNotFound, echo.Map{"error": err.Error()})
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Success: false,
+				Message: err.Error(),
+			})
 		case utils.ErrTeamNotQualified:
-			return c.JSON(http.StatusForbidden, echo.Map{"error": err.Error()})
+			return c.JSON(http.StatusForbidden, &models.Response{
+				Success: false,
+				Message: err.Error(),
+			})
 		default:
-			return c.JSON(http.StatusInternalServerError, echo.Map{"error": err.Error()})
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Success: false,
+				Message: "internal server error",
+			})
 		}
 	}
 
 	if len(req.Comment) == 0 {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "comment is required"})
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "comment is required",
+		})
 	}
 
 	exists, err := db.Queries.CommentExistsByRound(ctx, sqlc.CommentExistsByRoundParams{
@@ -51,17 +70,22 @@ func CreateComment(c echo.Context) error {
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return c.JSON(http.StatusNotFound, echo.Map{
-				"error": "comment not found",
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Success: false,
+				Message: "comment not found",
 			})
 		}
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"error": err.Error(),
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: err.Error(),
 		})
 	}
 
 	if exists {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "comment for this round already exists"})
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "comment for this round already exists",
+		})
 	}
 
 	comment, err := db.Queries.CreateComment(ctx, sqlc.CreateCommentParams{
@@ -76,7 +100,10 @@ func CreateComment(c echo.Context) error {
 	})
 
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "failed to create comment" + err.Error()})
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to create comment" + err.Error(),
+		})
 	}
 
 	resp := dto.CommentResponse{
@@ -88,7 +115,11 @@ func CreateComment(c echo.Context) error {
 		CreatedAt: comment.CreatedAt.Time,
 	}
 
-	return c.JSON(http.StatusCreated, echo.Map{"message": "comment created", "comment": resp})
+	return c.JSON(http.StatusCreated, &models.Response{
+		Success: true,
+		Message: "comment created",
+		Data:    resp,
+	})
 }
 
 func GetComment(c echo.Context) error {
@@ -108,8 +139,12 @@ func GetComment(c echo.Context) error {
 		}
 	} else {
 		if err := c.Bind(&req); err != nil {
-			return c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()})
+			return c.JSON(http.StatusBadRequest, &models.Response{
+				Success: false,
+				Message: err.Error(),
+			})
 		}
+
 	}
 
 	ctx := context.Background()
@@ -118,13 +153,25 @@ func GetComment(c echo.Context) error {
 	if err != nil {
 		switch err {
 		case utils.ErrInvalidTeamID, utils.ErrInvalidRound:
-			return c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()})
+			return c.JSON(http.StatusBadRequest, &models.Response{
+				Success: false,
+				Message: err.Error(),
+			})
 		case utils.ErrTeamNotFound:
-			return c.JSON(http.StatusNotFound, echo.Map{"error": err.Error()})
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Success: false,
+				Message: err.Error(),
+			})
 		case utils.ErrTeamNotQualified:
-			return c.JSON(http.StatusForbidden, echo.Map{"error": err.Error()})
+			return c.JSON(http.StatusForbidden, &models.Response{
+				Success: false,
+				Message: err.Error(),
+			})
 		default:
-			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "internal error"})
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Success: false,
+				Message: "internal server error",
+			})
 		}
 	}
 
@@ -135,12 +182,14 @@ func GetComment(c echo.Context) error {
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return c.JSON(http.StatusNotFound, echo.Map{
-				"error": "comment not found",
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Success: false,
+				Message: "comment not found",
 			})
 		}
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"error": err.Error(),
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: err.Error(),
 		})
 	}
 
@@ -153,7 +202,12 @@ func GetComment(c echo.Context) error {
 		CreatedAt: comment.CreatedAt.Time,
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{"message": "comment fetched", "comment": resp})
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "comment fetched",
+		Data:    resp,
+	})
+
 }
 
 func UpdateComment(c echo.Context) error {
@@ -161,7 +215,10 @@ func UpdateComment(c echo.Context) error {
 	var teamUUID pgtype.UUID
 
 	if err := c.Bind(&req); err != nil {
-		return (c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()}))
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: err.Error(),
+		})
 	}
 
 	ctx := context.Background()
@@ -170,18 +227,34 @@ func UpdateComment(c echo.Context) error {
 	if err != nil {
 		switch err {
 		case utils.ErrInvalidTeamID, utils.ErrInvalidRound:
-			return c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()})
+			return c.JSON(http.StatusBadRequest, &models.Response{
+				Success: false,
+				Message: err.Error(),
+			})
 		case utils.ErrTeamNotFound:
-			return c.JSON(http.StatusNotFound, echo.Map{"error": err.Error()})
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Success: false,
+				Message: err.Error(),
+			})
 		case utils.ErrTeamNotQualified:
-			return c.JSON(http.StatusForbidden, echo.Map{"error": err.Error()})
+			return c.JSON(http.StatusForbidden, &models.Response{
+				Success: false,
+				Message: err.Error(),
+			})
 		default:
-			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "internal error"})
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Success: false,
+				Message: "internal server error",
+			})
 		}
 	}
 
 	if len(req.Comment) == 0 {
-		return c.JSON(http.StatusBadRequest, echo.Map{"error": "comment is required"})
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "comment is required",
+		})
+
 	}
 
 	exists, err := db.Queries.CommentExistsByRound(ctx, sqlc.CommentExistsByRoundParams{
@@ -191,17 +264,22 @@ func UpdateComment(c echo.Context) error {
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return c.JSON(http.StatusNotFound, echo.Map{
-				"error": "comment not found",
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Success: false,
+				Message: "comment not found",
 			})
 		}
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"error": "internal server error",
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "internal server error",
 		})
 	}
 
 	if !exists {
-		return c.JSON(http.StatusNotFound, echo.Map{"error": "comment for this round doesn't exist"})
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Success: false,
+			Message: "comment for this round doesn't exist",
+		})
 	}
 
 	updatedComment, err := db.Queries.UpdateComment(ctx, sqlc.UpdateCommentParams{
@@ -211,7 +289,11 @@ func UpdateComment(c echo.Context) error {
 	})
 
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "invalid team id or round number and could not update comment"})
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "invalid team id or round number and could not update comment",
+		})
+
 	}
 
 	resp := dto.CommentResponse{
@@ -223,7 +305,11 @@ func UpdateComment(c echo.Context) error {
 		CreatedAt: updatedComment.CreatedAt.Time,
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{"message": "comment updated", "comment": resp})
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "comment updated",
+		Data:    resp,
+	})
 }
 
 func DeleteComment(c echo.Context) error {
@@ -243,7 +329,10 @@ func DeleteComment(c echo.Context) error {
 		}
 	} else {
 		if err := c.Bind(&req); err != nil {
-			return (c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()}))
+			return c.JSON(http.StatusBadRequest, &models.Response{
+				Success: false,
+				Message: err.Error(),
+			})
 		}
 	}
 
@@ -253,13 +342,25 @@ func DeleteComment(c echo.Context) error {
 	if err != nil {
 		switch err {
 		case utils.ErrInvalidTeamID, utils.ErrInvalidRound:
-			return c.JSON(http.StatusBadRequest, echo.Map{"error": err.Error()})
+			return c.JSON(http.StatusBadRequest, &models.Response{
+				Success: false,
+				Message: err.Error(),
+			})
 		case utils.ErrTeamNotFound:
-			return c.JSON(http.StatusNotFound, echo.Map{"error": err.Error()})
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Success: false,
+				Message: err.Error(),
+			})
 		case utils.ErrTeamNotQualified:
-			return c.JSON(http.StatusForbidden, echo.Map{"error": err.Error()})
+			return c.JSON(http.StatusForbidden, &models.Response{
+				Success: false,
+				Message: err.Error(),
+			})
 		default:
-			return c.JSON(http.StatusInternalServerError, echo.Map{"error": "internal error"})
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Success: false,
+				Message: "internal server error",
+			})
 		}
 	}
 
@@ -270,17 +371,22 @@ func DeleteComment(c echo.Context) error {
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return c.JSON(http.StatusNotFound, echo.Map{
-				"error": "comment not found",
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Success: false,
+				Message: "comment not found",
 			})
 		}
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"error": "internal server error",
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "internal server error",
 		})
 	}
 
 	if !exists {
-		return c.JSON(http.StatusNotFound, echo.Map{"error": "comment for this round doesn't exist"})
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Success: false,
+			Message: "comment for this round doesn't exist",
+		})
 	}
 
 	err = db.Queries.DeleteComment(ctx, sqlc.DeleteCommentParams{
@@ -289,8 +395,15 @@ func DeleteComment(c echo.Context) error {
 	})
 
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"error": "invalid team id or round number and could not delete comment"})
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "could not delete comment",
+		})
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{"message": "comment deleted"})
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "comment deleted",
+	})
+
 }
