@@ -4,43 +4,54 @@ import (
 	"net/http"
 	"strings"
 	"unicode"
+
 	//"time"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
-    
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
+
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/labstack/echo/v4"
 )
-
 
 func GetMe(c echo.Context) error {
 	//ctx := c.Request().Context()
 
 	user, ok := c.Get("user").(sqlc.User)
 	if !ok {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"message": "Failed to fetch user"})
+		return c.JSON(http.StatusUnauthorized, models.Response{
+			Success: false,
+			Message: "Could not find user..",
+		})
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{
-		"id":                  user.ID,
-		"team_id":             user.TeamID,
-		"name":                user.Name,
-		"email":               user.Email,
-		"reg_no":              user.RegNo,
-		"phone_no":            user.PhoneNo,
-		"gender":              user.Gender,
-		"hostel_block":        user.HostelBlock,
-		"room_no":             user.RoomNo,
-		"github_profile":      user.GithubProfile,
-		"residency":           user.Residency,
-		"profile_pic":         user.GithubProfile,
-		"role":                user.Role,
-		"is_profile_complete": user.IsProfileComplete,
-		"is_leader":           user.IsLeader,
-		"is_banned":           user.IsBanned,
+	resp := dto.UserData{
+		ID:                user.ID,
+		TeamID:            user.TeamID,
+		Name:              user.Name,
+		Email:             user.Email,
+		RegNo:             user.RegNo,
+		PhoneNo:           user.PhoneNo,
+		Gender:            user.Gender,
+		HostelBlock:       user.HostelBlock,
+		RoomNo:            user.RoomNo,
+		GithubProfile:     user.GithubProfile,
+		Residency:         user.Residency,
+		ProfilePic:        user.GoogleProfilePic,
+		Role:              user.Role,
+		IsProfileComplete: user.IsProfileComplete,
+		IsLeader:          user.IsLeader,
+		IsBanned:          user.IsBanned,
+	}
+
+	return c.JSON(http.StatusOK, models.Response{
+		Success: true,
+		Message: "User fetched",
+		Data:    resp,
 	})
+
 }
 
 func CompleteProfile(c echo.Context) error {
@@ -48,7 +59,10 @@ func CompleteProfile(c echo.Context) error {
 
 	var req dto.CompleteProfileRequest
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{"message": "Invalid request payload"})
+		return c.JSON(http.StatusBadRequest, models.Response{
+			Success: false,
+			Message: "Invalid request payload",
+		})
 	}
 
 	req.RegNo = strings.ToUpper(strings.TrimSpace(req.RegNo))
@@ -56,7 +70,6 @@ func CompleteProfile(c echo.Context) error {
 	req.Residency = strings.ToLower(strings.TrimSpace(req.Residency))
 	req.HostelBlock = strings.ToUpper(strings.TrimSpace(req.HostelBlock))
 
-	
 	req.PhoneNo = strings.TrimSpace(req.PhoneNo)
 	req.PhoneNo = strings.Map(func(r rune) rune {
 		if unicode.IsDigit(r) {
@@ -66,26 +79,41 @@ func CompleteProfile(c echo.Context) error {
 	}, req.PhoneNo)
 
 	if err := utils.Validate.Struct(req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{"message": "Invalid request data"})
+		return c.JSON(http.StatusBadRequest, models.Response{
+			Success: false,
+			Message: "Invalid request data",
+		})
 	}
 
 	if req.Residency == "hosteller" {
 		if req.HostelBlock == "" || req.RoomNo <= 0 {
-			return c.JSON(http.StatusBadRequest, echo.Map{"message": "Hostel block and room number required for hostellers"})
+			return c.JSON(http.StatusBadRequest, models.Response{
+				Success: false,
+				Message: "Hostel block and room number required for hostellers",
+			})
 		}
 	} else if req.Residency != "dayscholar" {
-		return c.JSON(http.StatusBadRequest, echo.Map{"message": "residency must be one of hosteller or dayscholar"})
+		return c.JSON(http.StatusBadRequest, models.Response{
+			Success: false,
+			Message: "Residency must be either hosteller or dayscholar",
+		})
 	}
 
 	user, ok := c.Get("user").(sqlc.User)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{"error": "User not found"})
+		return c.JSON(http.StatusUnauthorized, models.Response{
+			Success: false,
+			Message: "User not found",
+		})
 	}
 
 	regNo := req.RegNo
 	existing, err := db.Queries.GetUserByRegNo(ctx, &regNo)
 	if err == nil && existing.ID != user.ID {
-		return c.JSON(http.StatusConflict, echo.Map{"message": "Registration number already in use"})
+		return c.JSON(http.StatusConflict, models.Response{
+			Success: false,
+			Message: "Registration number already in use",
+		})
 	}
 
 	phone := req.PhoneNo
@@ -104,21 +132,27 @@ func CompleteProfile(c echo.Context) error {
 
 	namePtr := user.Name
 	err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
-		Email:       user.Email,
-		Name:        namePtr,
-		RegNo:       &regNo,
-		PhoneNo:     &phone,
-		Gender:      &gender,
-		Residency:   &req.Residency,
-		HostelBlock: hostel,
-		RoomNo:      room,
+		Email:         user.Email,
+		Name:          namePtr,
+		RegNo:         &regNo,
+		PhoneNo:       &phone,
+		Gender:        &gender,
+		Residency:     &req.Residency,
+		HostelBlock:   hostel,
+		RoomNo:        room,
 		GithubProfile: &ghub,
 	})
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"message": "Failed to complete profile"})
+		return c.JSON(http.StatusInternalServerError, models.Response{
+			Success: false,
+			Message: "Failed to complete profile",
+		})
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{"message": "Profile completed successfully"})
+	return c.JSON(http.StatusOK, models.Response{
+		Success: true,
+		Message: "Profile completed successfully",
+	})
 }
 
 func UpdateProfile(c echo.Context) error {
@@ -126,7 +160,10 @@ func UpdateProfile(c echo.Context) error {
 
 	var req dto.CompleteProfileRequest
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{"message": "Invalid request payload"})
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "Invalid request payload",
+		})
 	}
 
 	req.RegNo = strings.ToUpper(strings.TrimSpace(req.RegNo))
@@ -144,27 +181,42 @@ func UpdateProfile(c echo.Context) error {
 	}, req.PhoneNo)
 
 	if err := utils.Validate.Struct(req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{"message": "Invalid request data"})
+		return c.JSON(http.StatusBadRequest, models.Response{
+			Success: false,
+			Message: "Invalid request data",
+		})
 	}
 
 	// Conditional validation: hostel fields required only for hostellers
 	if req.Residency == "hosteller" {
 		if req.HostelBlock == "" || req.RoomNo <= 0 {
-			return c.JSON(http.StatusBadRequest, echo.Map{"message": "Hostel block and room number required for hostellers"})
+			return c.JSON(http.StatusBadRequest, models.Response{
+				Success: false,
+				Message: "Hostel block and room number required for hostellers",
+			})
 		}
 	} else if req.Residency != "dayscholar" {
-		return c.JSON(http.StatusBadRequest, echo.Map{"message": "residency must be one of hosteller or dayscholar"})
+		return c.JSON(http.StatusBadRequest, models.Response{
+			Success: false,
+			Message: "Residency must be either hosteller or dayscholar",
+		})
 	}
 
 	user, ok := c.Get("user").(sqlc.User)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{"error": "User not found"})
+		return c.JSON(http.StatusUnauthorized, models.Response{
+			Success: false,
+			Message: "User not found",
+		})
 	}
 
 	regNo := req.RegNo
 	existing, err := db.Queries.GetUserByRegNo(ctx, &regNo)
 	if err == nil && existing.ID != user.ID {
-		return c.JSON(http.StatusConflict, echo.Map{"message": "Registration number already in use"})
+		return c.JSON(http.StatusConflict, models.Response{
+			Success: false,
+			Message: "Registration number already in use",
+		})
 	}
 
 	phone := req.PhoneNo
@@ -183,19 +235,26 @@ func UpdateProfile(c echo.Context) error {
 
 	namePtr := user.Name
 	err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
-		Email:       user.Email,
-		Name:        namePtr,
-		RegNo:       &regNo,
-		PhoneNo:     &phone,
-		Gender:      &gender,
-		Residency:   &req.Residency,
-		HostelBlock: hostel,
-		RoomNo:      room,
+		Email:         user.Email,
+		Name:          namePtr,
+		RegNo:         &regNo,
+		PhoneNo:       &phone,
+		Gender:        &gender,
+		Residency:     &req.Residency,
+		HostelBlock:   hostel,
+		RoomNo:        room,
 		GithubProfile: &ghub,
 	})
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"message": "Failed to edit profile"})
+		return c.JSON(http.StatusInternalServerError, models.Response{
+			Success: false,
+			Message: "Failed to edit profile",
+		})
+
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{"message": "Profile edited successfully"})
+	return c.JSON(http.StatusOK, models.Response{
+		Success: true,
+		Message: "Profile edited successfully",
+	})
 }
