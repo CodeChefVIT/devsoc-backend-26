@@ -33,7 +33,7 @@ type UserData struct {
 	HostelBlock       *string     `json:"hostel_block"`
 	RoomNo            *int32      `json:"room_no"`
 	GithubProfile     *string     `json:"github_profile"`
-	Residency         *string     `json:"residency"`
+	Residency         string      `json:"residency"`
 	ProfilePic        *string     `json:"profile_pic"`
 	Role              string      `json:"role"`
 	IsProfileComplete bool        `json:"is_profile_complete"`
