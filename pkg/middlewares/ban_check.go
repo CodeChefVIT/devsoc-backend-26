@@ -14,18 +14,14 @@ func CheckUserBan(next echo.HandlerFunc) echo.HandlerFunc {
 		user, ok := c.Get("user").(sqlc.User)
 		if !ok {
 			return c.JSON(http.StatusUnauthorized, &models.Response{
-				Status: "fail",
-				Data: map[string]string{
-					"message": "Jwt is invalid or missing",
-				},
+				Success: false,
+				Message: "Jwt is invalid or missing",
 			})
 		}
 		if user.IsBanned {
 			return c.JSON(http.StatusForbidden, &models.Response{
-				Status: "fail",
-				Data: map[string]string{
-					"message": "User is Banned",
-				},
+				Success: false,
+				Message: "User is banned",
 			})
 		}
 		return next(c)
@@ -37,25 +33,24 @@ func CheckTeamBan(next echo.HandlerFunc) echo.HandlerFunc {
 		user, ok := c.Get("user").(sqlc.User)
 		if !ok {
 			return c.JSON(http.StatusUnauthorized, &models.Response{
-				Status:  "fail",
+				Success: false,
 				Message: "Unauthorised",
 			})
 		}
 
 		team, err := db.Queries.GetTeamById(c.Request().Context(), user.TeamID)
 		if err != nil {
-			return c.JSON(http.StatusNotFound, models.Response{
-				Status:  "fail",
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Success: false,
 				Message: "Team not found",
 			})
 		}
 		if team.IsBanned {
-			return c.JSON(http.StatusForbidden, models.Response{
-				Status:  "fail",
+			return c.JSON(http.StatusForbidden, &models.Response{
+				Success: false,
 				Message: "Team is banned",
 			})
 		}
 		return next(c)
 	}
 }
-
