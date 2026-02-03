@@ -244,7 +244,7 @@ func (q *Queries) ListIdeas(ctx context.Context, arg ListIdeasParams) ([]Idea, e
 	return items, nil
 }
 
-const updateIdea = `-- name: UpdateIdea :exec
+const updateIdea = `-- name: UpdateIdea :one
 UPDATE ideas
 SET
     title = COALESCE($2, title),
@@ -253,6 +253,7 @@ SET
     is_selected = COALESCE($5, is_selected),
     updated_at = NOW()
 WHERE id = $1
+RETURNING id, title, description, track, team_id, is_selected, created_at, updated_at
 `
 
 type UpdateIdeaParams struct {
@@ -263,13 +264,24 @@ type UpdateIdeaParams struct {
 	IsSelected  bool
 }
 
-func (q *Queries) UpdateIdea(ctx context.Context, arg UpdateIdeaParams) error {
-	_, err := q.db.Exec(ctx, updateIdea,
+func (q *Queries) UpdateIdea(ctx context.Context, arg UpdateIdeaParams) (Idea, error) {
+	row := q.db.QueryRow(ctx, updateIdea,
 		arg.ID,
 		arg.Title,
 		arg.Description,
 		arg.Track,
 		arg.IsSelected,
 	)
-	return err
+	var i Idea
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Description,
+		&i.Track,
+		&i.TeamID,
+		&i.IsSelected,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
