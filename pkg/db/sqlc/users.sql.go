@@ -25,16 +25,16 @@ func (q *Queries) BanUser(ctx context.Context, email string) error {
 const completeUserProfile = `-- name: CompleteUserProfile :exec
 UPDATE users
 SET
-	name = $2,
-	reg_no = $3,
-	phone_no = $4,
-	gender = $5,
-	residency = COALESCE($6, residency),
-	hostel_block = $7,
-	room_no = $8,
-	github_profile = $9,
-	is_profile_complete = TRUE,
-	updated_at = now()
+  name = $2,
+  reg_no = $3,
+  phone_no = $4,
+  gender = $5,
+  residency = COALESCE($6, residency),
+  hostel_block = $7,
+  room_no = $8,
+  github_profile = $9,
+  is_profile_complete = TRUE,
+  updated_at = now()
 WHERE email = $1
 `
 
@@ -44,7 +44,7 @@ type CompleteUserProfileParams struct {
 	RegNo         *string
 	PhoneNo       *string
 	Gender        *string
-	Residency     *string
+	Residency     string
 	HostelBlock   *string
 	RoomNo        *int32
 	GithubProfile *string
@@ -69,23 +69,28 @@ const createUser = `-- name: CreateUser :exec
 INSERT INTO users (
   id,
   email,
-	google_id,
-	google_profile_pic,
+  google_id,
+  google_profile_pic,
   is_profile_complete
 ) VALUES (
-	$1, $2, $3, $4, false
+  $1, $2, $3, $4, false
 )
 `
 
 type CreateUserParams struct {
-	ID       pgtype.UUID
-	Email    string
-	GoogleID *string
+	ID               pgtype.UUID
+	Email            string
+	GoogleID         *string
 	GoogleProfilePic *string
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
-	_, err := q.db.Exec(ctx, createUser, arg.ID, arg.Email, arg.GoogleID, arg.GoogleProfilePic)
+	_, err := q.db.Exec(ctx, createUser,
+		arg.ID,
+		arg.Email,
+		arg.GoogleID,
+		arg.GoogleProfilePic,
+	)
 	return err
 }
 
@@ -145,15 +150,15 @@ type GetAllUsersRow struct {
 	PhoneNo           *string
 	RegNo             *string
 	Gender            *string
-	Residency         *string
+	Residency         string
 	HostelBlock       *string
 	RoomNo            *int32
 	GithubProfile     *string
+	GoogleID          *string
+	GoogleProfilePic  *string
 	Role              string
 	IsLeader          bool
 	IsBanned          bool
-	GoogleID          *string
-	GoogleProfilePic  *string
 	IsProfileComplete bool
 	RoundQualified    *int32
 }
@@ -229,10 +234,10 @@ func (q *Queries) GetTeamIDByUID(ctx context.Context, dollar_1 pgtype.UUID) (pgt
 }
 
 const getTeamLeaderByID = `-- name: GetTeamLeaderByID :one
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_banned, is_profile_complete, created_at, updated_at
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, residency, role, is_leader, is_banned, is_profile_complete, google_id, google_profile_pic, created_at, updated_at
 FROM users
 WHERE team_id = $1::uuid
-	AND is_leader = true
+  AND is_leader = true
 `
 
 func (q *Queries) GetTeamLeaderByID(ctx context.Context, dollar_1 pgtype.UUID) (User, error) {
@@ -249,10 +254,13 @@ func (q *Queries) GetTeamLeaderByID(ctx context.Context, dollar_1 pgtype.UUID) (
 		&i.HostelBlock,
 		&i.RoomNo,
 		&i.GithubProfile,
+		&i.Residency,
 		&i.Role,
 		&i.IsLeader,
 		&i.IsBanned,
 		&i.IsProfileComplete,
+		&i.GoogleID,
+		&i.GoogleProfilePic,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -260,7 +268,7 @@ func (q *Queries) GetTeamLeaderByID(ctx context.Context, dollar_1 pgtype.UUID) (
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_banned, is_profile_complete, created_at, updated_at FROM users WHERE email = $1
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, residency, role, is_leader, is_banned, is_profile_complete, google_id, google_profile_pic, created_at, updated_at FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -277,10 +285,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.HostelBlock,
 		&i.RoomNo,
 		&i.GithubProfile,
+		&i.Residency,
 		&i.Role,
 		&i.IsLeader,
 		&i.IsBanned,
 		&i.IsProfileComplete,
+		&i.GoogleID,
+		&i.GoogleProfilePic,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -288,7 +299,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 }
 
 const getUserByRegNo = `-- name: GetUserByRegNo :one
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_banned, is_profile_complete, created_at, updated_at
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, residency, role, is_leader, is_banned, is_profile_complete, google_id, google_profile_pic, created_at, updated_at
 FROM users
 WHERE reg_no = $1
 `
@@ -307,10 +318,13 @@ func (q *Queries) GetUserByRegNo(ctx context.Context, regNo *string) (User, erro
 		&i.HostelBlock,
 		&i.RoomNo,
 		&i.GithubProfile,
+		&i.Residency,
 		&i.Role,
 		&i.IsLeader,
 		&i.IsBanned,
 		&i.IsProfileComplete,
+		&i.GoogleID,
+		&i.GoogleProfilePic,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -331,7 +345,7 @@ func (q *Queries) GetUserIDByEmail(ctx context.Context, email string) (pgtype.UU
 }
 
 const getUsersByGender = `-- name: GetUsersByGender :many
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_banned, is_profile_complete, created_at, updated_at FROM users WHERE gender = $1
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, residency, role, is_leader, is_banned, is_profile_complete, google_id, google_profile_pic, created_at, updated_at FROM users WHERE gender = $1
 `
 
 func (q *Queries) GetUsersByGender(ctx context.Context, gender *string) ([]User, error) {
@@ -354,10 +368,13 @@ func (q *Queries) GetUsersByGender(ctx context.Context, gender *string) ([]User,
 			&i.HostelBlock,
 			&i.RoomNo,
 			&i.GithubProfile,
+			&i.Residency,
 			&i.Role,
 			&i.IsLeader,
 			&i.IsBanned,
 			&i.IsProfileComplete,
+			&i.GoogleID,
+			&i.GoogleProfilePic,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -453,8 +470,6 @@ func (q *Queries) MakeLeader(ctx context.Context, arg MakeLeaderParams) error {
 	return err
 }
 
-// markUserAsVerified removed: `is_verified` column no longer exists
-
 const swapLeader = `-- name: SwapLeader :one
 WITH new_leader AS (
   SELECT id
@@ -485,9 +500,9 @@ updated AS (
       OR id = (SELECT id FROM new_leader)
     )
     AND EXISTS (SELECT 1 FROM new_leader)
-	RETURNING id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_banned, is_profile_complete, created_at, updated_at
+  RETURNING id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, residency, role, is_leader, is_banned, is_profile_complete, google_id, google_profile_pic, created_at, updated_at
 )
-SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, role, is_leader, is_banned, is_profile_complete, created_at, updated_at FROM updated
+SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, residency, role, is_leader, is_banned, is_profile_complete, google_id, google_profile_pic, created_at, updated_at FROM updated
 `
 
 type SwapLeaderRow struct {
@@ -501,10 +516,13 @@ type SwapLeaderRow struct {
 	HostelBlock       *string
 	RoomNo            *int32
 	GithubProfile     *string
+	Residency         string
 	Role              string
 	IsLeader          bool
 	IsBanned          bool
 	IsProfileComplete bool
+	GoogleID          *string
+	GoogleProfilePic  *string
 	CreatedAt         pgtype.Timestamptz
 	UpdatedAt         pgtype.Timestamptz
 }
@@ -523,10 +541,13 @@ func (q *Queries) SwapLeader(ctx context.Context, dollar_1 pgtype.UUID) (SwapLea
 		&i.HostelBlock,
 		&i.RoomNo,
 		&i.GithubProfile,
+		&i.Residency,
 		&i.Role,
 		&i.IsLeader,
 		&i.IsBanned,
 		&i.IsProfileComplete,
+		&i.GoogleID,
+		&i.GoogleProfilePic,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

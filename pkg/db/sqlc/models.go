@@ -87,10 +87,10 @@ type User struct {
 	PhoneNo           *string
 	RegNo             *string
 	Gender            *string
-	Residency         *string
 	HostelBlock       *string
 	RoomNo            *int32
 	GithubProfile     *string
+	Residency         string
 	Role              string
 	IsLeader          bool
 	IsBanned          bool
