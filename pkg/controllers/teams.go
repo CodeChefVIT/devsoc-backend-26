@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/labstack/echo/v4"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
 )
 
 // This function is to generate a pointer for round qualified
@@ -595,3 +596,27 @@ func GetTeamMembers(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, res)
 }
+func MyRequest(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	email, ok := c.Get("email").(string)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, echo.Map{
+			"pending": false,
+		})
+	}
+
+	_, err := redis.RequestManager.Get(ctx, email).Result()
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+				Success: false,
+				Message: "no pending request found",
+			})
+	}
+
+	return c.JSON(http.StatusOK, &models.Response{
+				Success: true,
+				Message: "pending request found",
+			})
+}
+
