@@ -15,7 +15,10 @@ import (
 func GetLogs(c echo.Context) error {
 	logs, err := db.Queries.GetRecentLogs(c.Request().Context(), 1000)
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "failed to fetch logs"})
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to fetch logs",
+		})
 	}
 
 	var resp []dto.Log
@@ -42,7 +45,10 @@ func GetLogs(c echo.Context) error {
 		})
 	}
 
-	return c.JSON(http.StatusOK, resp)
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Data:    resp,
+	})
 }
 
 func GetLog(c echo.Context) error {
@@ -51,7 +57,7 @@ func GetLog(c echo.Context) error {
 
 	if query == "" {
 		return c.JSON(http.StatusBadRequest, &models.Response{
-			Status:  "fail",
+			Success: false,
 			Message: "The search query is required to search the logs!",
 		})
 	}
@@ -60,11 +66,14 @@ func GetLog(c echo.Context) error {
 
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, &models.Response{
-			Status:  "fail",
-			Message: err.Error(),
+			Success: false,
+			Message: "Could not search for logs in elastic client",
 		})
 	}
 
-	return c.JSON(http.StatusOK, logs)
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Data:    logs,
+	})
 
 }
