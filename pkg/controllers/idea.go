@@ -86,7 +86,7 @@ func CreateIdea(c echo.Context) error {
 		})
 	}
 
-	_, err = db.Queries.CreateIdea(ctx, sqlc.CreateIdeaParams{
+	idea, err := db.Queries.CreateIdea(ctx, sqlc.CreateIdeaParams{
 		ID: pgtype.UUID{
 			Bytes: uuid.New(),
 			Valid: true,
@@ -107,6 +107,7 @@ func CreateIdea(c echo.Context) error {
 	return c.JSON(http.StatusOK, &models.Response{
 		Success: true,
 		Message: "Idea created successfully!",
+		Data:    idea,
 	})
 }
 
@@ -179,7 +180,7 @@ func UpdateIdea(c echo.Context) error {
 		})
 	}
 
-	err = db.Queries.UpdateIdea(ctx, sqlc.UpdateIdeaParams{
+	idea, err := db.Queries.UpdateIdea(ctx, sqlc.UpdateIdeaParams{
 		ID:          req.ID,
 		Title:       req.Title,
 		Description: req.Description,
@@ -196,6 +197,7 @@ func UpdateIdea(c echo.Context) error {
 	return c.JSON(http.StatusOK, &models.Response{
 		Success: true,
 		Message: "Idea updated successfully",
+		Data:    idea,
 	})
 }
 

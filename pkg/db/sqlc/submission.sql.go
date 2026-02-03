@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const createSubmission = `-- name: CreateSubmission :exec
+const createSubmission = `-- name: CreateSubmission :one
 INSERT INTO submission (
     id,
     title,
@@ -24,6 +24,7 @@ INSERT INTO submission (
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8
 )
+RETURNING id, title, description, track, github_link, figma_link, other_link, team_id, created_at
 `
 
 type CreateSubmissionParams struct {
@@ -37,8 +38,8 @@ type CreateSubmissionParams struct {
 	TeamID      pgtype.UUID
 }
 
-func (q *Queries) CreateSubmission(ctx context.Context, arg CreateSubmissionParams) error {
-	_, err := q.db.Exec(ctx, createSubmission,
+func (q *Queries) CreateSubmission(ctx context.Context, arg CreateSubmissionParams) (Submission, error) {
+	row := q.db.QueryRow(ctx, createSubmission,
 		arg.ID,
 		arg.Title,
 		arg.Description,
@@ -48,7 +49,19 @@ func (q *Queries) CreateSubmission(ctx context.Context, arg CreateSubmissionPara
 		arg.OtherLink,
 		arg.TeamID,
 	)
-	return err
+	var i Submission
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Description,
+		&i.Track,
+		&i.GithubLink,
+		&i.FigmaLink,
+		&i.OtherLink,
+		&i.TeamID,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const getAllSubmissions = `-- name: GetAllSubmissions :many
@@ -121,7 +134,7 @@ func (q *Queries) Submission(ctx context.Context, teamID pgtype.UUID) (bool, err
 	return exists, err
 }
 
-const updateSubmission = `-- name: UpdateSubmission :exec
+const updateSubmission = `-- name: UpdateSubmission :one
 UPDATE submission
 SET
     title = $1,
@@ -129,6 +142,7 @@ SET
     figma_link = $3,
     other_link = $4
 WHERE team_id = $5
+RETURNING id, title, description, track, github_link, figma_link, other_link, team_id, created_at
 `
 
 type UpdateSubmissionParams struct {
@@ -139,13 +153,25 @@ type UpdateSubmissionParams struct {
 	TeamID     pgtype.UUID
 }
 
-func (q *Queries) UpdateSubmission(ctx context.Context, arg UpdateSubmissionParams) error {
-	_, err := q.db.Exec(ctx, updateSubmission,
+func (q *Queries) UpdateSubmission(ctx context.Context, arg UpdateSubmissionParams) (Submission, error) {
+	row := q.db.QueryRow(ctx, updateSubmission,
 		arg.Title,
 		arg.GithubLink,
 		arg.FigmaLink,
 		arg.OtherLink,
 		arg.TeamID,
 	)
-	return err
+	var i Submission
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Description,
+		&i.Track,
+		&i.GithubLink,
+		&i.FigmaLink,
+		&i.OtherLink,
+		&i.TeamID,
+		&i.CreatedAt,
+	)
+	return i, err
 }

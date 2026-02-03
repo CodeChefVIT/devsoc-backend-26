@@ -18,7 +18,7 @@ SELECT EXISTS (
     WHERE team_id = $1
 );
 
--- name: UpdateIdea :exec
+-- name: UpdateIdea :one
 UPDATE ideas
 SET
     title = COALESCE($2, title),
@@ -26,7 +26,8 @@ SET
     track = COALESCE($4, track),
     is_selected = COALESCE($5, is_selected),
     updated_at = NOW()
-WHERE id = $1;
+WHERE id = $1
+RETURNING *;
 
 -- name: GetIdeaByTeamID :one
 SELECT id, title, track, description
