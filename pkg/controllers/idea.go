@@ -1,6 +1,5 @@
 package controllers
 
-
 import (
 	"net/http"
 	"strconv"
@@ -8,6 +7,7 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/models"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -15,71 +15,78 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-
 func CreateIdea(c echo.Context) error {
 	ctx := c.Request().Context()
 
 	email, ok := c.Get("email").(string)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{
-			"message": "Unauthorized",
+		return c.JSON(http.StatusUnauthorized, &models.Response{
+			Success: false,
+			Message: "Unauthorized",
 		})
 	}
-	
-	user,err := db.Queries.GetUserByEmail(ctx,email)
+
+	user, err := db.Queries.GetUserByEmail(ctx, email)
 	if err != nil {
-		return c.JSON(http.StatusNotFound,echo.Map{
-			"message":"User does not exits",
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Success: false,
+			Message: "User does not exits",
 		})
 	}
-	
+
 	if !user.IsLeader {
-		return c.JSON(http.StatusNotFound,echo.Map{
-			"message":"Only team leaders can create ideas",
+		return c.JSON(http.StatusForbidden, &models.Response{
+			Success: false,
+			Message: "Only team leaders can create ideas",
 		})
 	}
 
 	var req dto.CreateIdeaRequest
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "Invalid request",
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "Invalid request",
 		})
 	}
 
 	isSelected := false
 	isSelected = req.IsSelected
-	
+
 	if errors := utils.IdeaCreateVal(
 		req.Title,
 		req.Description,
 		req.Track,
 	); len(errors) > 0 {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": errors,
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "Validation failed",
 		})
 	}
 
 	teamID, err := db.Queries.GetTeamIDByEmail(ctx, email)
 	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"message": "User or team not found",
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Success: false,
+			Message: "User or team not found",
 		})
 	}
 
 	exists, err := db.Queries.Ideas(ctx, teamID)
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Internal error",
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "Internal error",
 		})
 	}
 
 	if exists {
-		return c.JSON(http.StatusConflict, echo.Map{
-			"message": "Idea already exists for this team",
+		return c.JSON(http.StatusConflict, &models.Response{
+			Success: false,
+			Message: "Idea already exists for this team",
 		})
 	}
 
-	_,err = db.Queries.CreateIdea(ctx, sqlc.CreateIdeaParams{
+	idea, err := db.Queries.CreateIdea(ctx, sqlc.CreateIdeaParams{
 		ID: pgtype.UUID{
 			Bytes: uuid.New(),
 			Valid: true,
@@ -91,44 +98,51 @@ func CreateIdea(c echo.Context) error {
 		IsSelected:  isSelected,
 	})
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Failed to create idea",
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "Failed to create idea",
 		})
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{
-		"message": "Idea created successfully!",
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "Idea created successfully!",
+		Data:    idea,
 	})
 }
-
 
 func UpdateIdea(c echo.Context) error {
 	ctx := c.Request().Context()
 
 	email, ok := c.Get("email").(string)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{
-			"message": "Unauthorized",
+		return c.JSON(http.StatusUnauthorized, &models.Response{
+			Success: false,
+			Message: "Unauthorized",
 		})
+
 	}
 
 	user, err := db.Queries.GetUserByEmail(ctx, email)
 	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"message": "User does not exist",
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Success: false,
+			Message: "User does not exist",
 		})
 	}
 
 	if !user.IsLeader {
-		return c.JSON(http.StatusForbidden, echo.Map{
-			"message": "Only team leaders can update ideas",
+		return c.JSON(http.StatusForbidden, &models.Response{
+			Success: false,
+			Message: "Only team leaders can update ideas",
 		})
 	}
 
 	var req dto.UpdateIdeaRequest
 	if err := c.Bind(&req); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "Invalid request body",
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "Invalid request body",
 		})
 	}
 
@@ -137,65 +151,73 @@ func UpdateIdea(c echo.Context) error {
 		req.Description,
 		req.Track,
 	); len(errors) > 0 {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": errors,
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "Validation failed",
 		})
 	}
 
 	teamID, err := db.Queries.GetTeamIDByEmail(ctx, email)
 	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"message": "User or team not found",
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Success: false,
+			Message: "User or team not found",
 		})
 	}
 
 	exists, err := db.Queries.Ideas(ctx, teamID)
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Internal server error",
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "Internal server error",
 		})
 	}
 
 	if !exists {
-		return c.JSON(http.StatusConflict, echo.Map{
-			"message": "Idea does not exist",
+		return c.JSON(http.StatusConflict, &models.Response{
+			Success: false,
+			Message: "Idea does not exist",
 		})
 	}
 
-	err = db.Queries.UpdateIdea(ctx, sqlc.UpdateIdeaParams{
-		ID:          req.ID, 
+	idea, err := db.Queries.UpdateIdea(ctx, sqlc.UpdateIdeaParams{
+		ID:          req.ID,
 		Title:       req.Title,
 		Description: req.Description,
 		Track:       req.Track,
 		IsSelected:  req.IsSelected,
 	})
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Failed to update idea",
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "Failed to update idea",
 		})
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{
-		"message": "Idea updated successfully",
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "Idea updated successfully",
+		Data:    idea,
 	})
 }
-
-
 
 func GetallIdeas(c echo.Context) error {
 	ctx := c.Request().Context()
 
 	email, ok := c.Get("email").(string)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{
-			"message": "Unauthorized",
+		return c.JSON(http.StatusUnauthorized, &models.Response{
+			Success: false,
+			Message: "Unauthorized",
 		})
+
 	}
 
 	teamID, err := db.Queries.GetTeamIDByEmail(ctx, email)
 	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"message": "Please join a team or create one",
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Success: false,
+			Message: "Please join a team or create one",
 		})
 	}
 
@@ -213,13 +235,16 @@ func GetallIdeas(c echo.Context) error {
 
 	ideas, err := db.Queries.GetAllIdeas(ctx, params)
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Failed to fetch ideas",
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "Failed to fetch ideas",
 		})
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{
-		"ideas": ideas,
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "Ideas fetched successfully",
+		Data:    ideas,
 	})
 }
 
@@ -228,33 +253,40 @@ func GetIdea(c echo.Context) error {
 
 	ideaIDStr := c.Param("id")
 	if ideaIDStr == "" {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "Idea id is required",
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "Idea ID is required",
 		})
+
 	}
 
 	var ideaID pgtype.UUID
 	if err := ideaID.Scan(ideaIDStr); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "invalid Idea id",
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "Invalid Idea ID",
 		})
 	}
 
 	idea, err := db.Queries.GetIdea(ctx, ideaID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return c.JSON(http.StatusNotFound, echo.Map{
-				"message": "Idea not found",
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Success: false,
+				Message: "Idea not found",
 			})
 		}
 
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Failed to fetch idea",
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "Failed to fetch idea",
 		})
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{
-		"idea": idea,
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "Idea fetched",
+		Data:    idea,
 	})
 }
 
@@ -263,33 +295,37 @@ func GetIdeaByTeamID(c echo.Context) error {
 
 	email, ok := c.Get("email").(string)
 	if !ok {
-		return c.JSON(http.StatusUnauthorized, echo.Map{
-			"message": "Unauthorized",
+		return c.JSON(http.StatusUnauthorized, &models.Response{
+			Success: false,
+			Message: "Unauthorized",
 		})
 	}
 
 	teamID, err := db.Queries.GetTeamIDByEmail(ctx, email)
 	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"message": "Please join a team or create one",
+		return c.JSON(http.StatusNotFound, &models.Response{
+			Success: false,
+			Message: "Please join a team or create one",
 		})
 	}
 
 	idea, err := db.Queries.GetIdeaByTeamID(ctx, teamID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return c.JSON(http.StatusNotFound, echo.Map{
-				"message": "Idea not found for this team",
+			return c.JSON(http.StatusNotFound, &models.Response{
+				Success: false,
+				Message: "Idea not found for this team",
 			})
 		}
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"message": "Failed to fetch idea",
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "Failed to fetch idea",
 		})
 	}
 
-	return c.JSON(http.StatusOK, echo.Map{
-		"idea": idea,
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "Idea fetched successfully",
+		Data:    idea,
 	})
 }
-
-

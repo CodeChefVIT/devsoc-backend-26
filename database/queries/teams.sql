@@ -73,7 +73,6 @@ SELECT
   github_profile,
   role,
   is_leader,
-  is_verified,
   is_banned,
   is_profile_complete,
   created_at,
