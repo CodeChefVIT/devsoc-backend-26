@@ -3,7 +3,7 @@ package utils
 import (
 	"encoding/csv"
 	"errors"
-	//"fmt"
+	"fmt"
 	"log"
 	"regexp"
 	"strconv"
@@ -41,21 +41,35 @@ func FormatValidationErrors(err error) []string {
 	for _, e := range ve {
 		switch e.Tag() {
 		case "regno":
-			msgs = append(msgs," must be in format 24ABC1234")
+			msgs = append(msgs, fmt.Sprintf("%s must be in format 24ABC1234", e.Field()))
 		case "required":
-			msgs = append(msgs," field is required")
+			msgs = append(msgs, fmt.Sprintf("%s field is required", e.Field()))
 		case "email":
-			msgs = append(msgs, "field is invalid email format")
+			msgs = append(msgs, fmt.Sprintf("%s field is invalid email format", e.Field()))
 		case "endswith":
-			msgs = append(msgs, "field must end with @vitstudent.ac.in")
+			msgs = append(msgs, fmt.Sprintf("%s field must end with @vitstudent.ac.in", e.Field()))
 		case "url":
-			msgs = append(msgs," field is invalid URL format")
+			msgs = append(msgs, fmt.Sprintf("%s field is invalid URL format", e.Field()))
 		case "len":
-			msgs = append(msgs," field is invalid length")
+			msgs = append(msgs, fmt.Sprintf("%s field is invalid length", e.Field()))
 		case "alphanum":
-			msgs = append(msgs," field must contain only letters or numbers")
+			msgs = append(msgs, fmt.Sprintf("%s field must contain only letters or numbers", e.Field()))
+		case "numeric":
+			msgs = append(msgs, fmt.Sprintf("%s field must be numeric", e.Field()))
+		case "oneof":
+			msgs = append(msgs, fmt.Sprintf("%s field has invalid value", e.Field()))
+		case "uppercase":
+			msgs = append(msgs, fmt.Sprintf("%s field must be uppercase", e.Field()))
+		case "gt":
+			msgs = append(msgs, fmt.Sprintf("%s field must be greater than 0", e.Field()))
+		case "gte":
+			msgs = append(msgs, fmt.Sprintf("%s field must be greater than or equal to 0", e.Field()))
+		case "min":
+			msgs = append(msgs, fmt.Sprintf("%s field is too small", e.Field()))
+		case "max":
+			msgs = append(msgs, fmt.Sprintf("%s field is too large", e.Field()))
 		default:
-			msgs = append(msgs," field is invalid")
+			msgs = append(msgs, fmt.Sprintf("%s field is invalid", e.Field()))
 		}
 	}
 
