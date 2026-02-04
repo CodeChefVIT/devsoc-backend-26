@@ -41,12 +41,14 @@ type GoogleUserInfo struct {
 // GoogleOAuth accepts an ID token from the client, verifies it with Google,
 // then creates or fetches a user and issues backend JWT cookies.
 func GoogleOAuth(c echo.Context) error {
+
 	var req struct {
 		IDToken string `json:"id_token"`
 	}
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, echo.Map{"status": "failed", "error": "invalid request"})
 	}
+	fmt.Println("ID TOKEN:", req.IDToken)
 	if req.IDToken == "" {
 		return c.JSON(http.StatusBadRequest, echo.Map{"status": "failed", "error": "id_token required"})
 	}
@@ -82,19 +84,19 @@ func GoogleOAuth(c echo.Context) error {
 	ctx := c.Request().Context()
 
 	user, err := db.Queries.GetUserByEmail(ctx, info.Email)
-	fmt.Println("USER:",user)
+	fmt.Println("USER:", user)
 	if err != nil {
 
 		var gName string
 		if n, derr := extractNameFromIDToken(req.IDToken); derr == nil && n != "" {
-			fmt.Println("Extracted Name:",n)
+			fmt.Println("Extracted Name:", n)
 			gName = n
 		}
-        fmt.Println("Extracted Name:",gName)
+		fmt.Println("Extracted Name:", gName)
 		userID := uuid.New()
 		err = db.Queries.CreateUser(ctx, sqlc.CreateUserParams{
-			ID:               pgtype.UUID{Bytes: userID, Valid: true},
-			Email:            info.Email,
+			ID:    pgtype.UUID{Bytes: userID, Valid: true},
+			Email: info.Email,
 
 			GoogleID:         nil,
 			GoogleProfilePic: nil,
@@ -102,16 +104,26 @@ func GoogleOAuth(c echo.Context) error {
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to create user"})
 		}
-        fmt.Println("GNAME:",gName)
+		fmt.Println("GNAME:", gName)
 		if gName == "" {
 			gName = "User"
 		}
 		if gName != "" {
 			fmt.Println("ye chala")
-			_ = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
-				Email: info.Email,
-				Name:  &gName,
+			err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
+				Email:         info.Email,
+				Name:          &gName,
+				RegNo:         nil,
+				PhoneNo:       nil,
+				Gender:        nil,
+				Residency:     "",
+				HostelBlock:   nil,
+				RoomNo:        nil,
+				GithubProfile: nil,
 			})
+			if err != nil {
+				fmt.Println("Error setting name:", err)
+			}
 		}
 
 		user, err = db.Queries.GetUserByEmail(ctx, info.Email)
@@ -271,10 +283,20 @@ func GoogleAuthCallback(c echo.Context) error {
 		}
 
 		if gName != nil {
-			_ = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
-				Email: info.Email,
-				Name:  gName,
+			err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
+				Email:         info.Email,
+				Name:          gName,
+				RegNo:         nil,
+				PhoneNo:       nil,
+				Gender:        nil,
+				Residency:     "",
+				HostelBlock:   nil,
+				RoomNo:        nil,
+				GithubProfile: nil,
 			})
+			if err != nil {
+				fmt.Println("Error setting name in callback:", err)
+			}
 		}
 
 		user, err = db.Queries.GetUserByEmail(ctx, info.Email)
