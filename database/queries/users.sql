@@ -123,6 +123,13 @@ SET
   updated_at = now()
 WHERE email = $1;
 
+-- name: CompleteOauth :exec
+UPDATE users
+SET
+  name = $2,
+  updated_at = now()
+WHERE email = $1;
+
 -- name: MakeLeader :exec
 UPDATE users
 SET
