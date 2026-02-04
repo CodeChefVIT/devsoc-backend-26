@@ -91,13 +91,14 @@ func GoogleOAuth(c echo.Context) error {
 		err = db.Queries.CreateUser(ctx, sqlc.CreateUserParams{
 			ID:               pgtype.UUID{Bytes: userID, Valid: true},
 			Email:            info.Email,
+
 			GoogleID:         nil,
 			GoogleProfilePic: nil,
 		})
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to create user"})
 		}
-
+        fmt.Println("GNAME:",gName)
 		if gName != "" {
 			_ = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
 				Email: info.Email,
