@@ -3,7 +3,7 @@ package utils
 import (
 	"encoding/csv"
 	"errors"
-	"fmt"
+	//"fmt"
 	"log"
 	"regexp"
 	"strconv"
@@ -31,30 +31,35 @@ func InitValidator() {
 		return regNoRegex.MatchString(fl.Field().String())
 	})
 }
-func FormatValidationErrors(err error) string {
+func FormatValidationErrors(err error) []string {
+	msgs := []string{}
 	ve, ok := err.(validator.ValidationErrors)
 	if !ok || len(ve) == 0 {
-		return "validation issue :- contact us"
+		return []string{"validation issue :- contact us"}
 	}
-	e := ve[0]
-	switch e.Tag() {
-	case "regno":
-		return fmt.Sprintf("%s must be in format 24ABC1234", e.Field())
-	case "required":
-		return fmt.Sprintf("%s field is required", e.Field())
-	case "email":
-		return fmt.Sprintf("%s field is invalid email format", e.Field())
-	case "endswith":
-		return fmt.Sprintf("%s field must end with @vitstudent.ac.in", e.Field())
-	case "url":
-		return fmt.Sprintf("%s field is invalid URL format", e.Field())
-	case "len":
-		return fmt.Sprintf("%s field is invalid length", e.Field())
-	case "alphanum":
-		return fmt.Sprintf("%s field must contain only letters or numbers", e.Field())
-	default:
-		return fmt.Sprintf("%s field is invalid", e.Field())
+
+	for _, e := range ve {
+		switch e.Tag() {
+		case "regno":
+			msgs = append(msgs," must be in format 24ABC1234")
+		case "required":
+			msgs = append(msgs," field is required")
+		case "email":
+			msgs = append(msgs, "field is invalid email format")
+		case "endswith":
+			msgs = append(msgs, "field must end with @vitstudent.ac.in")
+		case "url":
+			msgs = append(msgs," field is invalid URL format")
+		case "len":
+			msgs = append(msgs," field is invalid length")
+		case "alphanum":
+			msgs = append(msgs," field must contain only letters or numbers")
+		default:
+			msgs = append(msgs," field is invalid")
+		}
 	}
+
+	return msgs
 }
 
 func ValSub(t, d, g, f, o string) string {
