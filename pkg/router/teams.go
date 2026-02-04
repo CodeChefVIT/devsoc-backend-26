@@ -20,4 +20,5 @@ func teamRoutes(api *echo.Group) {
 	teams.GET("/:id", controllers.GetTeam)
 	teams.GET("/:id/requests", controllers.GetRequests, middlewares.JWTAuth)
 	teams.GET("/:id/members", controllers.GetTeamMembers, middlewares.JWTAuth)
+	teams.POST("/me",controllers.MyRequest, middlewares.JWTAuth)
 }
