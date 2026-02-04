@@ -99,7 +99,11 @@ func GoogleOAuth(c echo.Context) error {
 			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to create user"})
 		}
         fmt.Println("GNAME:",gName)
+		if gName == "" {
+			gName = "User"
+		}
 		if gName != "" {
+			fmt.Println("ye chala")
 			_ = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
 				Email: info.Email,
 				Name:  &gName,
