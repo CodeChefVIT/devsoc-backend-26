@@ -60,6 +60,7 @@ func CreateIdea(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
 			Message: "Validation failed",
+			Data:    errors,
 		})
 	}
 
@@ -154,6 +155,7 @@ func UpdateIdea(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
 			Message: "Validation failed",
+			Data:    errors,
 		})
 	}
 
