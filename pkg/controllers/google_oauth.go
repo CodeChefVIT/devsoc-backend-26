@@ -41,7 +41,6 @@ type GoogleUserInfo struct {
 // GoogleOAuth accepts an ID token from the client, verifies it with Google,
 // then creates or fetches a user and issues backend JWT cookies.
 func GoogleOAuth(c echo.Context) error {
-
 	var req struct {
 		IDToken string `json:"id_token"`
 	}
@@ -53,6 +52,7 @@ func GoogleOAuth(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, echo.Map{"status": "failed", "error": "id_token required"})
 	}
 
+	// Verify token with Google
 	tokeninfoURL := "https://oauth2.googleapis.com/tokeninfo?id_token=" + url.QueryEscape(req.IDToken)
 	resp, err := http.Get(tokeninfoURL)
 	if err != nil {
@@ -63,67 +63,70 @@ func GoogleOAuth(c echo.Context) error {
 		body, _ := io.ReadAll(resp.Body)
 		return c.JSON(http.StatusUnauthorized, echo.Map{"status": "failed", "error": fmt.Sprintf("invalid token: %s", string(body))})
 	}
+
 	var info GoogleTokenInfo
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to parse tokeninfo"})
 	}
 	fmt.Printf("Token info: %+v\n", info)
 
+	// Validate token audience
 	if utils.Config.GoogleClientID != "" && info.Aud != utils.Config.GoogleClientID {
 		return c.JSON(http.StatusUnauthorized, echo.Map{"status": "failed", "error": "invalid token audience"})
 	}
 
+	// Validate email
 	if info.Email == "" {
 		return c.JSON(http.StatusUnauthorized, echo.Map{"status": "failed", "error": "email not present in token"})
 	}
 	if info.EmailVerified != "true" && info.EmailVerified != "1" {
 		return c.JSON(http.StatusUnauthorized, echo.Map{"status": "failed", "error": "email not verified by provider"})
 	}
-	fmt.Println("Google OAuth for email:", info.Email)
 
+	fmt.Println("Google OAuth for email:", info.Email)
 	ctx := c.Request().Context()
 
+	// Fetch user
 	user, err := db.Queries.GetUserByEmail(ctx, info.Email)
-	fmt.Println("USER:", user)
 	if err != nil {
-
+		// User does not exist → create
 		var gName string
 		if n, derr := extractNameFromIDToken(req.IDToken); derr == nil && n != "" {
 			fmt.Println("Extracted Name:", n)
 			gName = n
 		}
-		fmt.Println("Extracted Name:", gName)
+		if gName == "" {
+			gName = "User"
+		}
+
 		userID := uuid.New()
 		err = db.Queries.CreateUser(ctx, sqlc.CreateUserParams{
-			ID:    pgtype.UUID{Bytes: userID, Valid: true},
-			Email: info.Email,
-
+			ID:               pgtype.UUID{Bytes: userID, Valid: true},
+			Email:            info.Email,
 			GoogleID:         nil,
 			GoogleProfilePic: nil,
+			// is_profile_complete is false by default
+			// residency is automatically set to 'dayscholar' via DB default
 		})
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to create user"})
 		}
-		fmt.Println("GNAME:", gName)
-		if gName == "" {
-			gName = "User"
-		}
-		if gName != "" {
-			fmt.Println("ye chala")
-			err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
-				Email:         info.Email,
-				Name:          &gName,
-				RegNo:         nil,
-				PhoneNo:       nil,
-				Gender:        nil,
-				Residency:     "",
-				HostelBlock:   nil,
-				RoomNo:        nil,
-				GithubProfile: nil,
-			})
-			if err != nil {
-				fmt.Println("Error setting name:", err)
-			}
+
+		var rPtr *string = nil
+		err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
+			Email: info.Email,
+			Name:  &gName,
+			RegNo:         nil,
+			PhoneNo:       nil,
+			Gender:        nil,
+			Residency:     *rPtr, // nil = leave DB value untouched
+			HostelBlock:   nil,
+			RoomNo:        nil,
+			GithubProfile: nil,
+		})
+		if err != nil {
+			fmt.Println("Error setting name:", err)
+			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to update user profile"})
 		}
 
 		user, err = db.Queries.GetUserByEmail(ctx, info.Email)
@@ -136,17 +139,20 @@ func GoogleOAuth(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "invalid user id"})
 	}
 
-	userID := uuid.UUID(user.ID.Bytes).String()
-	accessToken, refreshToken, err := utils.GenerateTokens(userID, user.Role, user.Email)
+	// Generate JWT tokens
+	userIDStr := uuid.UUID(user.ID.Bytes).String()
+	accessToken, refreshToken, err := utils.GenerateTokens(userIDStr, user.Role, user.Email)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "token generation failed"})
 	}
 
-	err = redis.Client.Set(ctx, "auth:refresh:"+userID, refreshToken, 24*time.Hour).Err()
+	// Save refresh token in Redis
+	err = redis.Client.Set(ctx, "auth:refresh:"+userIDStr, refreshToken, 24*time.Hour).Err()
 	if err != nil {
-
+		fmt.Println("Warning: failed to store refresh token in Redis:", err)
 	}
 
+	// Set cookies
 	c.SetCookie(utils.RefreshCookie("access_token", accessToken, time.Hour))
 	c.SetCookie(utils.RefreshCookie("refresh_token", refreshToken, 24*time.Hour))
 
@@ -154,7 +160,7 @@ func GoogleOAuth(c echo.Context) error {
 		"status":  "success",
 		"message": "login successful",
 		"data": echo.Map{
-			"user_id":      userID,
+			"user_id":      userIDStr,
 			"email":        user.Email,
 			"accessToken":  accessToken,
 			"refreshToken": refreshToken,
