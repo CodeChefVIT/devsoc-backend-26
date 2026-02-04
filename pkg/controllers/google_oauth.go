@@ -86,7 +86,7 @@ func GoogleOAuth(c echo.Context) error {
 		if n, derr := extractNameFromIDToken(req.IDToken); derr == nil && n != "" {
 			gName = n
 		}
-
+        fmt.Println("Extracted Name:",gName)
 		userID := uuid.New()
 		err = db.Queries.CreateUser(ctx, sqlc.CreateUserParams{
 			ID:               pgtype.UUID{Bytes: userID, Valid: true},
