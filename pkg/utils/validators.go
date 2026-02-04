@@ -92,67 +92,73 @@ func ValSub(t, d, g, f, o string) string {
 	return ""
 }
 
-func IdeaCreateVal(t, d, tr string) string {
+func IdeaCreateVal(t, d, tr string) []string {
+
+	errors := []string{}
+
 	t = strings.TrimSpace(t)
 	if t == "" {
-		return "title is required"
+		errors = append(errors, "title is required")
 	}
 	if utf8.RuneCountInString(t) > 100 {
-		return "title too long"
+		errors = append(errors, "title too long")
 	}
 
 	d = strings.TrimSpace(d)
 	if d == "" {
-		return "description is required"
+		errors = append(errors, "description is required")
 	}
 	if utf8.RuneCountInString(d) > 1000 {
-		return "description too long"
+		errors = append(errors, "description too long")
 	}
 
 	validTracks := map[string]struct{}{
 		"Hotfoot AI Challenges": {},
-		"Digital Economy":      {},
+		"Digital Economy":       {},
 		"Media & Entertainment": {},
-		"Tech for Good":        {},
-		"Open Innovation":      {},
+		"Tech for Good":         {},
+		"Open Innovation":       {},
 	}
 
 	if _, ok := validTracks[tr]; !ok {
-		return "track not valid"
+		errors = append(errors, "track not valid")
 	}
 
-	return ""
+	return errors
 }
 
-func IdeaUpdateVal(t, d, tr string) string {
+func IdeaUpdateVal(t, d, tr string) []string {
+
+	errors := []string{}
+
 	if strings.TrimSpace(t) != "" {
 		title := strings.TrimSpace(t)
 		if utf8.RuneCountInString(title) > 100 {
-			return "title too long"
+			errors = append(errors, "title too long")
 		}
 	}
 
 	if strings.TrimSpace(d) != "" {
 		desc := strings.TrimSpace(d)
 		if utf8.RuneCountInString(desc) > 1000 {
-			return "description too long"
+			errors = append(errors, "description too long")
 		}
 	}
 
 	if strings.TrimSpace(tr) != "" {
 		validTracks := map[string]struct{}{
 			"Hotfoot AI Challenges": {},
-			"Digital Economy":      {},
+			"Digital Economy":       {},
 			"Media & Entertainment": {},
-			"Tech for Good":        {},
-			"Open Innovation":      {},
+			"Tech for Good":         {},
+			"Open Innovation":       {},
 		}
 		if _, ok := validTracks[tr]; !ok {
-			return "track not valid"
+			errors = append(errors, "track not valid")
 		}
 	}
 
-	return ""
+	return errors
 }
 
 type ValidatedPanelRow struct {
