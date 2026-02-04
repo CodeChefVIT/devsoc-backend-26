@@ -191,6 +191,7 @@ func GetScoresByTeam(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
 			Message: "Invalid team_id",
+			Data:    err,
 		})
 	}
 
@@ -204,6 +205,7 @@ func GetScoresByTeam(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "Failed to fetch scores",
+			Data:    err,
 		})
 	}
 
@@ -227,6 +229,7 @@ func UpdateScore(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
 			Message: "Invalid score id",
+			Data:    err,
 		})
 	}
 
@@ -235,6 +238,7 @@ func UpdateScore(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
 			Message: "Invalid request payload",
+			Data:    err,
 		})
 	}
 
@@ -251,6 +255,7 @@ func UpdateScore(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "Failed to update score",
+			Data:    err,
 		})
 	}
 
@@ -268,6 +273,7 @@ func DeleteScore(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
 			Message: "Invalid score id",
+			Data:    err,
 		})
 	}
 
@@ -280,11 +286,13 @@ func DeleteScore(c echo.Context) error {
 			return c.JSON(http.StatusNotFound, &models.Response{
 				Success: false,
 				Message: "Score not found",
+				Data:    err,
 			})
 		}
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "Failed to delete score",
+			Data:    err,
 		})
 	}
 
