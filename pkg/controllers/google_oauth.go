@@ -109,7 +109,8 @@ func GoogleOAuth(c echo.Context) error {
 			// residency is automatically set to 'dayscholar' via DB default
 		})
 		if err != nil {
-			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to create user"})
+			fmt.Println("CreateUser error (GoogleOAuth):", err)
+			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to create user", "detail": err.Error()})
 		}
 
 
@@ -279,7 +280,8 @@ func GoogleAuthCallback(c echo.Context) error {
 			GoogleProfilePic: gPic,
 		})
 		if err != nil {
-			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to create user"})
+			fmt.Println("CreateUser error (GoogleAuthCallback):", err)
+			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to create user", "detail": err.Error()})
 		}
 
 		if gName != nil {
