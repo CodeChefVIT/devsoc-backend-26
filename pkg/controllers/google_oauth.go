@@ -112,14 +112,13 @@ func GoogleOAuth(c echo.Context) error {
 			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to create user"})
 		}
 
-		var rPtr *string = nil
+
 		err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
 			Email: info.Email,
 			Name:  &gName,
 			RegNo:         nil,
 			PhoneNo:       nil,
 			Gender:        nil,
-			Residency:     *rPtr, // nil = leave DB value untouched
 			HostelBlock:   nil,
 			RoomNo:        nil,
 			GithubProfile: nil,
