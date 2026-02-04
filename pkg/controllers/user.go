@@ -80,9 +80,11 @@ func CompleteProfile(c echo.Context) error {
 	}, req.PhoneNo)
 
 	if err := utils.Validate.Struct(req); err != nil {
-		return c.JSON(http.StatusBadRequest, models.Response{
+		msgs := utils.FormatValidationErrors(err)
+		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
-			Message: "Invalid request data",
+			Message: "Validation failed",
+			Data:    msgs,
 		})
 	}
 
@@ -170,7 +172,6 @@ func UpdateProfile(c echo.Context) error {
 
 	req.RegNo = strings.ToUpper(strings.TrimSpace(req.RegNo))
 	req.Gender = strings.ToUpper(strings.TrimSpace(req.Gender))
-	// normalize residency and hostel block
 	req.Residency = strings.ToLower(strings.TrimSpace(req.Residency))
 	req.HostelBlock = strings.ToUpper(strings.TrimSpace(req.HostelBlock))
 
@@ -183,13 +184,15 @@ func UpdateProfile(c echo.Context) error {
 	}, req.PhoneNo)
 
 	if err := utils.Validate.Struct(req); err != nil {
-		return c.JSON(http.StatusBadRequest, models.Response{
+		msgs := utils.FormatValidationErrors(err)
+		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
 			Message: "Invalid request data",
+			Data:    msgs,
 		})
 	}
 
-	// Conditional validation: hostel fields required only for hostellers
+
 	if req.Residency == "hosteller" {
 		if req.HostelBlock == "" || req.RoomNo <= 0 {
 			return c.JSON(http.StatusBadRequest, models.Response{
@@ -225,7 +228,6 @@ func UpdateProfile(c echo.Context) error {
 	gender := req.Gender
 	ghub := req.GithubProfile
 
-	// Prepare optional hostel fields: only set when hosteller
 	var hostel *string
 	var room *int32
 	if req.Residency == "hosteller" {
