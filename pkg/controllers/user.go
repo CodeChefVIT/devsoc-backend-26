@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"log"
 	"net/http"
 	"strings"
 	"unicode"
@@ -143,6 +144,7 @@ func CompleteProfile(c echo.Context) error {
 		GithubProfile: &ghub,
 	})
 	if err != nil {
+		log.Println("Failed to complete user profile on db: ", err)
 		return c.JSON(http.StatusInternalServerError, models.Response{
 			Success: false,
 			Message: "Failed to complete profile",
@@ -246,6 +248,7 @@ func UpdateProfile(c echo.Context) error {
 		GithubProfile: &ghub,
 	})
 	if err != nil {
+		log.Println("Failed to update user profile on db: ", "email:", user.Email, "Error: ", err)
 		return c.JSON(http.StatusInternalServerError, models.Response{
 			Success: false,
 			Message: "Failed to edit profile",
