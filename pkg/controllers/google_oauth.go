@@ -173,13 +173,10 @@ func GoogleAuthStart(c echo.Context) error {
 	if clientID == "" {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "google client id not configured"})
 	}
-
-	// cookies are marked secure (e.g., running behind TLS).
-	scheme := "http"
-	if utils.Config.CookieSecure {
-		scheme = "https"
+	redirectURI := utils.Config.GoogleRedirectURI
+	if redirectURI == "" {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "GOOGLE_REDIRECT_URI not configured"})
 	}
-	redirectURI := fmt.Sprintf("%s://%s/auth/google/callback", scheme, c.Request().Host)
 	authURL := fmt.Sprintf(
 		"https://accounts.google.com/o/oauth2/v2/auth?client_id=%s&redirect_uri=%s&response_type=code&scope=openid+email+profile&access_type=offline&prompt=consent",
 		url.QueryEscape(clientID), url.QueryEscape(redirectURI),
@@ -201,13 +198,11 @@ func GoogleAuthCallback(c echo.Context) error {
 	data.Set("code", code)
 	data.Set("client_id", utils.Config.GoogleClientID)
 	data.Set("client_secret", utils.Config.GoogleClientSecret)
-	// redirect_uri must match the one used in auth request; use backend callback URL
-	scheme := "http"
-	if utils.Config.CookieSecure {
-		scheme = "https"
+	// redirect_uri must exactly match the one used in the auth request.
+	if utils.Config.GoogleRedirectURI == "" {
+		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "GOOGLE_REDIRECT_URI not configured"})
 	}
-	callbackURL := fmt.Sprintf("%s://%s/auth/google/callback", scheme, c.Request().Host)
-	data.Set("redirect_uri", callbackURL)
+	data.Set("redirect_uri", utils.Config.GoogleRedirectURI)
 	data.Set("grant_type", "authorization_code")
 
 	resp, err := http.PostForm(tokenEndpoint, data)

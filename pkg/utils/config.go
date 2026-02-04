@@ -12,6 +12,7 @@ import (
 type cfg struct {
 	JWTSecret string `env:"JWT_SECRET,notEmpty"`
 	FrontendURL string `env:"FRONTEND_URL" envDefault:"http://localhost:3000"`
+	GoogleRedirectURI string `env:"GOOGLE_REDIRECT_URI"`
 	GoogleClientID string `env:"GOOGLE_CLIENT_ID"`
 	GoogleClientSecret string `env:"GOOGLE_CLIENT_SECRET"`
 
