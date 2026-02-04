@@ -30,13 +30,12 @@ func main() {
 	}
 
 	if err := elastic.InitElasticClient(); err != nil {
-		log.Fatal(err)
-	}
-
-	ctx := context.Background()
-
-	if err := elastic.CheckLogsIndex(ctx); err != nil {
-		log.Fatal(err)
+		log.Println("Elastic not available, continuing without Elasticsearch:", err)
+	} else {
+		ctx := context.Background()
+		if err := elastic.CheckLogsIndex(ctx); err != nil {
+			log.Println("Failed to check/create logs index:", err)
+		}
 	}
 
 	if err := redis.InitRedis(); err != nil {

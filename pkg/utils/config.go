@@ -40,7 +40,7 @@ var Config cfg
 
 func LoadConfig() error {
 	if err := godotenv.Load(); err != nil {
-		return fmt.Errorf("No .env file found")
+		fmt.Println("No .env file found, continuing with environment variables")
 	}
 
 	if err := env.Parse(&Config); err != nil {

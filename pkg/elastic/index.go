@@ -81,6 +81,9 @@ func CheckLogsIndex(ctx context.Context) error {
 }
 
 func IndexLog(ctx context.Context, log dto.Log) error {
+	if Client == nil {
+		return nil
+	}
 	body, err := json.Marshal(log)
 	if err != nil {
 		return err
