@@ -65,6 +65,7 @@ func GoogleOAuth(c echo.Context) error {
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to parse tokeninfo"})
 	}
+	fmt.Printf("Token info: %+v\n", info)
 
 	if utils.Config.GoogleClientID != "" && info.Aud != utils.Config.GoogleClientID {
 		return c.JSON(http.StatusUnauthorized, echo.Map{"status": "failed", "error": "invalid token audience"})
@@ -76,14 +77,17 @@ func GoogleOAuth(c echo.Context) error {
 	if info.EmailVerified != "true" && info.EmailVerified != "1" {
 		return c.JSON(http.StatusUnauthorized, echo.Map{"status": "failed", "error": "email not verified by provider"})
 	}
+	fmt.Println("Google OAuth for email:", info.Email)
 
 	ctx := c.Request().Context()
 
 	user, err := db.Queries.GetUserByEmail(ctx, info.Email)
+	fmt.Println("USER:",user)
 	if err != nil {
 
 		var gName string
 		if n, derr := extractNameFromIDToken(req.IDToken); derr == nil && n != "" {
+			fmt.Println("Extracted Name:",n)
 			gName = n
 		}
         fmt.Println("Extracted Name:",gName)
