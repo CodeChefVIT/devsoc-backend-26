@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"log"
 	"net/http"
 	"strconv"
 
@@ -49,6 +50,7 @@ func CreateComment(c echo.Context) error {
 				Message: err.Error(),
 			})
 		default:
+			log.Println("team validation err at comment creation: ", err)
 			return c.JSON(http.StatusInternalServerError, &models.Response{
 				Success: false,
 				Message: "internal server error",
@@ -75,6 +77,7 @@ func CreateComment(c echo.Context) error {
 				Message: "comment not found",
 			})
 		}
+		log.Println("comment existing check err: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: err.Error(),
@@ -100,6 +103,7 @@ func CreateComment(c echo.Context) error {
 	})
 
 	if err != nil {
+		log.Println("comment creation err: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "failed to create comment" + err.Error(),
@@ -168,6 +172,7 @@ func GetComment(c echo.Context) error {
 				Message: err.Error(),
 			})
 		default:
+			log.Println("team validation err at get comment: ", err)
 			return c.JSON(http.StatusInternalServerError, &models.Response{
 				Success: false,
 				Message: "internal server error",
@@ -242,6 +247,7 @@ func UpdateComment(c echo.Context) error {
 				Message: err.Error(),
 			})
 		default:
+			log.Println("team validation error at update comment: ", err)
 			return c.JSON(http.StatusInternalServerError, &models.Response{
 				Success: false,
 				Message: "internal server error",
@@ -269,6 +275,7 @@ func UpdateComment(c echo.Context) error {
 				Message: "comment not found",
 			})
 		}
+		log.Println("error while checking for comments by round: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "internal server error",
@@ -289,6 +296,7 @@ func UpdateComment(c echo.Context) error {
 	})
 
 	if err != nil {
+		log.Println("error while updating comment: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "invalid team id or round number and could not update comment",
@@ -357,6 +365,7 @@ func DeleteComment(c echo.Context) error {
 				Message: err.Error(),
 			})
 		default:
+			log.Println("team validation error at delete comment: ", err)
 			return c.JSON(http.StatusInternalServerError, &models.Response{
 				Success: false,
 				Message: "internal server error",
@@ -376,6 +385,7 @@ func DeleteComment(c echo.Context) error {
 				Message: "comment not found",
 			})
 		}
+		log.Println("Error at checking for comment existence in delete comment: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "internal server error",
@@ -395,6 +405,7 @@ func DeleteComment(c echo.Context) error {
 	})
 
 	if err != nil {
+		log.Println("error while deleting comment from db: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "could not delete comment",

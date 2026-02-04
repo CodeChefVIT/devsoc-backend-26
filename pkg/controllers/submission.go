@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"errors"
+	"log"
 	"net/http"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
@@ -59,6 +60,7 @@ func CreateSubmission(c echo.Context) error {
 
 	exists, err := db.Queries.Submission(ctx, teamID)
 	if err != nil {
+		log.Println("Error while checking for existing submission on creation: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "Internal error",
@@ -87,6 +89,7 @@ func CreateSubmission(c echo.Context) error {
 		TeamID:      teamID,
 	})
 	if err != nil {
+		log.Println("Error while creating submission on db: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "Failed to create submission",
@@ -134,6 +137,7 @@ func UpdateSubmission(c echo.Context) error {
 		OtherLink:  req.OtherLink,
 	})
 	if err != nil {
+		log.Println("Error while updating submission on db: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "Failed to update submission",
@@ -178,6 +182,7 @@ func GetSubmission(c echo.Context) error {
 			})
 
 		}
+		log.Println("Error while getting submission from db: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "Failed to fetch submission",

@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"log"
 	"net/http"
 	"strconv"
 
@@ -74,6 +75,7 @@ func CreateIdea(c echo.Context) error {
 
 	exists, err := db.Queries.Ideas(ctx, teamID)
 	if err != nil {
+		log.Println("Error while checking for existing idea", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "Internal error",
@@ -99,6 +101,7 @@ func CreateIdea(c echo.Context) error {
 		IsSelected:  isSelected,
 	})
 	if err != nil {
+		log.Println("Error while creating idea in db: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "Failed to create idea",
@@ -169,6 +172,7 @@ func UpdateIdea(c echo.Context) error {
 
 	exists, err := db.Queries.Ideas(ctx, teamID)
 	if err != nil {
+		log.Println("Error at update comment while checking for existing idea", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "Internal server error",
@@ -190,6 +194,7 @@ func UpdateIdea(c echo.Context) error {
 		IsSelected:  req.IsSelected,
 	})
 	if err != nil {
+		log.Println("Error while updating idea in db: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "Failed to update idea",
@@ -240,6 +245,7 @@ func GetallIdeas(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "Failed to fetch ideas",
+			Data:    err,
 		})
 	}
 
@@ -278,7 +284,7 @@ func GetIdea(c echo.Context) error {
 				Message: "Idea not found",
 			})
 		}
-
+		log.Println("Error while getting idea: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "Failed to fetch idea",
@@ -319,6 +325,7 @@ func GetIdeaByTeamID(c echo.Context) error {
 				Message: "Idea not found for this team",
 			})
 		}
+		log.Println("Error while getting idea by team id: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
 			Message: "Failed to fetch idea",
