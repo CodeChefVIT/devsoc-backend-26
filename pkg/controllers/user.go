@@ -28,6 +28,10 @@ func GetMe(c echo.Context) error {
 		})
 	}
 
+	residency := ""
+	if user.Residency != nil {
+		residency = *user.Residency
+	}
 	resp := dto.UserData{
 		ID:                user.ID,
 		TeamID:            user.TeamID,
@@ -39,7 +43,7 @@ func GetMe(c echo.Context) error {
 		HostelBlock:       user.HostelBlock,
 		RoomNo:            user.RoomNo,
 		GithubProfile:     user.GithubProfile,
-		Residency:         user.Residency,
+		Residency:         residency,
 		ProfilePic:        user.GoogleProfilePic,
 		Role:              user.Role,
 		IsProfileComplete: user.IsProfileComplete,
@@ -140,7 +144,7 @@ func CompleteProfile(c echo.Context) error {
 		RegNo:         &regNo,
 		PhoneNo:       &phone,
 		Gender:        &gender,
-		Residency:     req.Residency,
+		Residency:     &req.Residency,
 		HostelBlock:   hostel,
 		RoomNo:        room,
 		GithubProfile: &ghub,
@@ -191,7 +195,6 @@ func UpdateProfile(c echo.Context) error {
 			Data:    msgs,
 		})
 	}
-
 
 	if req.Residency == "hosteller" {
 		if req.HostelBlock == "" || req.RoomNo <= 0 {
@@ -244,7 +247,7 @@ func UpdateProfile(c echo.Context) error {
 		RegNo:         &regNo,
 		PhoneNo:       &phone,
 		Gender:        &gender,
-		Residency:     req.Residency,
+		Residency:     &req.Residency,
 		HostelBlock:   hostel,
 		RoomNo:        room,
 		GithubProfile: &ghub,

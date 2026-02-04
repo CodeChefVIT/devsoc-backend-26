@@ -294,7 +294,6 @@ func GoogleAuthCallback(c echo.Context) error {
 				RegNo:         nil,
 				PhoneNo:       nil,
 				Gender:        nil,
-				Residency:     "",
 				HostelBlock:   nil,
 				RoomNo:        nil,
 				GithubProfile: nil,

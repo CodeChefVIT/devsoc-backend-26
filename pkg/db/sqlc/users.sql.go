@@ -29,7 +29,7 @@ SET
   reg_no = $3,
   phone_no = $4,
   gender = $5,
-  residency = COALESCE($6, residency),
+  residency = $6,
   hostel_block = $7,
   room_no = $8,
   github_profile = $9,
@@ -44,7 +44,7 @@ type CompleteUserProfileParams struct {
 	RegNo         *string
 	PhoneNo       *string
 	Gender        *string
-	Residency     string
+	Residency     *string
 	HostelBlock   *string
 	RoomNo        *int32
 	GithubProfile *string
@@ -150,7 +150,7 @@ type GetAllUsersRow struct {
 	PhoneNo           *string
 	RegNo             *string
 	Gender            *string
-	Residency         string
+	Residency         *string
 	HostelBlock       *string
 	RoomNo            *int32
 	GithubProfile     *string
@@ -516,7 +516,7 @@ type SwapLeaderRow struct {
 	HostelBlock       *string
 	RoomNo            *int32
 	GithubProfile     *string
-	Residency         string
+	Residency         *string
 	Role              string
 	IsLeader          bool
 	IsBanned          bool
