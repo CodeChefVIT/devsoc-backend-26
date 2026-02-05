@@ -8,10 +8,10 @@ import (
 
 func IdeaRoutes(api *echo.Group) {
 	idea := api.Group("/idea")
-	idea.Use(middlewares.JWTAuth)
+	idea.Use(middlewares.JWTAuth, middlewares.CheckUserBan,middlewares.CheckTeamBan)
 
 	//idea.GET("/", controllers.GetallIdeas)
-	idea.GET("/team", controllers.GetIdeaByTeamID)
-	idea.POST("/create", controllers.CreateIdea)
-	idea.PUT("/update", controllers.UpdateIdea)
+	idea.GET("/team", controllers.GetIdeaByTeamID,)
+	idea.POST("/create", controllers.CreateIdea, middlewares.RoleCheck("leader"))
+	idea.PUT("/update", controllers.UpdateIdea, middlewares.RoleCheck("leader"))
 }

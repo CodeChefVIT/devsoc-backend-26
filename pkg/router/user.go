@@ -9,8 +9,8 @@ import (
 func UserRoutes(api *echo.Group) {
 	user := api.Group("/user")
     user.Use(middlewares.JWTAuth,middlewares.CheckUserBan)
-	user.POST("/submit", controllers.CreateSubmission)
-	user.PATCH("/submit", controllers.UpdateSubmission)
+	user.POST("/submit", controllers.CreateSubmission, middlewares.RoleCheck("leader"))
+	user.PATCH("/submit", controllers.UpdateSubmission, middlewares.RoleCheck("leader"))
 	user.GET("/submit", controllers.GetSubmission)
 	user.GET("/me", controllers.GetMe)
 	user.POST("/completeprofile", controllers.CompleteProfile)
