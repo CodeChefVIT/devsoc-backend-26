@@ -22,6 +22,24 @@ func (q *Queries) BanUser(ctx context.Context, email string) error {
 	return err
 }
 
+const completeOauth = `-- name: CompleteOauth :exec
+UPDATE users
+SET
+  name = $2,
+  updated_at = now()
+WHERE email = $1
+`
+
+type CompleteOauthParams struct {
+	Email string
+	Name  *string
+}
+
+func (q *Queries) CompleteOauth(ctx context.Context, arg CompleteOauthParams) error {
+	_, err := q.db.Exec(ctx, completeOauth, arg.Email, arg.Name)
+	return err
+}
+
 const completeUserProfile = `-- name: CompleteUserProfile :exec
 UPDATE users
 SET

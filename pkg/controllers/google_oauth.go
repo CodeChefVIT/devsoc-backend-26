@@ -285,15 +285,9 @@ func GoogleAuthCallback(c echo.Context) error {
 		}
 
 		if gName != nil {
-			err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
+			err = db.Queries.CompleteOauth(ctx, sqlc.CompleteOauthParams{
 				Email:         info.Email,
 				Name:          gName,
-				RegNo:         nil,
-				PhoneNo:       nil,
-				Gender:        nil,
-				HostelBlock:   nil,
-				RoomNo:        nil,
-				GithubProfile: nil,
 			})
 			if err != nil {
 				fmt.Println("Error setting name in callback:", err)
