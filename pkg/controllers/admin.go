@@ -1,10 +1,13 @@
 package controllers
 
 import (
+	"bytes"
+	"context"
 	"database/sql"
 	"encoding/csv"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -920,4 +923,142 @@ func GetAllSubmissions(c echo.Context) error {
 	}
 
 	return c.JSON(http.StatusOK, submissions)
+}
+
+
+func DownloadTeamsCSV(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	teams, err := db.Queries.GetAllTeams(ctx)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to fetch teams",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
+
+	csvHeaders := []string{
+		"team_id", "team_name", "team_code", "team_size", "round_qualified", "is_banned", "total_score",
+		"member_count", "members",
+		"idea_title", "idea_track", "idea_description",
+	}
+
+	var buf bytes.Buffer
+	w := csv.NewWriter(&buf)
+
+	if err := w.Write(csvHeaders); err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to build CSV",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
+
+	for _, team := range teams {
+		row, err := buildTeamCSVRow(ctx, team)
+		if err != nil {
+			var rowErr *csvRowError
+			if errors.As(err, &rowErr) {
+				return c.JSON(http.StatusInternalServerError, &models.Response{
+					Success: false,
+					Message: rowErr.message,
+					Data:    map[string]interface{}{"team_id": rowErr.teamID, "error": rowErr.err.Error()},
+				})
+			}
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Success: false,
+				Message: "failed to build team row",
+				Data:    map[string]string{"error": err.Error()},
+			})
+		}
+		if err := w.Write(row); err != nil {
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Success: false,
+				Message: "failed to write CSV row",
+				Data:    map[string]string{"error": err.Error()},
+			})
+		}
+	}
+
+	w.Flush()
+	if err := w.Error(); err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to flush CSV",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
+
+	filename := fmt.Sprintf("hackathon-teams-%s.csv", time.Now().Format("2006-01-02-150405"))
+	c.Response().Header().Set("Content-Type", "text/csv")
+	c.Response().Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filename))
+	return c.Blob(http.StatusOK, "text/csv", buf.Bytes())
+}
+
+// buildTeamCSVRow fetches members and idea for a team and returns a CSV row. 
+// the error should be surfaced as a JSON response (caller returns it).
+func buildTeamCSVRow(ctx context.Context, team sqlc.Team) ([]string, error) {
+	teamID := uuid.UUID(team.ID.Bytes).String()
+
+	roundQualified := ""
+	if team.RoundQualified != nil {
+		roundQualified = strconv.Itoa(int(*team.RoundQualified))
+	}
+
+	members, err := db.Queries.GetUsersByTeamId(ctx, team.ID)
+	if err != nil {
+		return nil, &csvRowError{teamID: teamID, err: err, message: "failed to fetch team members"}
+	}
+
+	memberParts := make([]string, 0, len(members))
+	for _, m := range members {
+		name := ""
+		if m.Name != nil {
+			name = *m.Name
+		}
+		memberParts = append(memberParts, fmt.Sprintf("%s (%s)", name, m.Email))
+	}
+	membersCol := strings.Join(memberParts, "; ")
+
+	ideaTitle, ideaTrack, ideaDesc := "", "", ""
+	idea, err := db.Queries.GetIdeaByTeamID(ctx, team.ID)
+	if err != nil {
+		if !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, pgx.ErrNoRows) {
+			return nil, &csvRowError{teamID: teamID, err: err, message: "failed to fetch idea"}
+		}
+	} else {
+		ideaTitle = idea.Title
+		ideaTrack = idea.Track
+		ideaDesc = normalizeCSVField(idea.Description)
+	}
+
+	return []string{
+		teamID,
+		team.Name,
+		team.Code,
+		strconv.Itoa(int(team.TeamSize)),
+		roundQualified,
+		strconv.FormatBool(team.IsBanned),
+		strconv.Itoa(int(team.TotalScore)),
+		strconv.Itoa(len(members)),
+		membersCol,
+		ideaTitle,
+		ideaTrack,
+		ideaDesc,
+	}, nil
+}
+
+.
+type csvRowError struct {
+	teamID  string
+	err     error
+	message string
+}
+
+func (e *csvRowError) Error() string { return e.err.Error() }
+
+// normalizeCSVField replaces newlines with spaces so long text 
+func normalizeCSVField(s string) string {
+	return strings.ReplaceAll(strings.TrimSpace(s), "\n", " ")
 }
