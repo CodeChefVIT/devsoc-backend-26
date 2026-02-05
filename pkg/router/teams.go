@@ -8,7 +8,7 @@ import (
 
 func teamRoutes(api *echo.Group) {
 	teams := api.Group("/teams")
-	teams.Use(middlewares.JWTAuth, middlewares.CheckUserBan, middlewares.CheckTeamBan)
+	teams.Use(middlewares.JWTAuth, middlewares.CheckUserBan,)
 	teams.POST("", controllers.CreateTeam)
 	teams.PATCH("/:id", controllers.UpdateTeam,middlewares.RoleCheck("leader"))
 	teams.POST("/join", controllers.JoinTeam)
@@ -21,5 +21,5 @@ func teamRoutes(api *echo.Group) {
 	teams.GET("/:id", controllers.GetTeam)
 	teams.GET("/:id/requests", controllers.GetRequests,middlewares.RoleCheck("leader"))
 	teams.GET("/:id/members", controllers.GetTeamMembers )
-	teams.POST("/me",controllers.MyRequest, middlewares.JWTAuth)
+	teams.POST("/me",controllers.MyRequest)
 }

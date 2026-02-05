@@ -234,7 +234,7 @@ func UpdateTeam(c echo.Context) error {
 	if exists {
 		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
-			Message: "team name already taken TwT",
+			Message: "Team name already taken TwT",
 		})
 	}
 	
