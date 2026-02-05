@@ -31,8 +31,8 @@ func AdminRoutes(api *echo.Group) {
 	admin.DELETE("/panels/members", controllers.DeletePanelMember)
 
 	// team & user routes
-admin.GET("/team", controllers.GetAllTeams)
-	admin.GET("/team/export/csv", controllers.DownloadTeamsCSV)	
+	admin.GET("/team", controllers.GetAllTeams)
+	admin.GET("/team/export/csv", controllers.DownloadTeamsCSV)
 	admin.GET("/team/leader/:id", controllers.GetTeamLeaderByID)
 	admin.GET("/teams/track/:track", controllers.GetTeamsByTrack)
 	admin.GET("/users", controllers.GetAllUsers)

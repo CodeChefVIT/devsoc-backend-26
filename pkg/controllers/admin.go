@@ -925,7 +925,6 @@ func GetAllSubmissions(c echo.Context) error {
 	return c.JSON(http.StatusOK, submissions)
 }
 
-
 func DownloadTeamsCSV(c echo.Context) error {
 	ctx := c.Request().Context()
 
@@ -938,127 +937,167 @@ func DownloadTeamsCSV(c echo.Context) error {
 		})
 	}
 
-	csvHeaders := []string{
-		"team_id", "team_name", "team_code", "team_size", "round_qualified", "is_banned", "total_score",
-		"member_count", "members",
-		"idea_title", "idea_track", "idea_description",
-	}
-
-	var buf bytes.Buffer
-	w := csv.NewWriter(&buf)
-
-	if err := w.Write(csvHeaders); err != nil {
-		return c.JSON(http.StatusInternalServerError, &models.Response{
-			Success: false,
-			Message: "failed to build CSV",
-			Data:    map[string]string{"error": err.Error()},
-		})
-	}
-
-	for _, team := range teams {
-		row, err := buildTeamCSVRow(ctx, team)
-		if err != nil {
-			var rowErr *csvRowError
-			if errors.As(err, &rowErr) {
-				return c.JSON(http.StatusInternalServerError, &models.Response{
-					Success: false,
-					Message: rowErr.message,
-					Data:    map[string]interface{}{"team_id": rowErr.teamID, "error": rowErr.err.Error()},
-				})
-			}
+	csvData, err := generateTeamsCSV(ctx, teams)
+	if err != nil {
+		var rowErr *csvRowError
+		if errors.As(err, &rowErr) {
 			return c.JSON(http.StatusInternalServerError, &models.Response{
 				Success: false,
-				Message: "failed to build team row",
-				Data:    map[string]string{"error": err.Error()},
+				Message: rowErr.message,
+				Data:    map[string]interface{}{"team_id": rowErr.teamID, "error": rowErr.err.Error()},
 			})
 		}
-		if err := w.Write(row); err != nil {
-			return c.JSON(http.StatusInternalServerError, &models.Response{
-				Success: false,
-				Message: "failed to write CSV row",
-				Data:    map[string]string{"error": err.Error()},
-			})
-		}
-	}
-
-	w.Flush()
-	if err := w.Error(); err != nil {
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
-			Message: "failed to flush CSV",
+			Message: "failed to generate CSV",
 			Data:    map[string]string{"error": err.Error()},
 		})
 	}
 
 	filename := fmt.Sprintf("hackathon-teams-%s.csv", time.Now().Format("2006-01-02-150405"))
-	c.Response().Header().Set("Content-Type", "text/csv")
+	c.Response().Header().Set("Content-Type", "text/csv; charset=utf-8")
 	c.Response().Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filename))
-	return c.Blob(http.StatusOK, "text/csv", buf.Bytes())
+	c.Response().Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+
+	return c.Blob(http.StatusOK, "text/csv", csvData)
 }
 
-// buildTeamCSVRow fetches members and idea for a team and returns a CSV row. 
-// the error should be surfaced as a JSON response (caller returns it).
+// generateTeamsCSV builds CSV bytes for all teams (headers + one row per team).
+func generateTeamsCSV(ctx context.Context, teams []sqlc.Team) ([]byte, error) {
+	var buf bytes.Buffer
+	w := csv.NewWriter(&buf)
+	defer w.Flush()
+
+	// for excel
+	buf.Write([]byte{0xEF, 0xBB, 0xBF})
+
+	headers := []string{
+		"Team ID", "Team Name", "Team Code", "Team Size", "Round Qualified",
+		"Is Banned", "Total Score", "Member Count", "Members",
+		"Idea Title", "Idea Track", "Idea Description",
+	}
+	if err := w.Write(headers); err != nil {
+		return nil, fmt.Errorf("failed to write CSV headers: %w", err)
+	}
+
+	for _, team := range teams {
+		row, err := buildTeamCSVRow(ctx, team)
+		if err != nil {
+			return nil, err
+		}
+		if err := w.Write(row); err != nil {
+			return nil, fmt.Errorf("failed to write CSV row: %w", err)
+		}
+	}
+
+	w.Flush()
+	if err := w.Error(); err != nil {
+		return nil, fmt.Errorf("failed to flush CSV writer: %w", err)
+	}
+
+	return buf.Bytes(), nil
+}
+
 func buildTeamCSVRow(ctx context.Context, team sqlc.Team) ([]string, error) {
 	teamID := uuid.UUID(team.ID.Bytes).String()
 
-	roundQualified := ""
-	if team.RoundQualified != nil {
-		roundQualified = strconv.Itoa(int(*team.RoundQualified))
-	}
-
 	members, err := db.Queries.GetUsersByTeamId(ctx, team.ID)
 	if err != nil {
-		return nil, &csvRowError{teamID: teamID, err: err, message: "failed to fetch team members"}
-	}
-
-	memberParts := make([]string, 0, len(members))
-	for _, m := range members {
-		name := ""
-		if m.Name != nil {
-			name = *m.Name
+		return nil, &csvRowError{
+			teamID:  teamID,
+			err:     err,
+			message: "failed to fetch team members",
 		}
-		memberParts = append(memberParts, fmt.Sprintf("%s (%s)", name, m.Email))
 	}
-	membersCol := strings.Join(memberParts, "; ")
-
-	ideaTitle, ideaTrack, ideaDesc := "", "", ""
-	idea, err := db.Queries.GetIdeaByTeamID(ctx, team.ID)
+	idea, err := fetchTeamIdea(ctx, team.ID, teamID)
 	if err != nil {
-		if !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, pgx.ErrNoRows) {
-			return nil, &csvRowError{teamID: teamID, err: err, message: "failed to fetch idea"}
-		}
-	} else {
-		ideaTitle = idea.Title
-		ideaTrack = idea.Track
-		ideaDesc = normalizeCSVField(idea.Description)
+		return nil, err
 	}
 
 	return []string{
 		teamID,
-		team.Name,
-		team.Code,
+		sanitizeCSVField(team.Name),
+		sanitizeCSVField(team.Code),
 		strconv.Itoa(int(team.TeamSize)),
-		roundQualified,
+		formatRoundQualified(team.RoundQualified),
 		strconv.FormatBool(team.IsBanned),
 		strconv.Itoa(int(team.TotalScore)),
 		strconv.Itoa(len(members)),
-		membersCol,
-		ideaTitle,
-		ideaTrack,
-		ideaDesc,
+		formatMembers(members),
+		sanitizeCSVField(idea.Title),
+		sanitizeCSVField(idea.Track),
+		sanitizeCSVField(idea.Description),
 	}, nil
 }
 
-.
+func fetchTeamIdea(ctx context.Context, teamID pgtype.UUID, teamIDStr string) (teamIdea, error) {
+	idea, err := db.Queries.GetIdeaByTeamID(ctx, teamID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) || errors.Is(err, pgx.ErrNoRows) {
+			return teamIdea{}, nil // No idea submitted yet
+		}
+		return teamIdea{}, &csvRowError{
+			teamID:  teamIDStr,
+			err:     err,
+			message: "failed to fetch idea",
+		}
+	}
+
+	return teamIdea{
+		Title:       idea.Title,
+		Track:       idea.Track,
+		Description: idea.Description,
+	}, nil
+}
+
+func formatMembers(members []sqlc.GetUsersByTeamIdRow) string {
+	if len(members) == 0 {
+		return ""
+	}
+
+	memberParts := make([]string, 0, len(members))
+	for _, m := range members {
+		name := "Unknown"
+		if m.Name != nil && *m.Name != "" {
+			name = *m.Name
+		}
+		memberParts = append(memberParts, fmt.Sprintf("%s (%s)", name, m.Email))
+	}
+	return strings.Join(memberParts, "; ")
+}
+
+func formatRoundQualified(round *int32) string {
+	if round == nil {
+		return ""
+	}
+	return strconv.Itoa(int(*round))
+}
+
+func sanitizeCSVField(s string) string {
+	s = strings.TrimSpace(s)
+	s = strings.ReplaceAll(s, "\n", " ")
+	s = strings.ReplaceAll(s, "\r", " ")
+	// Replace multiple spaces with single space
+	s = strings.Join(strings.Fields(s), " ")
+	return s
+}
+
+type teamIdea struct {
+	Title       string
+	Track       string
+	Description string
+}
+
 type csvRowError struct {
 	teamID  string
 	err     error
 	message string
 }
 
-func (e *csvRowError) Error() string { return e.err.Error() }
+func (e *csvRowError) Error() string {
+	return fmt.Sprintf("%s (team: %s): %v", e.message, e.teamID, e.err)
+}
 
-// normalizeCSVField replaces newlines with spaces so long text 
-func normalizeCSVField(s string) string {
-	return strings.ReplaceAll(strings.TrimSpace(s), "\n", " ")
+func (e *csvRowError) Unwrap() error {
+	return e.err
 }
