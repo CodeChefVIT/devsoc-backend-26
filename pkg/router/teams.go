@@ -13,7 +13,7 @@ func teamRoutes(api *echo.Group) {
 	teams.POST("/join", controllers.JoinTeam, middlewares.JWTAuth)
 	teams.POST("/cancel", controllers.CancelRequest, middlewares.JWTAuth)
 	teams.GET("/requests", controllers.GetRequests, middlewares.JWTAuth)
-	teams.POST("/accept", controllers.AcceptRequest, middlewares.JWTAuth)
+	teams.POST("/accept", controllers.AcceptRequest, middlewares.JWTAuth,middlewares.RoleCheck("leader"))
 	teams.POST("/leave", controllers.Leave, middlewares.JWTAuth)
 	teams.POST("/kick", controllers.Kick, middlewares.JWTAuth)
 	teams.POST("/reject", controllers.Reject, middlewares.JWTAuth)
