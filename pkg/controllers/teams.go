@@ -240,7 +240,7 @@ func UpdateTeam(c echo.Context) error {
 	
 
 
-	err = db.Queries.UpdateTeam(c.Request().Context(), sqlc.UpdateTeamParams{
+	err = db.Queries.UpdateTeamName(c.Request().Context(), sqlc.UpdateTeamNameParams{
 		ID:             id,
 		Name:           name,
 	})

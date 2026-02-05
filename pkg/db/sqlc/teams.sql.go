@@ -350,3 +350,19 @@ func (q *Queries) UpdateTeam(ctx context.Context, arg UpdateTeamParams) error {
 	)
 	return err
 }
+
+const updateTeamName = `-- name: UpdateTeamName :exec
+UPDATE teams
+SET name = $1
+WHERE id = $2
+`
+
+type UpdateTeamNameParams struct {
+	Name string
+	ID   pgtype.UUID
+}
+
+func (q *Queries) UpdateTeamName(ctx context.Context, arg UpdateTeamNameParams) error {
+	_, err := q.db.Exec(ctx, updateTeamName, arg.Name, arg.ID)
+	return err
+}
