@@ -124,7 +124,6 @@ func UpdateIdea(c echo.Context) error {
 			Success: false,
 			Message: "Unauthorized",
 		})
-
 	}
 
 	user, err := db.Queries.GetUserByEmail(ctx, email)
@@ -191,7 +190,6 @@ func UpdateIdea(c echo.Context) error {
 		Title:       req.Title,
 		Description: req.Description,
 		Track:       req.Track,
-		IsSelected:  req.IsSelected,
 	})
 	if err != nil {
 		log.Println("Error while updating idea in db: ", err)
@@ -217,7 +215,6 @@ func GetallIdeas(c echo.Context) error {
 			Success: false,
 			Message: "Unauthorized",
 		})
-
 	}
 
 	teamID, err := db.Queries.GetTeamIDByEmail(ctx, email)
@@ -265,7 +262,6 @@ func GetIdea(c echo.Context) error {
 			Success: false,
 			Message: "Idea ID is required",
 		})
-
 	}
 
 	var ideaID pgtype.UUID
