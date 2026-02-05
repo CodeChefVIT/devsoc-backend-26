@@ -90,7 +90,7 @@ func ClearCookie(c echo.Context, name string) error {
 	if Config.CookieSecure {
 		s = http.SameSiteNoneMode
 	}
-	c.SetCookie(&http.Cookie{
+	clear := &http.Cookie{
 		Name:     name,
 		Value:    "",
 		Path:     "/",
@@ -98,7 +98,13 @@ func ClearCookie(c echo.Context, name string) error {
 		Secure:   Config.CookieSecure,
 		MaxAge:   -1,
 		SameSite: s,
-	})
+	}
+
+	if Config.CookieDomain != "" {
+		clear.Domain = Config.CookieDomain
+	}
+
+	c.SetCookie(clear)
 	return nil
 }
 
