@@ -56,11 +56,10 @@ func main() {
 	utils.InitValidator()
 	e.Use(middlewares.RequestLogger)
 
-	// Enable CORS when FRONTEND_URL is configured. In some deployments
-	// nginx may handle CORS, but we also allow the backend to set it so
-	// localhost and other origins can interact with the API when needed.
+	// Enable CORS when FRONTEND_URL is configured and NOT in production.
+	// In production the hosting/proxy is expected to set CORS headers.
 	corsOrigin := utils.Config.FrontendURL
-	if corsOrigin != "" {
+	if corsOrigin != "" && utils.Config.Env != "production" {
 		corsConfig := emiddleware.CORSWithConfig(emiddleware.CORSConfig{
 			AllowOrigins:     []string{corsOrigin},
 			AllowMethods:     []string{echo.GET, echo.HEAD, echo.PUT, echo.PATCH, echo.POST, echo.DELETE},
@@ -69,6 +68,8 @@ func main() {
 		})
 		e.Use(corsConfig)
 		log.Println("CORS enabled for origin:", corsOrigin)
+	} else if utils.Config.Env == "production" {
+		log.Println("Production ENV detected: skipping backend CORS (expecting external proxy)")
 	}
 	router.RegisterRoute(e)
 
