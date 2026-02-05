@@ -21,10 +21,17 @@ func InitRequestManager() error {
 		DB:       1,
 	})
 
-	if err := RequestManager.Ping(Ctx).Err(); err != nil {
+	if err := RequestManager.Ping(utils.ServerContext()).Err(); err != nil {
 		return fmt.Errorf("Could not initialize redis request manager: %w", err)
 	}
 
 	fmt.Println("Redis connected successfully")
+	return nil
+}
+
+func CloseRequestManager() error {
+	if RequestManager != nil {
+		return RequestManager.Close()
+	}
 	return nil
 }

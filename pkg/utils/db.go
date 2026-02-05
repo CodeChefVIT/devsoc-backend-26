@@ -32,6 +32,7 @@ func InitDB() error {
 	}
 
 	db.Queries = sqlc.New(pool)
+	db.Pool = pool
 
 	if db.Queries == nil {
 		return errors.New("Database is null!! Initialization logic error...")
