@@ -250,7 +250,6 @@ SET
     title = COALESCE($2, title),
     description = COALESCE($3, description),
     track = COALESCE($4, track),
-    is_selected = COALESCE($5, is_selected),
     updated_at = NOW()
 WHERE id = $1
 RETURNING id, title, description, track, team_id, is_selected, created_at, updated_at
@@ -261,7 +260,6 @@ type UpdateIdeaParams struct {
 	Title       string
 	Description string
 	Track       string
-	IsSelected  bool
 }
 
 func (q *Queries) UpdateIdea(ctx context.Context, arg UpdateIdeaParams) (Idea, error) {
@@ -270,7 +268,6 @@ func (q *Queries) UpdateIdea(ctx context.Context, arg UpdateIdeaParams) (Idea, e
 		arg.Title,
 		arg.Description,
 		arg.Track,
-		arg.IsSelected,
 	)
 	var i Idea
 	err := row.Scan(

@@ -39,6 +39,12 @@ SET name = $1,
     total_score = $5
 WHERE id = $6;
 
+-- name: UpdateTeamName :exec
+UPDATE teams
+SET name = $1
+WHERE id = $2;
+
+
 -- name: GetTeamByTrack :many
 SELECT t.id, t.name, t.team_size, t.round_qualified, t.code, t.is_banned, i.title, i.description, i.track
 FROM teams t
@@ -79,3 +85,10 @@ SELECT
   updated_at
 FROM users
 WHERE team_id = $1;
+
+-- name: NameExists :one
+SELECT EXISTS (
+  SELECT 1
+  FROM teams
+  WHERE name = $1
+);
