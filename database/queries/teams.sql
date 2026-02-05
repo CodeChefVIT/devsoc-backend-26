@@ -79,3 +79,10 @@ SELECT
   updated_at
 FROM users
 WHERE team_id = $1;
+
+-- name: NameExists :one
+SELECT EXISTS (
+  SELECT 1
+  FROM teams
+  WHERE name = $1
+);

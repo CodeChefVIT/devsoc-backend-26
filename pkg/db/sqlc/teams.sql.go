@@ -305,6 +305,21 @@ func (q *Queries) IncrementTeamSize(ctx context.Context, id pgtype.UUID) error {
 	return err
 }
 
+const nameExists = `-- name: NameExists :one
+SELECT EXISTS (
+  SELECT 1
+  FROM teams
+  WHERE name = $1
+)
+`
+
+func (q *Queries) NameExists(ctx context.Context, name string) (bool, error) {
+	row := q.db.QueryRow(ctx, nameExists, name)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const updateTeam = `-- name: UpdateTeam :exec
 UPDATE teams
 SET name = $1,
