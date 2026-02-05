@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"log"
-	"os"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/elastic"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
@@ -30,13 +29,12 @@ func main() {
 	}
 
 	if err := elastic.InitElasticClient(); err != nil {
-		log.Fatal(err)
-	}
-
-	ctx := context.Background()
-
-	if err := elastic.CheckLogsIndex(ctx); err != nil {
-		log.Fatal(err)
+		log.Println("Elastic not available, continuing without Elasticsearch:", err)
+	} else {
+		ctx := context.Background()
+		if err := elastic.CheckLogsIndex(ctx); err != nil {
+			log.Println("Failed to check/create logs index:", err)
+		}
 	}
 
 	if err := redis.InitRedis(); err != nil {
@@ -58,18 +56,20 @@ func main() {
 	utils.InitValidator()
 	e.Use(middlewares.RequestLogger)
 
-	// Only enable CORS in non-production environments. In production, nginx handles CORS.
-	if os.Getenv("ENV") != "production" {
-		corsOrigin := utils.Config.FrontendURL
-		if corsOrigin != "" {
-			corsConfig := emiddleware.CORSWithConfig(emiddleware.CORSConfig{
-				AllowOrigins:     []string{corsOrigin},
-				AllowMethods:     []string{echo.GET, echo.HEAD, echo.PUT, echo.PATCH, echo.POST, echo.DELETE},
-				AllowHeaders:     []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept, echo.HeaderAuthorization},
-				AllowCredentials: true,
-			})
-			e.Use(corsConfig)
-		}
+	// Enable CORS when FRONTEND_URL is configured and NOT in production.
+	// In production the hosting/proxy is expected to set CORS headers.
+	corsOrigin := utils.Config.FrontendURL
+	if corsOrigin != "" && utils.Config.Env != "production" {
+		corsConfig := emiddleware.CORSWithConfig(emiddleware.CORSConfig{
+			AllowOrigins:     []string{corsOrigin},
+			AllowMethods:     []string{echo.GET, echo.HEAD, echo.PUT, echo.PATCH, echo.POST, echo.DELETE},
+			AllowHeaders:     []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept, echo.HeaderAuthorization},
+			AllowCredentials: true,
+		})
+		e.Use(corsConfig)
+		log.Println("CORS enabled for origin:", corsOrigin)
+	} else if utils.Config.Env == "production" {
+		log.Println("Production ENV detected: skipping backend CORS (expecting external proxy)")
 	}
 	router.RegisterRoute(e)
 
