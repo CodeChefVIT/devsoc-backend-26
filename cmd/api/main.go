@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"log"
-	"os"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/elastic"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
@@ -57,18 +56,19 @@ func main() {
 	utils.InitValidator()
 	e.Use(middlewares.RequestLogger)
 
-	// Only enable CORS in non-production environments. In production, nginx handles CORS.
-	if os.Getenv("ENV") != "production" {
-		corsOrigin := utils.Config.FrontendURL
-		if corsOrigin != "" {
-			corsConfig := emiddleware.CORSWithConfig(emiddleware.CORSConfig{
-				AllowOrigins:     []string{corsOrigin},
-				AllowMethods:     []string{echo.GET, echo.HEAD, echo.PUT, echo.PATCH, echo.POST, echo.DELETE},
-				AllowHeaders:     []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept, echo.HeaderAuthorization},
-				AllowCredentials: true,
-			})
-			e.Use(corsConfig)
-		}
+	// Enable CORS when FRONTEND_URL is configured. In some deployments
+	// nginx may handle CORS, but we also allow the backend to set it so
+	// localhost and other origins can interact with the API when needed.
+	corsOrigin := utils.Config.FrontendURL
+	if corsOrigin != "" {
+		corsConfig := emiddleware.CORSWithConfig(emiddleware.CORSConfig{
+			AllowOrigins:     []string{corsOrigin},
+			AllowMethods:     []string{echo.GET, echo.HEAD, echo.PUT, echo.PATCH, echo.POST, echo.DELETE},
+			AllowHeaders:     []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept, echo.HeaderAuthorization},
+			AllowCredentials: true,
+		})
+		e.Use(corsConfig)
+		log.Println("CORS enabled for origin:", corsOrigin)
 	}
 	router.RegisterRoute(e)
 
