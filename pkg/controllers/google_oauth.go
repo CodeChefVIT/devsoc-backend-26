@@ -42,36 +42,66 @@ type GoogleUserInfo struct {
 // then creates or fetches a user and issues backend JWT cookies.
 func GoogleOAuth(c echo.Context) error {
 	var req struct {
-		IDToken string `json:"id_token"`
+		IDToken     string `json:"id_token"`
+		AccessToken string `json:"access_token"`
 	}
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, echo.Map{"status": "failed", "error": "invalid request"})
 	}
-	fmt.Println("ID TOKEN:", req.IDToken)
-	if req.IDToken == "" {
-		return c.JSON(http.StatusBadRequest, echo.Map{"status": "failed", "error": "id_token required"})
-	}
-
-	// Verify token with Google
-	tokeninfoURL := "https://oauth2.googleapis.com/tokeninfo?id_token=" + url.QueryEscape(req.IDToken)
-	resp, err := http.Get(tokeninfoURL)
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "token verification failed"})
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return c.JSON(http.StatusUnauthorized, echo.Map{"status": "failed", "error": fmt.Sprintf("invalid token: %s", string(body))})
+	if req.IDToken != "" {
+		fmt.Println("ID TOKEN provided")
+	} else if req.AccessToken != "" {
+		fmt.Println("Access token provided")
+	} else {
+		return c.JSON(http.StatusBadRequest, echo.Map{"status": "failed", "error": "id_token or access_token required"})
 	}
 
 	var info GoogleTokenInfo
-	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to parse tokeninfo"})
+	var userInfo GoogleUserInfo
+
+	if req.IDToken != "" {
+		// Verify id_token with Google
+		tokeninfoURL := "https://oauth2.googleapis.com/tokeninfo?id_token=" + url.QueryEscape(req.IDToken)
+		resp, err := http.Get(tokeninfoURL)
+		if err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "token verification failed"})
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			body, _ := io.ReadAll(resp.Body)
+			return c.JSON(http.StatusUnauthorized, echo.Map{"status": "failed", "error": fmt.Sprintf("invalid token: %s", string(body))})
+		}
+
+		if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to parse tokeninfo"})
+		}
+	} else {
+		// Validate access token by calling userinfo endpoint
+		userinfoURL := "https://openidconnect.googleapis.com/v1/userinfo"
+		ctx := c.Request().Context()
+		reqU, _ := http.NewRequestWithContext(ctx, "GET", userinfoURL, nil)
+		reqU.Header.Set("Authorization", "Bearer "+req.AccessToken)
+		uresp, uerr := http.DefaultClient.Do(reqU)
+		if uerr != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to validate access token"})
+		}
+		defer uresp.Body.Close()
+		if uresp.StatusCode != http.StatusOK {
+			body, _ := io.ReadAll(uresp.Body)
+			return c.JSON(http.StatusUnauthorized, echo.Map{"status": "failed", "error": fmt.Sprintf("invalid access token: %s", string(body))})
+		}
+		if err := json.NewDecoder(uresp.Body).Decode(&userInfo); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to parse userinfo"})
+		}
+		// populate info fields we need from userInfo
+		info.Email = userInfo.Email
+		// mark email verified as true if present (this union uses strings in original struct)
+		info.EmailVerified = "true"
 	}
 	fmt.Printf("Token info: %+v\n", info)
 
-	// Validate token audience
-	if utils.Config.GoogleClientID != "" && info.Aud != utils.Config.GoogleClientID {
+	// Validate token audience when available
+	if utils.Config.GoogleClientID != "" && info.Aud != "" && info.Aud != utils.Config.GoogleClientID {
 		return c.JSON(http.StatusUnauthorized, echo.Map{"status": "failed", "error": "invalid token audience"})
 	}
 
@@ -152,9 +182,13 @@ func GoogleOAuth(c echo.Context) error {
 		fmt.Println("Warning: failed to store refresh token in Redis:", err)
 	}
 
-	// Set cookies
-	c.SetCookie(utils.RefreshCookie("access_token", accessToken, time.Hour))
-	c.SetCookie(utils.RefreshCookie("refresh_token", refreshToken, 24*time.Hour))
+	// Set cookies in non-development environments. In development we return tokens
+	// in JSON so the frontend (localhost:3000) can store them locally (browsers block
+	// insecure cross-site cookies when SameSite=None is required).
+	if utils.Config.Env != "development" {
+		c.SetCookie(utils.RefreshCookie("access_token", accessToken, time.Hour))
+		c.SetCookie(utils.RefreshCookie("refresh_token", refreshToken, 24*time.Hour))
+	}
 
 	return c.JSON(http.StatusOK, echo.Map{
 		"status":  "success",
@@ -315,8 +349,17 @@ func GoogleAuthCallback(c echo.Context) error {
 	c.SetCookie(utils.RefreshCookie("access_token", accessToken, time.Hour))
 	c.SetCookie(utils.RefreshCookie("refresh_token", refreshToken, 24*time.Hour))
 
-	// Redirect back to frontend
+	// Redirect back to frontend.
+	// For development, browsers often block cross-site cookies over insecure HTTP.
+	// In development we attach tokens in the URL fragment so the frontend (localhost:3000)
+	// can read them and store them locally. In staging/production we set secure cross-site cookies.
 	frontend := strings.TrimRight(utils.Config.FrontendURL, "/")
+	if utils.Config.Env == "development" {
+		// put tokens in fragment to avoid them being sent to servers in referrer
+		redirectURL := fmt.Sprintf("%s/#auth?access_token=%s&refresh_token=%s", frontend, url.QueryEscape(accessToken), url.QueryEscape(refreshToken))
+		return c.Redirect(http.StatusFound, redirectURL)
+	}
+
 	return c.Redirect(http.StatusFound, frontend)
 }
 

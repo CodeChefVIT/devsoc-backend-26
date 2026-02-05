@@ -12,6 +12,8 @@ import (
 type cfg struct {
 	JWTSecret string `env:"JWT_SECRET,notEmpty"`
 	FrontendURL string `env:"FRONTEND_URL" envDefault:"http://localhost:3000"`
+	BackendURL  string `env:"BACKEND_URL" envDefault:"http://localhost:8080"`
+	CookieDomain string `env:"COOKIE_DOMAIN"`
 	Env string `env:"ENV" envDefault:"development"`
 	GoogleRedirectURI string `env:"GOOGLE_REDIRECT_URI"`
 	GoogleClientID string `env:"GOOGLE_CLIENT_ID"`
@@ -54,6 +56,18 @@ func LoadConfig() error {
 		if u, err := url.Parse(strings.TrimRight(Config.FrontendURL, "/")); err == nil {
 			if strings.EqualFold(u.Scheme, "https") {
 				Config.CookieSecure = true
+			}
+		}
+	}
+
+	if Config.BackendURL != "" {
+		if u, err := url.Parse(strings.TrimRight(Config.BackendURL, "/")); err == nil {
+			if strings.EqualFold(u.Scheme, "https") {
+				Config.CookieSecure = true
+			}
+			// auto derive cookie domain from backend url host if not explicitly set
+			if Config.CookieDomain == "" {
+				Config.CookieDomain = u.Hostname()
 			}
 		}
 	}
