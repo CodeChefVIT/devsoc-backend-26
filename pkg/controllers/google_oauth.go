@@ -75,6 +75,10 @@ func GoogleOAuth(c echo.Context) error {
 		if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
 			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to parse tokeninfo"})
 		}
+
+		if !isEmailOrHdAllowed(info.Email, info.Hd) {
+			return c.JSON(http.StatusUnauthorized, echo.Map{"status": "failed", "error": "email domain not allowed"})
+		}
 	} else {
 		// Validate access token by calling userinfo endpoint
 		userinfoURL := "https://openidconnect.googleapis.com/v1/userinfo"
@@ -97,6 +101,10 @@ func GoogleOAuth(c echo.Context) error {
 		info.Email = userInfo.Email
 		// mark email verified as true if present (this union uses strings in original struct)
 		info.EmailVerified = "true"
+
+		if !isEmailOrHdAllowed(info.Email, info.Hd) {
+			return c.JSON(http.StatusUnauthorized, echo.Map{"status": "failed", "error": "email domain not allowed"})
+		}
 	}
 	fmt.Printf("Token info: %+v\n", info)
 
@@ -143,11 +151,19 @@ func GoogleOAuth(c echo.Context) error {
 			return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to create user", "detail": err.Error()})
 		}
 
+		var namePtr *string
+		var regPtr *string
+		if parsedName, parsedReg, perr := utils.SplitNameAndReg(gName); perr == nil {
+			namePtr = &parsedName
+			regPtr = &parsedReg
+		} else {
+			namePtr = &gName
+		}
 
 		err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
-			Email: info.Email,
-			Name:  &gName,
-			RegNo:         nil,
+			Email:         info.Email,
+			Name:          namePtr,
+			RegNo:         regPtr,
 			PhoneNo:       nil,
 			Gender:        nil,
 			HostelBlock:   nil,
@@ -212,10 +228,18 @@ func GoogleAuthStart(c echo.Context) error {
 	if redirectURI == "" {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "GOOGLE_REDIRECT_URI not configured"})
 	}
+
 	authURL := fmt.Sprintf(
 		"https://accounts.google.com/o/oauth2/v2/auth?client_id=%s&redirect_uri=%s&response_type=code&scope=openid+email+profile&access_type=offline&prompt=consent",
 		url.QueryEscape(clientID), url.QueryEscape(redirectURI),
 	)
+
+	hd := strings.TrimSpace(c.QueryParam("hd"))
+	if hd != "" {
+		if isDomainAllowed(hd) {
+			authURL = authURL + "&hd=" + url.QueryEscape(hd)
+		}
+	}
 
 	return c.Redirect(http.StatusFound, authURL)
 }
@@ -276,6 +300,10 @@ func GoogleAuthCallback(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to decode tokeninfo"})
 	}
 
+	if !isEmailOrHdAllowed(info.Email, info.Hd) {
+		return c.JSON(http.StatusUnauthorized, echo.Map{"status": "failed", "error": "email domain not allowed"})
+	}
+
 	var uInfo GoogleUserInfo
 	userinfoURL := "https://openidconnect.googleapis.com/v1/userinfo"
 	ctx := c.Request().Context()
@@ -319,12 +347,25 @@ func GoogleAuthCallback(c echo.Context) error {
 		}
 
 		if gName != nil {
-			err = db.Queries.CompleteOauth(ctx, sqlc.CompleteOauthParams{
-				Email:         info.Email,
-				Name:          gName,
-			})
-			if err != nil {
-				fmt.Println("Error setting name in callback:", err)
+			if parsedName, parsedReg, perr := utils.SplitNameAndReg(*gName); perr == nil {
+				if err = db.Queries.CompleteOauth(ctx, sqlc.CompleteOauthParams{
+					Email: info.Email,
+					Name:  &parsedName,
+				}); err != nil {
+					fmt.Println("Error setting name in callback:", err)
+				}
+				if parsedReg != "" {
+					if uerr := db.Queries.UpdateRegNo(ctx, sqlc.UpdateRegNoParams{Email: info.Email, RegNo: &parsedReg}); uerr != nil {
+						fmt.Println("Error setting reg_no in callback:", uerr)
+					}
+				}
+			} else {
+				if err = db.Queries.CompleteOauth(ctx, sqlc.CompleteOauthParams{
+					Email: info.Email,
+					Name:  gName,
+				}); err != nil {
+					fmt.Println("Error setting name in callback:", err)
+				}
 			}
 		}
 
@@ -386,4 +427,39 @@ func extractNameFromIDToken(idToken string) (string, error) {
 		return name, nil
 	}
 	return "", nil
+}
+
+// isDomainAllowed checks whether a hosted domain is allowed per config
+func isDomainAllowed(hd string) bool {
+	hd = strings.TrimSpace(hd)
+	if hd == "" {
+		return false
+	}
+	// Hardcoded allowed domains to avoid relying on environment variables
+	allowed := []string{"vitstudent.ac.in"}
+	for _, a := range allowed {
+		if strings.EqualFold(strings.TrimSpace(a), hd) {
+			return true
+		}
+	}
+	return false
+}
+
+// isEmailOrHdAllowed returns true if either hd matches allowed domains or the
+// email's domain is in allowed list. This gives flexibility when tokeninfo
+// may not include hd.
+func isEmailOrHdAllowed(email, hd string) bool {
+	// if hd present, prefer it
+	if hd = strings.TrimSpace(hd); hd != "" {
+		return isDomainAllowed(hd)
+	}
+	if email == "" {
+		return false
+	}
+	parts := strings.Split(email, "@")
+	if len(parts) != 2 {
+		return false
+	}
+	domain := parts[1]
+	return isDomainAllowed(domain)
 }

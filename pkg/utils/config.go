@@ -10,13 +10,13 @@ import (
 )
 
 type cfg struct {
-	JWTSecret string `env:"JWT_SECRET,notEmpty"`
-	FrontendURL string `env:"FRONTEND_URL" envDefault:"http://localhost:3000"`
-	BackendURL  string `env:"BACKEND_URL" envDefault:"http://localhost:8080"`
-	CookieDomain string `env:"COOKIE_DOMAIN"`
-	Env string `env:"ENV" envDefault:"development"`
-	GoogleRedirectURI string `env:"GOOGLE_REDIRECT_URI"`
-	GoogleClientID string `env:"GOOGLE_CLIENT_ID"`
+	JWTSecret          string `env:"JWT_SECRET,notEmpty"`
+	FrontendURL        string `env:"FRONTEND_URL" envDefault:"http://localhost:3000"`
+	BackendURL         string `env:"BACKEND_URL" envDefault:"http://localhost:8080"`
+	CookieDomain       string `env:"COOKIE_DOMAIN"`
+	Env                string `env:"ENV" envDefault:"development"`
+	GoogleRedirectURI  string `env:"GOOGLE_REDIRECT_URI"`
+	GoogleClientID     string `env:"GOOGLE_CLIENT_ID"`
 	GoogleClientSecret string `env:"GOOGLE_CLIENT_SECRET"`
 
 	Port             string `env:"PORT" envDefault:"8080"`
