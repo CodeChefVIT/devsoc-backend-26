@@ -69,6 +69,15 @@ func CompleteProfile(c echo.Context) error {
 			Message: "Invalid request payload",
 		})
 	}
+	name, reg, err := utils.SplitNameAndReg(req.Name)
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, models.Response{
+			Success: false,
+			Message: "Name must end with registration number",
+		})
+	}
+	req.RegNo = reg
+	namePtr := &name
 
 	req.RegNo = strings.ToUpper(strings.TrimSpace(req.RegNo))
 	req.Gender = strings.ToUpper(strings.TrimSpace(req.Gender))
@@ -136,12 +145,10 @@ func CompleteProfile(c echo.Context) error {
 		hostel = &h
 		room = &r
 	}
-
-	namePtr := user.Name
 	err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
 		Email:         user.Email,
 		Name:          namePtr,
-		RegNo:         &regNo,
+		RegNo:         &req.RegNo,
 		PhoneNo:       &phone,
 		Gender:        &gender,
 		Residency:     &req.Residency,
@@ -173,6 +180,16 @@ func UpdateProfile(c echo.Context) error {
 			Message: "Invalid request payload",
 		})
 	}
+	name, reg, err := utils.SplitNameAndReg(req.Name)
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, models.Response{
+			Success: false,
+			Message: "Name must end with registration number",
+		})
+	}
+	req.RegNo = reg
+	namePtr := &name
+
 
 	req.RegNo = strings.ToUpper(strings.TrimSpace(req.RegNo))
 	req.Gender = strings.ToUpper(strings.TrimSpace(req.Gender))
@@ -240,7 +257,6 @@ func UpdateProfile(c echo.Context) error {
 		room = &r
 	}
 
-	namePtr := user.Name
 	err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
 		Email:         user.Email,
 		Name:          namePtr,
