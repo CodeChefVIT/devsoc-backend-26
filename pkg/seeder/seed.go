@@ -73,7 +73,7 @@ func SeedUsers(c echo.Context) error {
 			PhoneNo:     &phone,
 			Gender:      &genders[rand.Intn(len(genders))],
 			HostelBlock: &hostelBlocks[rand.Intn(len(hostelBlocks))],
-			RoomNo:      int32Ptr(int32(rand.Intn(500) + 1)),
+			//RoomNo:      int32Ptr(int32(rand.Intn(500) + 1)),
 		})
 		if err != nil {
 			return c.JSON(http.StatusInternalServerError, echo.Map{

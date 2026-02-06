@@ -93,7 +93,7 @@ func CompleteProfile(c echo.Context) error {
 	}
 
 	if req.Residency == "hosteller" {
-		if req.HostelBlock == "" || req.RoomNo <= 0 {
+		if req.HostelBlock == "" || req.RoomNo <= "" {
 			return c.JSON(http.StatusBadRequest, models.Response{
 				Success: false,
 				Message: "Hostel block and room number required for hostellers",
@@ -129,12 +129,12 @@ func CompleteProfile(c echo.Context) error {
 
 	// Prepare optional hostel fields: only set when hosteller
 	var hostel *string
-	var room *int32
+	
 	if req.Residency == "hosteller" {
 		h := req.HostelBlock
-		r := int32(req.RoomNo)
+		req.RoomNo = strings.TrimSpace(req.RoomNo)
 		hostel = &h
-		room = &r
+		
 	}
 
 	namePtr := user.Name
@@ -146,7 +146,7 @@ func CompleteProfile(c echo.Context) error {
 		Gender:        &gender,
 		Residency:     &req.Residency,
 		HostelBlock:   hostel,
-		RoomNo:        room,
+		RoomNo:        &req.RoomNo,
 		GithubProfile: &ghub,
 	})
 	if err != nil {
@@ -197,7 +197,7 @@ func UpdateProfile(c echo.Context) error {
 	}
 
 	if req.Residency == "hosteller" {
-		if req.HostelBlock == "" || req.RoomNo <= 0 {
+		if req.HostelBlock == "" || req.RoomNo <= "" {
 			return c.JSON(http.StatusBadRequest, models.Response{
 				Success: false,
 				Message: "Hostel block and room number required for hostellers",
@@ -232,12 +232,12 @@ func UpdateProfile(c echo.Context) error {
 	ghub := req.GithubProfile
 
 	var hostel *string
-	var room *int32
+	
 	if req.Residency == "hosteller" {
 		h := req.HostelBlock
-		r := int32(req.RoomNo)
+		req.RoomNo = strings.TrimSpace(req.RoomNo)
 		hostel = &h
-		room = &r
+		
 	}
 
 	namePtr := user.Name
@@ -249,7 +249,7 @@ func UpdateProfile(c echo.Context) error {
 		Gender:        &gender,
 		Residency:     &req.Residency,
 		HostelBlock:   hostel,
-		RoomNo:        room,
+		RoomNo:        &req.RoomNo,
 		GithubProfile: &ghub,
 	})
 	if err != nil {
