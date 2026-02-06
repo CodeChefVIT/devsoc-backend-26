@@ -64,7 +64,7 @@ type CompleteUserProfileParams struct {
 	Gender        *string
 	Residency     *string
 	HostelBlock   *string
-	RoomNo        *int32
+	RoomNo        *string
 	GithubProfile *string
 }
 
@@ -170,7 +170,7 @@ type GetAllUsersRow struct {
 	Gender            *string
 	Residency         *string
 	HostelBlock       *string
-	RoomNo            *int32
+	RoomNo            *string
 	GithubProfile     *string
 	GoogleID          *string
 	GoogleProfilePic  *string
@@ -532,7 +532,7 @@ type SwapLeaderRow struct {
 	RegNo             *string
 	Gender            *string
 	HostelBlock       *string
-	RoomNo            *int32
+	RoomNo            *string
 	GithubProfile     *string
 	Residency         *string
 	Role              string

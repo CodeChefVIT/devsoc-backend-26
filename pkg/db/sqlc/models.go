@@ -88,7 +88,7 @@ type User struct {
 	RegNo             *string
 	Gender            *string
 	HostelBlock       *string
-	RoomNo            *int32
+	RoomNo            *string
 	GithubProfile     *string
 	Residency         *string
 	Role              string
