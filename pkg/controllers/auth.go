@@ -24,14 +24,9 @@ func Login(c echo.Context) error {
 }
 
 func Logout(c echo.Context) error {
-	accessErr := utils.ClearCookie(c, "access_token")
-	refreshErr := utils.ClearCookie(c, "refresh_token")
+	_ = utils.ClearCookie(c, "access_token")
+	_ = utils.ClearCookie(c, "refresh_token")
 
-	if accessErr != nil || refreshErr != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "Logout failed cookies not found",
-		})
-	}
 	return c.JSON(http.StatusOK, echo.Map{
 		"message": "bye bye!",
 	})

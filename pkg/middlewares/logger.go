@@ -11,6 +11,7 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db/sqlc"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/dto"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/elastic"
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
 	"github.com/labstack/echo/v4"
 )
 
@@ -67,7 +68,7 @@ func RequestLogger(next echo.HandlerFunc) echo.HandlerFunc {
 
 			_ = elastic.IndexLog(ctx, esLog)
 
-		}(context.Background(), log)
+		}(utils.ServerContext(), log)
 
 		return next(c)
 	}
