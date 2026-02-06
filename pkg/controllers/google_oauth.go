@@ -356,8 +356,9 @@ func GoogleAuthCallback(c echo.Context) error {
 					fmt.Println("Error setting name in callback:", err)
 				}
 				if parsedReg != "" {
+			
 					if uerr := db.Queries.UpdateRegNo(ctx, sqlc.UpdateRegNoParams{Email: info.Email, RegNo: &parsedReg}); uerr != nil {
-						fmt.Println("Error setting reg_no in callback:", uerr)
+						return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to set reg no"})
 					}
 				}
 			} else {
