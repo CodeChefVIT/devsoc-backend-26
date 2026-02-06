@@ -69,15 +69,22 @@ func CompleteProfile(c echo.Context) error {
 			Message: "Invalid request payload",
 		})
 	}
-	name, reg, err := utils.SplitNameAndReg(req.Name)
-	if err != nil {
-		return c.JSON(http.StatusBadRequest, models.Response{
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, models.Response{
 			Success: false,
-			Message: "Name must end with registration number",
+			Message: "User not found",
 		})
 	}
-	req.RegNo = reg
-	namePtr := &name
+
+	if user.Name == nil || user.RegNo == nil || strings.TrimSpace(*user.RegNo) == "" {
+		return c.JSON(http.StatusBadRequest, models.Response{
+			Success: false,
+			Message: "Name and registration number must be set via OAuth signup",
+		})
+	}
+	namePtr := user.Name
+	req.RegNo = *user.RegNo
 
 	req.RegNo = strings.ToUpper(strings.TrimSpace(req.RegNo))
 	req.Gender = strings.ToUpper(strings.TrimSpace(req.Gender))
@@ -112,14 +119,6 @@ func CompleteProfile(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, models.Response{
 			Success: false,
 			Message: "Residency must be either hosteller or dayscholar",
-		})
-	}
-
-	user, ok := c.Get("user").(sqlc.User)
-	if !ok {
-		return c.JSON(http.StatusUnauthorized, models.Response{
-			Success: false,
-			Message: "User not found",
 		})
 	}
 
@@ -180,16 +179,22 @@ func UpdateProfile(c echo.Context) error {
 			Message: "Invalid request payload",
 		})
 	}
-	name, reg, err := utils.SplitNameAndReg(req.Name)
-	if err != nil {
-		return c.JSON(http.StatusBadRequest, models.Response{
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, models.Response{
 			Success: false,
-			Message: "Name must end with registration number",
+			Message: "User not found",
 		})
 	}
-	req.RegNo = reg
-	namePtr := &name
 
+	if user.Name == nil || user.RegNo == nil || strings.TrimSpace(*user.RegNo) == "" {
+		return c.JSON(http.StatusBadRequest, models.Response{
+			Success: false,
+			Message: "Name and registration number must be set via OAuth signup",
+		})
+	}
+	namePtr := user.Name
+	req.RegNo = *user.RegNo
 
 	req.RegNo = strings.ToUpper(strings.TrimSpace(req.RegNo))
 	req.Gender = strings.ToUpper(strings.TrimSpace(req.Gender))
@@ -224,14 +229,6 @@ func UpdateProfile(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, models.Response{
 			Success: false,
 			Message: "Residency must be either hosteller or dayscholar",
-		})
-	}
-
-	user, ok := c.Get("user").(sqlc.User)
-	if !ok {
-		return c.JSON(http.StatusUnauthorized, models.Response{
-			Success: false,
-			Message: "User not found",
 		})
 	}
 
