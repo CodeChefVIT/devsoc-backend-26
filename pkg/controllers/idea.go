@@ -50,8 +50,6 @@ func CreateIdea(c echo.Context) error {
 		})
 	}
 
-	isSelected := false
-
 	if errors := utils.IdeaCreateVal(
 		req.Title,
 		req.Description,
@@ -97,7 +95,6 @@ func CreateIdea(c echo.Context) error {
 		Description: req.Description,
 		Track:       req.Track,
 		TeamID:      teamID,
-		IsSelected:  isSelected,
 	})
 	if err != nil {
 		log.Println("Error while creating idea in db: ", err)

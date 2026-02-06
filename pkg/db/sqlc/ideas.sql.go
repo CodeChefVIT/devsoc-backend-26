@@ -12,8 +12,8 @@ import (
 )
 
 const createIdea = `-- name: CreateIdea :one
-INSERT INTO ideas (id, title, description, track, team_id, is_selected) 
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO ideas (id, title, description, track, team_id) 
+VALUES ($1, $2, $3, $4, $5)
 RETURNING id, title, description, track, team_id, is_selected, created_at, updated_at
 `
 
@@ -23,7 +23,6 @@ type CreateIdeaParams struct {
 	Description string
 	Track       string
 	TeamID      pgtype.UUID
-	IsSelected  bool
 }
 
 func (q *Queries) CreateIdea(ctx context.Context, arg CreateIdeaParams) (Idea, error) {
@@ -33,7 +32,6 @@ func (q *Queries) CreateIdea(ctx context.Context, arg CreateIdeaParams) (Idea, e
 		arg.Description,
 		arg.Track,
 		arg.TeamID,
-		arg.IsSelected,
 	)
 	var i Idea
 	err := row.Scan(

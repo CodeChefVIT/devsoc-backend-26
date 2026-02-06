@@ -47,6 +47,6 @@ ORDER BY id
 LIMIT $2::INTEGER;
 
 -- name: CreateIdea :one
-INSERT INTO ideas (id, title, description, track, team_id, is_selected) 
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO ideas (id, title, description, track, team_id) 
+VALUES ($1, $2, $3, $4, $5)
 RETURNING *;
