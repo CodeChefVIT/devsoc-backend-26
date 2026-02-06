@@ -201,6 +201,7 @@ func GoogleOAuth(c echo.Context) error {
 	// Set cookies in non-development environments. In development we return tokens
 	// in JSON so the frontend (localhost:3000) can store them locally (browsers block
 	// insecure cross-site cookies when SameSite=None is required).
+	fmt.Printf("Issuing tokens - Access: %s, Refresh: %s\n", accessToken, refreshToken)
 	if utils.Config.Env != "development" {
 		c.SetCookie(utils.RefreshCookie("access_token", accessToken, time.Hour))
 		c.SetCookie(utils.RefreshCookie("refresh_token", refreshToken, 24*time.Hour))
