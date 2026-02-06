@@ -13,7 +13,8 @@ type UnbanUserRequest struct {
 }
 
 type CompleteProfileRequest struct {
-	RegNo         string `json:"registration_number" validate:"required,uppercase,regno"`
+	Name          string `json:"name" validate:"omitempty"`
+	RegNo         string `json:"regNo"`
 	PhoneNo       string `json:"phone" validate:"required,numeric,len=10"`
 	Gender        string `json:"gender" validate:"required,oneof=M F O"`
 	Residency     string `json:"residency" validate:"required,oneof=hosteller dayscholar"`

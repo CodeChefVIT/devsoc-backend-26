@@ -112,6 +112,23 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
 	return err
 }
 
+const updateRegNo = `UPDATE users
+SET
+  reg_no = $2,
+  updated_at = now()
+WHERE email = $1
+`
+
+type UpdateRegNoParams struct {
+	Email string
+	RegNo *string
+}
+
+func (q *Queries) UpdateRegNo(ctx context.Context, arg UpdateRegNoParams) error {
+	_, err := q.db.Exec(ctx, updateRegNo, arg.Email, arg.RegNo)
+	return err
+}
+
 const getAllUsers = `-- name: GetAllUsers :many
 SELECT
   u.id,

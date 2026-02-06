@@ -69,6 +69,22 @@ func CompleteProfile(c echo.Context) error {
 			Message: "Invalid request payload",
 		})
 	}
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, models.Response{
+			Success: false,
+			Message: "User not found",
+		})
+	}
+
+	if user.Name == nil || user.RegNo == nil || strings.TrimSpace(*user.RegNo) == "" {
+		return c.JSON(http.StatusBadRequest, models.Response{
+			Success: false,
+			Message: "Name and registration number must be set via OAuth signup",
+		})
+	}
+	namePtr := user.Name
+	req.RegNo = *user.RegNo
 
 	req.RegNo = strings.ToUpper(strings.TrimSpace(req.RegNo))
 	req.Gender = strings.ToUpper(strings.TrimSpace(req.Gender))
@@ -106,14 +122,6 @@ func CompleteProfile(c echo.Context) error {
 		})
 	}
 
-	user, ok := c.Get("user").(sqlc.User)
-	if !ok {
-		return c.JSON(http.StatusUnauthorized, models.Response{
-			Success: false,
-			Message: "User not found",
-		})
-	}
-
 	regNo := req.RegNo
 	existing, err := db.Queries.GetUserByRegNo(ctx, &regNo)
 	if err == nil && existing.ID != user.ID {
@@ -136,12 +144,10 @@ func CompleteProfile(c echo.Context) error {
 		hostel = &h
 		
 	}
-
-	namePtr := user.Name
 	err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
 		Email:         user.Email,
 		Name:          namePtr,
-		RegNo:         &regNo,
+		RegNo:         &req.RegNo,
 		PhoneNo:       &phone,
 		Gender:        &gender,
 		Residency:     &req.Residency,
@@ -173,6 +179,22 @@ func UpdateProfile(c echo.Context) error {
 			Message: "Invalid request payload",
 		})
 	}
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, models.Response{
+			Success: false,
+			Message: "User not found",
+		})
+	}
+
+	if user.Name == nil || user.RegNo == nil || strings.TrimSpace(*user.RegNo) == "" {
+		return c.JSON(http.StatusBadRequest, models.Response{
+			Success: false,
+			Message: "Name and registration number must be set via OAuth signup",
+		})
+	}
+	namePtr := user.Name
+	req.RegNo = *user.RegNo
 
 	req.RegNo = strings.ToUpper(strings.TrimSpace(req.RegNo))
 	req.Gender = strings.ToUpper(strings.TrimSpace(req.Gender))
@@ -210,14 +232,6 @@ func UpdateProfile(c echo.Context) error {
 		})
 	}
 
-	user, ok := c.Get("user").(sqlc.User)
-	if !ok {
-		return c.JSON(http.StatusUnauthorized, models.Response{
-			Success: false,
-			Message: "User not found",
-		})
-	}
-
 	regNo := req.RegNo
 	existing, err := db.Queries.GetUserByRegNo(ctx, &regNo)
 	if err == nil && existing.ID != user.ID {
@@ -240,7 +254,6 @@ func UpdateProfile(c echo.Context) error {
 		
 	}
 
-	namePtr := user.Name
 	err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
 		Email:         user.Email,
 		Name:          namePtr,
