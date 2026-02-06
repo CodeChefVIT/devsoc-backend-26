@@ -24,7 +24,6 @@ SET
     title = COALESCE($2, title),
     description = COALESCE($3, description),
     track = COALESCE($4, track),
-    is_selected = COALESCE($5, is_selected),
     updated_at = NOW()
 WHERE id = $1
 RETURNING *;

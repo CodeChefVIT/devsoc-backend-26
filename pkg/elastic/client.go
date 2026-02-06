@@ -1,7 +1,6 @@
 package elastic
 
 import (
-	"context"
 	"fmt"
 	"time"
 
@@ -31,7 +30,7 @@ func InitElasticClient() error {
 		return fmt.Errorf("Failed to create elastic search client: %w", err)
 	}
 
-	res, err := client.Info(client.Info.WithContext(context.Background()))
+	res, err := client.Info(client.Info.WithContext(utils.ServerContext()))
 	if err != nil {
 		return fmt.Errorf("Elastic search service is not healthy (not yet available) - %w", err)
 	}

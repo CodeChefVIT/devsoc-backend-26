@@ -8,11 +8,11 @@ import (
 
 func UserRoutes(api *echo.Group) {
 	user := api.Group("/user")
-
-	user.POST("/submit", controllers.CreateSubmission, middlewares.JWTAuth)
-	user.PATCH("/submit", controllers.UpdateSubmission, middlewares.JWTAuth)
-	user.GET("/submit", controllers.GetSubmission, middlewares.JWTAuth)
-	user.GET("/me", controllers.GetMe, middlewares.JWTAuth)
-	user.POST("/completeprofile", controllers.CompleteProfile, middlewares.JWTAuth)
-	user.POST("/update",controllers.UpdateProfile, middlewares.JWTAuth)
+    user.Use(middlewares.JWTAuth,middlewares.CheckUserBan)
+	user.POST("/submit", controllers.CreateSubmission, middlewares.RoleCheck("leader"))
+	user.PATCH("/submit", controllers.UpdateSubmission, middlewares.RoleCheck("leader"))
+	user.GET("/submit", controllers.GetSubmission)
+	user.GET("/me", controllers.GetMe)
+	user.POST("/completeprofile", controllers.CompleteProfile)
+	user.POST("/update",controllers.UpdateProfile)
 }

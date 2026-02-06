@@ -50,6 +50,19 @@ func CreateTeam(c echo.Context) error {
 		err  error
 	)
 	ctx := c.Request().Context()
+	exists, err := db.Queries.NameExists(ctx, req.Name)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to check team name availability",
+		})
+	}
+	if exists {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "team name already taken TwT",
+		})
+	}
 	for attempts := 0; attempts < 5; attempts++ {
 		code, genErr := utils.GenerateTeamCode(6)
 		if genErr != nil {
@@ -164,7 +177,22 @@ func GetAllTeams(c echo.Context) error {
 }
 
 func UpdateTeam(c echo.Context) error {
+	ctx := c.Request().Context()
 	uid, err := uuid.Parse(c.Param("id"))
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, &models.Response{
+			Success: false,
+			Message: "user not found",
+		})
+	}
+	if user.TeamID.Valid && user.TeamID.Bytes != uid {
+		return c.JSON(http.StatusForbidden, &models.Response{
+			Success: false,
+			Message: "you don't have permission to update this team",
+		})
+	}
+
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
@@ -183,6 +211,7 @@ func UpdateTeam(c echo.Context) error {
 	}
 
 	var req dto.UpdateTeamRequest
+	
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
@@ -194,24 +223,26 @@ func UpdateTeam(c echo.Context) error {
 	if req.Name != nil {
 		name = *req.Name
 	}
-
-	teamSize := existing.TeamSize
-	if req.TeamSize != nil {
-		teamSize = *req.TeamSize
+    
+	exists, err := db.Queries.NameExists(ctx, name)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "failed to check team name availability",
+		})
 	}
-
-	round := existing.RoundQualified
-	if req.RoundQualified != nil {
-		round = ptrInt32(*req.RoundQualified)
+	if exists {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "Team name already taken TwT",
+		})
 	}
+	
 
-	err = db.Queries.UpdateTeam(c.Request().Context(), sqlc.UpdateTeamParams{
+
+	err = db.Queries.UpdateTeamName(c.Request().Context(), sqlc.UpdateTeamNameParams{
 		ID:             id,
 		Name:           name,
-		TeamSize:       teamSize,
-		RoundQualified: round,
-		IsBanned:       existing.IsBanned,
-		TotalScore:     existing.TotalScore,
 	})
 
 	if err != nil {

@@ -3,7 +3,12 @@ package main
 import (
 	"context"
 	"log"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
+	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/elastic"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
@@ -14,8 +19,7 @@ import (
 )
 
 func main() {
-	// This if-else looks messy but in future if you ever wanna add better error handling you need these
-
+	
 	if err := utils.LoadConfig(); err != nil {
 		log.Fatal(err)
 	}
@@ -24,19 +28,24 @@ func main() {
 		log.Fatal(err)
 	}
 
+	
+	utils.InitServerContext()
+
+	
 	if err := utils.InitDB(); err != nil {
 		log.Fatal(err)
 	}
 
+	
 	if err := elastic.InitElasticClient(); err != nil {
 		log.Println("Elastic not available, continuing without Elasticsearch:", err)
 	} else {
-		ctx := context.Background()
-		if err := elastic.CheckLogsIndex(ctx); err != nil {
+		if err := elastic.CheckLogsIndex(utils.ServerContext()); err != nil {
 			log.Println("Failed to check/create logs index:", err)
 		}
 	}
 
+	
 	if err := redis.InitRedis(); err != nil {
 		log.Fatal(err)
 	}
@@ -46,12 +55,14 @@ func main() {
 
 	e := echo.New()
 
-    
-
 	e.GET("/health", func(c echo.Context) error {
-		return c.JSON(200, map[string]string{
-			"status": "devsoc-backend-26 running",
-		})
+		
+		select {
+		case <-utils.ServerContext().Done():
+			return c.JSON(503, map[string]string{"status": "shutting_down"})
+		default:
+			return c.JSON(200, map[string]string{"status": "devsoc-backend-26 running"})
+		}
 	})
 	utils.InitValidator()
 	e.Use(middlewares.RequestLogger)
@@ -78,6 +89,44 @@ func main() {
 		port = "8080"
 	}
 
-	log.Println("Server running on port", port)
-	e.Logger.Fatal(e.Start(":" + port))
+	
+	serverErrCh := make(chan error, 1)
+	go func() {
+		log.Println("Server running on port", port)
+		serverErrCh <- e.Start(":" + port)
+	}()
+
+	
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
+
+	select {
+	case s := <-sig:
+		log.Println("Received signal, shutting down:", s)
+	case err := <-serverErrCh:
+		if err != nil {
+			log.Println("Server error, shutting down:", err)
+		}
+	}
+
+	
+	utils.StopServerContext()
+
+	
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := e.Shutdown(shutdownCtx); err != nil {
+		log.Println("Error shutting down server:", err)
+	}
+
+	
+	db.Close()
+	if err := redis.Close(); err != nil {
+		log.Println("Error closing redis client:", err)
+	}
+	if err := redis.CloseRequestManager(); err != nil {
+		log.Println("Error closing redis request manager:", err)
+	}
+
+	log.Println("Shutdown complete")
 }
