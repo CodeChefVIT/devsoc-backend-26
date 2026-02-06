@@ -235,7 +235,7 @@ type GetTeamMembersByTeamIDRow struct {
 	RegNo             *string
 	Gender            *string
 	HostelBlock       *string
-	RoomNo            *int32
+	RoomNo            *string
 	GithubProfile     *string
 	Role              string
 	IsLeader          bool

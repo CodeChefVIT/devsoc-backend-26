@@ -20,7 +20,7 @@ type CompleteProfileRequest struct {
 	Residency     string `json:"residency" validate:"required,oneof=hosteller dayscholar"`
 	HostelBlock   string `json:"hostel_block" validate:"omitempty,max=10"`
 	GithubProfile string `json:"github_profile"`
-	RoomNo        int    `json:"room_number" validate:"omitempty,min=1"`
+	RoomNo        string   `json:"room_number" validate:"omitempty,min=1"`
 }
 
 type UserData struct {
@@ -32,7 +32,7 @@ type UserData struct {
 	PhoneNo           *string     `json:"phone_no"`
 	Gender            *string     `json:"gender"`
 	HostelBlock       *string     `json:"hostel_block"`
-	RoomNo            *int32      `json:"room_no"`
+	RoomNo            *string      `json:"room_no"`
 	GithubProfile     *string     `json:"github_profile"`
 	Residency         string      `json:"residency"`
 	ProfilePic        *string     `json:"profile_pic"`
