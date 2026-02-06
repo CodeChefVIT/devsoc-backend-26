@@ -56,7 +56,7 @@ func CreateJWT(userID string, role string, email string, tokenType string, expir
 }
 
 func RefreshCookie(name, token string, maxAge time.Duration) *http.Cookie {
-	s := http.SameSiteLaxMode
+	s := http.SameSiteStrictMode
 	// For cross-site auth flows (staging/production), prefer None+Secure.
 	if Config.Env != "development" && Config.CookieSecure {
 		s = http.SameSiteNoneMode
@@ -72,10 +72,10 @@ func RefreshCookie(name, token string, maxAge time.Duration) *http.Cookie {
 		MaxAge:   int(maxAge.Seconds()),
 	}
 
-	// Allow overriding domain via COOKIE_DOMAIN env var (useful for staging/production)
-	// if Config.CookieDomain != "" {
-	// 	cookie.Domain = Config.CookieDomain
-	// }
+	//Allow overriding domain via COOKIE_DOMAIN env var (useful for staging/production)
+	if Config.CookieDomain != "" {
+		cookie.Domain = Config.CookieDomain
+	}
 
 	return cookie
 }
