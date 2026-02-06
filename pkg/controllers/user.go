@@ -109,7 +109,7 @@ func CompleteProfile(c echo.Context) error {
 	}
 
 	if req.Residency == "hosteller" {
-		if req.HostelBlock == "" || req.RoomNo <= "" {
+		if req.HostelBlock == "" || req.RoomNo == "" {
 			return c.JSON(http.StatusBadRequest, models.Response{
 				Success: false,
 				Message: "Hostel block and room number required for hostellers",
@@ -219,7 +219,7 @@ func UpdateProfile(c echo.Context) error {
 	}
 
 	if req.Residency == "hosteller" {
-		if req.HostelBlock == "" || req.RoomNo <= "" {
+		if req.HostelBlock == "" || req.RoomNo == "" {
 			return c.JSON(http.StatusBadRequest, models.Response{
 				Success: false,
 				Message: "Hostel block and room number required for hostellers",
