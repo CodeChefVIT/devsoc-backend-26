@@ -51,7 +51,6 @@ func CreateIdea(c echo.Context) error {
 	}
 
 	isSelected := false
-	isSelected = req.IsSelected
 
 	if errors := utils.IdeaCreateVal(
 		req.Title,
