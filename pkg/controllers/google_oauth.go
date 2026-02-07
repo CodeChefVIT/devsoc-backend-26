@@ -225,10 +225,9 @@ func GoogleAuthStart(c echo.Context) error {
 	if clientID == "" {
 		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "google client id not configured"})
 	}
-	redirectURI := utils.Config.GoogleRedirectURI
-	if redirectURI == "" {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "GOOGLE_REDIRECT_URI not configured"})
-	}
+	// Determine backend callback URL dynamically from request
+	base := requestBaseURL(c)
+	redirectURI := base + "/auth/google/callback"
 
 	authURL := fmt.Sprintf(
 		"https://accounts.google.com/o/oauth2/v2/auth?client_id=%s&redirect_uri=%s&response_type=code&scope=openid+email+profile&access_type=offline&prompt=consent",
@@ -242,6 +241,24 @@ func GoogleAuthStart(c echo.Context) error {
 		}
 	}
 
+	// Allow frontend origin to be passed so callback can redirect back correctly.
+	// Prefer explicit `frontend` query param; fallback to Referer header.
+	frontend := strings.TrimSpace(c.QueryParam("frontend"))
+	if frontend == "" {
+		frontend = c.Request().Referer()
+	}
+	if frontend != "" {
+		if u, err := url.Parse(frontend); err == nil {
+			origin := u.Scheme + "://" + u.Host
+			if isFrontendAllowed(origin) {
+				stateObj := map[string]string{"frontend": origin}
+				if b, err := json.Marshal(stateObj); err == nil {
+					authURL = authURL + "&state=" + url.QueryEscape(base64.RawURLEncoding.EncodeToString(b))
+				}
+			}
+		}
+	}
+
 	return c.Redirect(http.StatusFound, authURL)
 }
 
@@ -252,6 +269,18 @@ func GoogleAuthCallback(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, echo.Map{"status": "failed", "error": "code missing"})
 	}
 
+	// parse state to know where to redirect back
+	stateEnc := c.QueryParam("state")
+	var frontendOrigin string
+	if stateEnc != "" {
+		if sb, err := base64.RawURLEncoding.DecodeString(stateEnc); err == nil {
+			var st map[string]string
+			if err := json.Unmarshal(sb, &st); err == nil {
+				frontendOrigin = strings.TrimSpace(st["frontend"])
+			}
+		}
+	}
+
 	// Exchange code for tokens
 	tokenEndpoint := "https://oauth2.googleapis.com/token"
 	data := url.Values{}
@@ -259,10 +288,8 @@ func GoogleAuthCallback(c echo.Context) error {
 	data.Set("client_id", utils.Config.GoogleClientID)
 	data.Set("client_secret", utils.Config.GoogleClientSecret)
 	// redirect_uri must exactly match the one used in the auth request.
-	if utils.Config.GoogleRedirectURI == "" {
-		return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "GOOGLE_REDIRECT_URI not configured"})
-	}
-	data.Set("redirect_uri", utils.Config.GoogleRedirectURI)
+	redirectURI := requestBaseURL(c) + "/auth/google/callback"
+	data.Set("redirect_uri", redirectURI)
 	data.Set("grant_type", "authorization_code")
 
 	resp, err := http.PostForm(tokenEndpoint, data)
@@ -356,7 +383,7 @@ func GoogleAuthCallback(c echo.Context) error {
 					fmt.Println("Error setting name in callback:", err)
 				}
 				if parsedReg != "" {
-			
+
 					if uerr := db.Queries.UpdateRegNo(ctx, sqlc.UpdateRegNoParams{Email: info.Email, RegNo: &parsedReg}); uerr != nil {
 						return c.JSON(http.StatusInternalServerError, echo.Map{"status": "failed", "error": "failed to set reg no"})
 					}
@@ -392,18 +419,39 @@ func GoogleAuthCallback(c echo.Context) error {
 	c.SetCookie(utils.RefreshCookie("access_token", accessToken, time.Hour))
 	c.SetCookie(utils.RefreshCookie("refresh_token", refreshToken, 24*time.Hour))
 
-	// Redirect back to frontend.
-	// For development, browsers often block cross-site cookies over insecure HTTP.
-	// In development we attach tokens in the URL fragment so the frontend (localhost:3000)
-	// can read them and store them locally. In staging/production we set secure cross-site cookies.
-	frontend := strings.TrimRight(utils.Config.FrontendURL, "/")
+	// Redirect back to frontend. Use frontendOrigin from state if valid, else fall back
+	// to configured FrontendURL. For development attach tokens in fragment.
+	finalFrontend := strings.TrimRight(frontendOrigin, "/")
+	if finalFrontend == "" {
+		finalFrontend = strings.TrimRight(utils.Config.FrontendURL, "/")
+	}
+
+	// ensure allowed
+	if finalFrontend != "" && !isFrontendAllowed(finalFrontend) {
+		finalFrontend = ""
+	}
+
+	if finalFrontend == "" {
+		// fallback: return JSON with tokens
+		return c.JSON(http.StatusOK, echo.Map{
+			"status":  "success",
+			"message": "login successful",
+			"data": echo.Map{
+				"user_id":      userID,
+				"email":        user.Email,
+				"accessToken":  accessToken,
+				"refreshToken": refreshToken,
+			},
+		})
+	}
+
 	if utils.Config.Env == "development" {
 		// put tokens in fragment to avoid them being sent to servers in referrer
-		redirectURL := fmt.Sprintf("%s/#auth?access_token=%s&refresh_token=%s", frontend, url.QueryEscape(accessToken), url.QueryEscape(refreshToken))
+		redirectURL := fmt.Sprintf("%s/#auth?access_token=%s&refresh_token=%s", finalFrontend, url.QueryEscape(accessToken), url.QueryEscape(refreshToken))
 		return c.Redirect(http.StatusFound, redirectURL)
 	}
 
-	return c.Redirect(http.StatusFound, frontend)
+	return c.Redirect(http.StatusFound, finalFrontend)
 }
 
 func extractNameFromIDToken(idToken string) (string, error) {
@@ -464,4 +512,44 @@ func isEmailOrHdAllowed(email, hd string) bool {
 	}
 	domain := parts[1]
 	return isDomainAllowed(domain)
+}
+
+// requestBaseURL derives the request's base URL (scheme://host[:port]) using
+// standard headers (X-Forwarded-Proto/Host) or the request's TLS flag.
+func requestBaseURL(c echo.Context) string {
+	req := c.Request()
+	scheme := "http"
+	if req.TLS != nil {
+		scheme = "https"
+	}
+	if p := req.Header.Get("X-Forwarded-Proto"); p != "" {
+		scheme = strings.Split(p, ",")[0]
+	}
+
+	host := req.Host
+	if fh := req.Header.Get("X-Forwarded-Host"); fh != "" {
+		host = strings.Split(fh, ",")[0]
+	} else if fh := req.Header.Get("X-Forwarded-Server"); fh != "" {
+		host = strings.Split(fh, ",")[0]
+	}
+
+	return scheme + "://" + host
+}
+
+// isFrontendAllowed returns true for known frontend origins. This prevents
+// open redirect abuse. Add any new allowed origins here.
+func isFrontendAllowed(origin string) bool {
+	origin = strings.TrimRight(strings.TrimSpace(origin), "/")
+	if origin == "" {
+		return false
+	}
+	// Allow configured FrontendURL and AdminURL
+	if strings.EqualFold(strings.TrimRight(strings.TrimSpace(utils.Config.FrontendURL), "/"), origin) {
+		return true
+	}
+	if strings.EqualFold(strings.TrimRight(strings.TrimSpace(utils.Config.AdminURL), "/"), origin) {
+		return true
+	}
+
+	return false
 }
