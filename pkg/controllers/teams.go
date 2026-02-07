@@ -50,7 +50,7 @@ func CreateTeam(c echo.Context) error {
 		team sqlc.Team
 		err  error
 	)
-	if len(strings.TrimSpace(req.Name)) < 5 || len(req.Name) > 50 {
+	if len(strings.TrimSpace(req.Name)) < 5 || len(req.Name) > 12 {
 		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
 			Message: "team name should be in between 5 to 50 characters",
