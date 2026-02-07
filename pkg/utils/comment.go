@@ -6,6 +6,8 @@ import (
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
 	"github.com/jackc/pgx/v5/pgtype"
+	//"fmt"
+
 )
 
 var (
@@ -25,8 +27,10 @@ func ValidateTeamAndRound(
 		return pgtype.UUID{}, ErrInvalidTeamID
 	}
 
-	if round == nil || *round <= 0 {
+	if round == nil || *round > 0 {
+		//fmt.Println("Round: ", *round)
 		return pgtype.UUID{}, ErrInvalidRound
+		
 	}
 
 	var teamUUID pgtype.UUID
