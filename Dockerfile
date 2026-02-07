@@ -1,21 +1,33 @@
-FROM golang:1.25-alpine
+FROM golang:1.25-alpine AS builder
 
-RUN apk update && apk upgrade && \
-    apk add --no-cache git
+RUN apk add --no-cache git build-base
 
-WORKDIR /app
-
-RUN go install github.com/air-verse/air@latest
-RUN go install github.com/pressly/goose/v3/cmd/goose@latest
+WORKDIR /src
 
 COPY go.mod go.sum ./
-
 RUN go mod download
 
 COPY . .
 
-EXPOSE 8080
+# Build a statically linked binary
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "-s -w" -o /app/main ./cmd/api
+
+FROM alpine:3.19
+
+RUN apk add --no-cache ca-certificates curl
+
+WORKDIR /app
+
+# Copy the built binary from the builder stage
+COPY --from=builder /app/main ./main
+
+# Create non-root user and set permissions
+RUN addgroup -S app && adduser -S -G app app && chown app:app /app/main
+
+USER app
 
 ENV ENV=production
 
-CMD ["air", "-c", ".air.toml"]
+EXPOSE 8080
+
+CMD ["/app/main"]

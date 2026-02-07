@@ -44,17 +44,21 @@ services:
       - redis_data:/data
 
   api:
-    build: .
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    image: devsoc_api:latest
     container_name: devsoc_api
     ports:
       - "127.0.0.1:8080:8080"
-    volumes:
-      - .:/app
     env_file:
       - .env
-    environment:
-      - GOFLAGS=-buildvcs=false
-    restart: on-failure
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     depends_on:
       elasticsearch:
         condition: service_healthy
@@ -62,11 +66,7 @@ services:
         condition: service_started
       redis:
         condition: service_started
-    command: >
-      sh -c "
-      goose -dir database/schema up &&
-      air -c .air.toml
-      "
+    # Production image runs the compiled binary (CMD in Dockerfile)
 
 volumes:
   postgres_data:

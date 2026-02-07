@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -14,12 +15,12 @@ import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/redis"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/router"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/utils"
-	emiddleware "github.com/labstack/echo/v4/middleware"
 	"github.com/labstack/echo/v4"
+	emiddleware "github.com/labstack/echo/v4/middleware"
 )
 
 func main() {
-	
+
 	if err := utils.LoadConfig(); err != nil {
 		log.Fatal(err)
 	}
@@ -28,15 +29,12 @@ func main() {
 		log.Fatal(err)
 	}
 
-	
 	utils.InitServerContext()
 
-	
 	if err := utils.InitDB(); err != nil {
 		log.Fatal(err)
 	}
 
-	
 	if err := elastic.InitElasticClient(); err != nil {
 		log.Println("Elastic not available, continuing without Elasticsearch:", err)
 	} else {
@@ -45,7 +43,6 @@ func main() {
 		}
 	}
 
-	
 	if err := redis.InitRedis(); err != nil {
 		log.Fatal(err)
 	}
@@ -56,7 +53,7 @@ func main() {
 	e := echo.New()
 
 	e.GET("/health", func(c echo.Context) error {
-		
+
 		select {
 		case <-utils.ServerContext().Done():
 			return c.JSON(503, map[string]string{"status": "shutting_down"})
@@ -67,18 +64,25 @@ func main() {
 	utils.InitValidator()
 	e.Use(middlewares.RequestLogger)
 
-	// Enable CORS when FRONTEND_URL is configured and NOT in production.
+	// Enable CORS when FRONTEND_URL or ADMIN_URL is configured and NOT in production.
 	// In production the hosting/proxy is expected to set CORS headers.
-	corsOrigin := utils.Config.FrontendURL
-	if corsOrigin != "" && utils.Config.Env != "production" {
+	corsOrigins := []string{}
+	if strings.TrimSpace(utils.Config.FrontendURL) != "" {
+		corsOrigins = append(corsOrigins, strings.TrimRight(strings.TrimSpace(utils.Config.FrontendURL), "/"))
+	}
+	if strings.TrimSpace(utils.Config.AdminURL) != "" {
+		corsOrigins = append(corsOrigins, strings.TrimRight(strings.TrimSpace(utils.Config.AdminURL), "/"))
+	}
+
+	if len(corsOrigins) > 0 && utils.Config.Env != "production" {
 		corsConfig := emiddleware.CORSWithConfig(emiddleware.CORSConfig{
-			AllowOrigins:     []string{corsOrigin},
+			AllowOrigins:     corsOrigins,
 			AllowMethods:     []string{echo.GET, echo.HEAD, echo.PUT, echo.PATCH, echo.POST, echo.DELETE},
 			AllowHeaders:     []string{echo.HeaderOrigin, echo.HeaderContentType, echo.HeaderAccept, echo.HeaderAuthorization},
 			AllowCredentials: true,
 		})
 		e.Use(corsConfig)
-		log.Println("CORS enabled for origin:", corsOrigin)
+		log.Println("CORS enabled for origins:", corsOrigins)
 	} else if utils.Config.Env == "production" {
 		log.Println("Production ENV detected: skipping backend CORS (expecting external proxy)")
 	}
@@ -89,14 +93,12 @@ func main() {
 		port = "8080"
 	}
 
-	
 	serverErrCh := make(chan error, 1)
 	go func() {
 		log.Println("Server running on port", port)
 		serverErrCh <- e.Start(":" + port)
 	}()
 
-	
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
 
@@ -109,17 +111,14 @@ func main() {
 		}
 	}
 
-	
 	utils.StopServerContext()
 
-	
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := e.Shutdown(shutdownCtx); err != nil {
 		log.Println("Error shutting down server:", err)
 	}
 
-	
 	db.Close()
 	if err := redis.Close(); err != nil {
 		log.Println("Error closing redis client:", err)
