@@ -33,7 +33,6 @@ func CreateSubmission(c echo.Context) error {
 			Success: false,
 			Message: "Invalid request payload",
 		})
-
 	}
 
 	if errors := utils.ValSub(
@@ -55,7 +54,6 @@ func CreateSubmission(c echo.Context) error {
 			Success: false,
 			Message: "User or team not found",
 		})
-
 	}
 
 	exists, err := db.Queries.Submission(ctx, teamID)
@@ -180,7 +178,6 @@ func GetSubmission(c echo.Context) error {
 				Success: false,
 				Message: "Submission not found",
 			})
-
 		}
 		log.Println("Error while getting submission from db: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{

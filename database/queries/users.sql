@@ -149,10 +149,7 @@ SET
   is_leader = FALSE,
   updated_at = now()
 WHERE id = $1::uuid;
--- name: GetUserByPhoneNo :one
- SELECT *
-FROM users
-WHERE phone_no = $1;
+
 
 -- name: GetTeamIDByUID :one
 SELECT team_id
