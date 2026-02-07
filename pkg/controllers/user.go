@@ -137,12 +137,12 @@ func CompleteProfile(c echo.Context) error {
 
 	// Prepare optional hostel fields: only set when hosteller
 	var hostel *string
-	
+
 	if req.Residency == "hosteller" {
 		h := req.HostelBlock
 		req.RoomNo = strings.TrimSpace(req.RoomNo)
 		hostel = &h
-		
+
 	}
 	err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
 		Email:         user.Email,
@@ -246,12 +246,12 @@ func UpdateProfile(c echo.Context) error {
 	ghub := req.GithubProfile
 
 	var hostel *string
-	
+
 	if req.Residency == "hosteller" {
 		h := req.HostelBlock
 		req.RoomNo = strings.TrimSpace(req.RoomNo)
 		hostel = &h
-		
+
 	}
 
 	err = db.Queries.CompleteUserProfile(ctx, sqlc.CompleteUserProfileParams{
@@ -266,7 +266,15 @@ func UpdateProfile(c echo.Context) error {
 		GithubProfile: &ghub,
 	})
 	if err != nil {
+
 		log.Println("Failed to update user profile on db: ", "email:", user.Email, "Error: ", err)
+
+		if strings.Contains(err.Error(), "users_phone_no_key") {
+			return c.JSON(http.StatusConflict, models.Response{
+				Success: false,
+				Message: "Phone number already in use",
+			})
+		}
 		return c.JSON(http.StatusInternalServerError, models.Response{
 			Success: false,
 			Message: "Failed to edit profile",
