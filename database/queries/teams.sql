@@ -92,3 +92,7 @@ SELECT EXISTS (
   FROM teams
   WHERE name = $1
 );
+
+-- name: DeleteTeam :exec
+DELETE FROM teams
+WHERE id = $1;

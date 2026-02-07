@@ -211,7 +211,7 @@ func UpdateTeam(c echo.Context) error {
 	}
 
 	var req dto.UpdateTeamRequest
-	
+
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
@@ -223,7 +223,7 @@ func UpdateTeam(c echo.Context) error {
 	if req.Name != nil {
 		name = *req.Name
 	}
-    
+
 	exists, err := db.Queries.NameExists(ctx, name)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, &models.Response{
@@ -237,12 +237,10 @@ func UpdateTeam(c echo.Context) error {
 			Message: "Team name already taken TwT",
 		})
 	}
-	
-
 
 	err = db.Queries.UpdateTeamName(c.Request().Context(), sqlc.UpdateTeamNameParams{
-		ID:             id,
-		Name:           name,
+		ID:   id,
+		Name: name,
 	})
 
 	if err != nil {
@@ -631,6 +629,18 @@ func Leave(c echo.Context) error {
 	}
 
 	if user.IsLeader {
+		if team.TeamSize == 1 {
+			if err := db.Queries.LeaveTeam(ctx, user.ID); err != nil {
+				return c.JSON(http.StatusInternalServerError, &models.Response{Success: false, Message: "failed to leave team"})
+			}
+			if err := db.Queries.DeleteTeam(ctx, teamID); err != nil {
+				return c.JSON(http.StatusInternalServerError, &models.Response{Success: false, Message: "failed to delete team"})
+			}
+			if err := utils.ReissueToken(c, user.ID.String(), "user", user.Email, "access", time.Hour); err != nil {
+				return c.JSON(http.StatusInternalServerError, &models.Response{Success: false, Message: "failed to update token"})
+			}
+			return c.JSON(http.StatusOK, &models.Response{Success: true, Message: "left team and deleted team successfully"})
+		}
 		if team.TeamSize < 2 {
 			if err := db.Queries.LeaveTeam(ctx, user.ID); err != nil {
 				return c.JSON(http.StatusInternalServerError, &models.Response{Success: false, Message: "failed to leave team"})
@@ -752,10 +762,10 @@ func GetTeamMembers(c echo.Context) error {
 
 	for _, m := range members {
 		member := map[string]interface{}{
-			"id":         m.ID,
-			"name":       m.Name,
-			"reg_no":     m.RegNo,
-			"is_leader":  m.IsLeader,
+			"id":        m.ID,
+			"name":      m.Name,
+			"reg_no":    m.RegNo,
+			"is_leader": m.IsLeader,
 		}
 
 		if m.IsLeader {
