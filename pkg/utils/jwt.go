@@ -67,15 +67,15 @@ func RefreshCookie(name, token string, maxAge time.Duration) *http.Cookie {
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   Config.CookieSecure,
 		SameSite: s,
 		MaxAge:   int(maxAge.Seconds()),
 	}
 
 	// Allow overriding domain via COOKIE_DOMAIN env var (useful for staging/production)
-	// if Config.CookieDomain != "" {
-	// 	cookie.Domain = Config.CookieDomain
-	// }
+	if Config.CookieDomain != "" {
+		cookie.Domain = Config.CookieDomain
+	}
 
 	return cookie
 }
