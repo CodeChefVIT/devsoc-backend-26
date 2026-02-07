@@ -4,8 +4,10 @@ info:
   description: Complete API documentation for DevSoc 2026 Backend
   version: "1.0.0"
 servers:
-  - url: https://api.devsoc-26.upayan.dev
+  - url: https://sixseven.codechefvit.com/api
     description: Production Server
+  - url: https://api.devsoc-26.upayan.dev
+    description: Production Server (Alternative)
   - url: http://localhost:8080
     description: Local Development Server
 
