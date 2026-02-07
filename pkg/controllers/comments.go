@@ -21,6 +21,13 @@ import (
 func CreateComment(c echo.Context) error {
 	var req dto.CreateCommentStruct
 	var teamUUID pgtype.UUID
+	user, ok := c.Get("user").(sqlc.User)
+	if !ok {
+		return c.JSON(http.StatusUnauthorized, models.Response{
+			Success: false,
+			Message: "User not found",
+		})
+	}
 
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, &models.Response{
@@ -99,9 +106,10 @@ func CreateComment(c echo.Context) error {
 		TeamID:    teamUUID,
 		Round:     *req.Round,
 		Comment:   req.Comment,
-		CreatedBy: "testing@gmail.com",
+		CreatedBy: user.Email,
 	})
 
+	
 	if err != nil {
 		log.Println("comment creation err: ", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
