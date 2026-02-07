@@ -12,6 +12,7 @@ import (
 type cfg struct {
 	JWTSecret          string `env:"JWT_SECRET,notEmpty"`
 	FrontendURL        string `env:"FRONTEND_URL" envDefault:"http://localhost:3000"`
+	AdminURL           string `env:"ADMIN_URL" envDefault:"http://localhost:3067"`
 	BackendURL         string `env:"BACKEND_URL" envDefault:"http://localhost:8080"`
 	CookieDomain       string `env:"COOKIE_DOMAIN"`
 	Env                string `env:"ENV" envDefault:"development"`
@@ -42,6 +43,9 @@ type cfg struct {
 
 var Config cfg
 
+// CORSOrigins is a computed list of allowed frontend origins for CORS
+var CORSOrigins []string
+
 func LoadConfig() error {
 	if err := godotenv.Load(); err != nil {
 		fmt.Println("No .env file found, continuing with environment variables")
@@ -70,6 +74,15 @@ func LoadConfig() error {
 				Config.CookieDomain = u.Hostname()
 			}
 		}
+	}
+
+	// Build CORS origins list from FRONTEND_URL and ADMIN_URL (if set).
+	CORSOrigins = []string{}
+	if strings.TrimSpace(Config.FrontendURL) != "" {
+		CORSOrigins = append(CORSOrigins, strings.TrimRight(strings.TrimSpace(Config.FrontendURL), "/"))
+	}
+	if strings.TrimSpace(Config.AdminURL) != "" {
+		CORSOrigins = append(CORSOrigins, strings.TrimRight(strings.TrimSpace(Config.AdminURL), "/"))
 	}
 
 	fmt.Printf("Configuration successfully loaded\n")

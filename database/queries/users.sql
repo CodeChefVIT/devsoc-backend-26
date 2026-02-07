@@ -192,12 +192,11 @@ updated AS (
     AND EXISTS (SELECT 1 FROM new_leader)
   RETURNING *
 )
-
 SELECT * FROM updated;
+
 -- name: UpdateRegNo :exec
 UPDATE users
 SET
   reg_no = $2,
   updated_at = now()
 WHERE email = $1;
-

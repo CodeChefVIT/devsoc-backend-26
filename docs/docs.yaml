@@ -1,38 +1,31 @@
 openapi: 3.0.0
 info:
   title: DevSoc Backend 2026
-  description: The API documentation for devsoc backend 2026
+  description: Complete API documentation for DevSoc 2026 Backend
+  version: "1.0.0"
 servers:
-  - url: https://localhost:8080
-    description: Local Host
+  - url: https://api.devsoc-26.upayan.dev
+    description: Production Server
+  - url: http://localhost:8080
+    description: Local Development Server
+
 tags:
   - name: Auth
-    description: >
-      Authentication flows using email-based OTP, including requesting and verifying one-time passwords to issue JWT access tokens.
-
+    description: Authentication using Google OAuth, token refresh, and logout
   - name: Teams
-    description: >
-      Team creation, updates, banning, and retrieval.
-
+    description: Team creation, joining, leaving, and member management
   - name: Score
-    description: >
-      Scoring and evaluation system used by judges and panel members. Includes round-wise scoring, score updates, deletions, and team-based score aggregation.
-
+    description: Team scoring system with round-wise and aggregated scores
   - name: Comments
-    description: >
-      Judge and panel can write comments for teams. Supports creating, updating, retrieving, and deleting comments linked to teams.
-
+    description: Admin comments on teams for evaluation
   - name: Ideas
-    description: >
-      Team idea submission and retrieval. Team leaders can create and update their team's idea, while all team members can view ideas.
-
+    description: Team idea submission and track-based retrieval
+  - name: User
+    description: User profile management and completion
   - name: Admin
-    description: >
-      Administrative and panel-only operations such as idea review, filtering submissions by track, and generating leaderboards based on cumulative team scores.
-
+    description: Administrative operations for teams, users, ideas, panels, and logs
   - name: Seed
-    description: >
-      Development-only routes for seeding the database with mock or test data. These endpoints should never be enabled in production.
+    description: Development-only endpoints for database seeding
 
 components:
   securitySchemes:
@@ -40,14 +33,24 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+      description: JWT access token from authentication endpoint
+
   schemas:
     User:
       type: object
       properties:
-        id: { type: string, format: uuid }
-        team_id: { type: string, format: uuid, nullable: true }
-        name: { type: string }
-        email: { type: string }
+        id:
+          type: string
+          format: uuid
+        team_id:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+        email:
+          type: string
+          format: email
         phone_no:
           type: string
           maxLength: 10
@@ -58,216 +61,308 @@ components:
         gender:
           type: string
           maxLength: 1
-        hostel_block: { type: string }
-        room_no: { type: integer }
-        github_profile: { type: string }
-        role: { type: string }
-        is_leader: { type: boolean }
-        is_verified: { type: boolean }
-        is_banned: { type: boolean }
-        is_profile_complete: { type: boolean }
-      required:
-        - id
-        - name
-        - email
-        - phone_no
-        - reg_no
-        - gender
-        - hostel_block
-        - room_no
-        - github_profile
-        - role
-        - is_leader
-        - is_verified
-        - is_banned
-        - is_profile_complete
-
-    Team:
-      type: object
-      properties:
-        id: { type: string, format: uuid }
-        name: { type: string }
-        team_size: { type: integer }
-        round_qualified: { type: integer, default: 0 }
-        code: { type: string }
-        is_banned: { type: boolean }
-        total_score: { type: integer, default: 0 }
-      required:
-        - id
-        - name
-        - team_size
-        - code
-        - is_banned
-        - total_score
-
-    Score:
-      type: object
-      properties:
-        id: { type: string, format: uuid }
-        team_id: { type: string, format: uuid }
-        design: { type: integer, default: 0 }
-        implementation: { type: integer, default: 0 }
-        presentation: { type: integer, default: 0 }
-        round: { type: integer, default: 0 }
-        panel:
-          type: object
-      required:
-        - id
-        - team_id
-        - design
-        - implementation
-        - presentation
-        - round
-        - panel
-
-    Comment:
-      type: object
-      properties:
-        id: { type: string, format: uuid }
-        team_id: { type: string, format: uuid }
-        comment:
-          type: object
-        created_by: { type: string }
-        created_at:
+          enum: [M, F, O]
+        hostel_block:
           type: string
-          format: date-time
-      required:
-        - id
-        - team_id
-        - comment
-        - created_by
-        - created_at
-
-    Submission:
-      type: object
-      properties:
-        id: { type: string, format: uuid }
-        title: { type: string }
-        description: { type: string }
-        track: { type: string }
-        github_link: { type: string }
-        figma_link: { type: string }
-        other_link: { type: string }
-        team_id: { type: string, format: uuid }
-        created_at:
+          nullable: true
+        room_no:
+          type: integer
+          nullable: true
+        github_profile:
           type: string
-          format: date-time
-      required:
-        - id
-        - title
-        - description
-        - track
-        - github_link
-        - figma_link
-        - other_link
-        - team_id
-        - created_at
-
-    Idea:
-      type: object
-      properties:
-        id: { type: string, format: uuid }
-        title: { type: string }
-        description: { type: string }
-        track: { type: string }
-        team_id: { type: string, format: uuid }
-        is_selected: { type: boolean, default: false }
+          nullable: true
+        residency:
+          type: string
+          enum: [hosteller, dayscholar]
+          nullable: true
+        role:
+          type: string
+          enum: [user, leader, admin]
+        is_leader:
+          type: boolean
+        is_banned:
+          type: boolean
+        is_profile_complete:
+          type: boolean
+        google_profile_pic:
+          type: string
+          nullable: true
         created_at:
           type: string
           format: date-time
         updated_at:
           type: string
           format: date-time
-      required:
-        - id
-        - title
-        - description
-        - track
-        - team_id
-        - is_selected
-        - created_at
-        - updated_at
 
-    Log:
+    Team:
       type: object
       properties:
         id:
           type: string
           format: uuid
-        type:
+        name:
           type: string
-        method:
+        team_size:
+          type: integer
+        round_qualified:
+          type: integer
+          nullable: true
+        code:
           type: string
-        url:
+        is_banned:
+          type: boolean
+        total_score:
+          type: integer
+        created_at:
           type: string
-        ip_address:
+          format: date-time
+        updated_at:
           type: string
-          format: ipv4
-        user_agent:
+          format: date-time
+
+    Score:
+      type: object
+      properties:
+        id:
           type: string
-        body:
-          type: object
-          additionalProperties: true
-        created_by:
+          format: uuid
+        team_id:
           type: string
+          format: uuid
+        round:
+          type: integer
+        score:
+          type: number
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Comment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        team_id:
+          type: string
+          format: uuid
+        comment:
+          type: string
+        round:
+          type: integer
+          nullable: true
+        panel_no:
+          type: integer
           nullable: true
         created_at:
           type: string
           format: date-time
-      required:
-        - id
-        - type
-        - method
-        - url
-        - ip_address
-        - user_agent
-        - body
-        - created_at
-
-    JoinTeamRequest:
-      type: object
-      properties:
-        team_code:
+        updated_at:
           type: string
-      required:
-        - team_code
+          format: date-time
 
-    AcceptRequest:
+    Idea:
       type: object
       properties:
-        email:
+        id:
           type: string
-          format: email
-      required:
-        - email
+          format: uuid
+        team_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        track:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
 
-    UserRequestsResponse:
+    Response:
       type: object
       properties:
-        requests:
-          type: array
-          items:
-            type: string
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+          nullable: true
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          default: false
+        message:
+          type: string
+        data:
+          nullable: true
 
 paths:
-  # team routes
-  /teams:
+  /docs:
     get:
-      summary: Get all teams
-      tags: [Teams]
+      summary: API Documentation
+      description: Returns OpenAPI specification (only in non-production environments)
+      tags:
+        - Auth
       responses:
         "200":
-          description: List of teams
+          description: Swagger UI documentation
+        "404":
+          description: Not available in production environment
+
+  /auth/me:
+    get:
+      summary: Get Current User
+      description: Retrieve authenticated user information
+      tags:
+        - Auth
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: User fetched successfully
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Team"
+                allOf:
+                  - $ref: "#/components/schemas/Response"
+                  - properties:
+                      data:
+                        $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  /auth/google:
+    get:
+      summary: Google OAuth Login
+      description: Initiates Google OAuth flow
+      tags:
+        - Auth
+      responses:
+        "302":
+          description: Redirect to Google OAuth
 
     post:
-      summary: Create a new team
-      tags: [Teams]
+      summary: Exchange Google Token
+      description: Exchange Google OAuth token for JWT tokens
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+              required:
+                - token
+      responses:
+        "200":
+          description: Successfully authenticated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Response"
+                  - properties:
+                      data:
+                        type: object
+                        properties:
+                          access_token:
+                            type: string
+                          refresh_token:
+                            type: string
+
+  /auth/google/callback:
+    get:
+      summary: Google OAuth Callback
+      description: Handles OAuth callback from Google
+      tags:
+        - Auth
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect to frontend with tokens
+
+  /auth/logout:
+    post:
+      summary: Logout User
+      description: Logout and invalidate tokens
+      tags:
+        - Auth
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Successfully logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Response"
+
+  /auth/refresh:
+    post:
+      summary: Refresh Access Token
+      description: Generate new access token using refresh token
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+              required:
+                - refresh_token
+      responses:
+        "200":
+          description: New token generated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Response"
+                  - properties:
+                      data:
+                        type: object
+                        properties:
+                          access_token:
+                            type: string
+
+  /teams:
+    post:
+      summary: Create Team
+      description: Create a new team (user becomes leader)
+      tags:
+        - Teams
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -277,46 +372,71 @@ paths:
               properties:
                 name:
                   type: string
-                team_size:
-                  type: integer
-              required: [name, team_size]
+                  minLength: 1
+              required:
+                - name
       responses:
         "201":
           description: Team created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Team"
+                allOf:
+                  - $ref: "#/components/schemas/Response"
+                  - properties:
+                      data:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                          code:
+                            type: string
+        "400":
+          description: Team name taken or user already in team
+        "401":
+          description: Unauthorized
 
   /teams/{id}:
     get:
-      summary: Get team by ID
-      tags: [Teams]
+      summary: Get Team Details
+      description: Retrieve team information
+      tags:
+        - Teams
       parameters:
-        - in: path
-          name: id
+        - name: id
+          in: path
           required: true
           schema:
             type: string
             format: uuid
+      security:
+        - bearerAuth: []
       responses:
         "200":
-          description: Team details
+          description: Team retrieved
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Team"
+                allOf:
+                  - $ref: "#/components/schemas/Response"
+                  - properties:
+                      data:
+                        $ref: "#/components/schemas/Team"
 
     patch:
-      summary: Update team
-      tags: [Teams]
+      summary: Update Team (Leader Only)
+      description: Update team name
+      tags:
+        - Teams
       parameters:
-        - in: path
-          name: id
+        - name: id
+          in: path
           required: true
           schema:
             type: string
             format: uuid
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -326,120 +446,324 @@ paths:
               properties:
                 name:
                   type: string
-                team_size:
-                  type: integer
       responses:
         "200":
           description: Team updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Team"
+        "403":
+          description: Not a team leader
 
-  /teams/{id}/ban:
-    patch:
-      summary: Toggle team ban
-      tags: [Teams]
+  /teams/{id}/members:
+    get:
+      summary: Get Team Members
+      description: List all team members
+      tags:
+        - Teams
       parameters:
-        - in: path
-          name: id
+        - name: id
+          in: path
           required: true
           schema:
             type: string
             format: uuid
+      security:
+        - bearerAuth: []
       responses:
         "200":
-          description: Ban toggled
+          description: Members retrieved
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Team"
+                allOf:
+                  - $ref: "#/components/schemas/Response"
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            reg_no:
+                              type: string
+                            is_leader:
+                              type: boolean
 
-  # seeder routes - dev only
-  /seed/users:
-    get:
-      summary: Seed users
-      description: Seeds dummy users into the database (dev/admin only)
-      tags:
-        - Seed
-      responses:
-        "200":
-          description: Users seeded successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    example: Users seeded successfully
-        "500":
-          description: Failed to seed users
-
-  # score routes
-  /score:
+  /teams/join:
     post:
-      summary: Create score
-      description: Create a new score entry for a team
-      tags: [Score]
+      summary: Request to Join Team
+      description: Send join request using team code
+      tags:
+        - Teams
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/Score"
-      responses:
-        "201":
-          description: Score created successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Score"
-        "400":
-          description: Invalid request
-
-    get:
-      summary: Get all scores
-      description: Fetch all scores
-      tags: [Score]
+              type: object
+              properties:
+                team_code:
+                  type: string
+              required:
+                - team_code
       responses:
         "200":
-          description: List of scores
+          description: Join request sent
+        "400":
+          description: Invalid code or duplicate request
+
+  /teams/cancel:
+    post:
+      summary: Cancel Join Request
+      description: Cancel pending join request
+      tags:
+        - Teams
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Request cancelled
+        "400":
+          description: No pending request
+
+  /teams/requests:
+    get:
+      summary: Get Join Requests (Leader)
+      description: Get pending join requests for team
+      tags:
+        - Teams
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Requests retrieved
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Score"
+                allOf:
+                  - $ref: "#/components/schemas/Response"
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            email:
+                              type: string
+                            name:
+                              type: string
+                            reg_no:
+                              type: string
+
+  /teams/{id}/requests:
+    get:
+      summary: Get Team Join Requests
+      tags:
+        - Teams
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Requests retrieved
+
+  /teams/accept:
+    post:
+      summary: Accept Join Request (Leader)
+      description: Add user to team
+      tags:
+        - Teams
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+              required:
+                - email
+      responses:
+        "200":
+          description: User added to team
+
+  /teams/reject:
+    post:
+      summary: Reject Join Request (Leader)
+      description: Reject join request
+      tags:
+        - Teams
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+              required:
+                - email
+      responses:
+        "200":
+          description: Request rejected
+
+  /teams/leave:
+    post:
+      summary: Leave Team
+      description: Leave current team
+      tags:
+        - Teams
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Left team successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Response"
+                  - properties:
+                      data:
+                        type: object
+                        properties:
+                          leader:
+                            type: object
+                            properties:
+                              name:
+                                type: string
+                              email:
+                                type: string
+
+  /teams/kick:
+    post:
+      summary: Kick Member (Leader)
+      description: Remove member from team
+      tags:
+        - Teams
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+              required:
+                - id
+      responses:
+        "200":
+          description: Member removed
+
+  /teams/me:
+    post:
+      summary: Check Pending Request
+      description: Check if user has pending join request
+      tags:
+        - Teams
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Pending request found
+        "400":
+          description: No pending request
+
+  /score:
+    post:
+      summary: Set Score (Admin)
+      description: Create score entry
+      tags:
+        - Score
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                team_id:
+                  type: string
+                  format: uuid
+                round:
+                  type: integer
+                score:
+                  type: number
+              required:
+                - team_id
+                - round
+                - score
+      responses:
+        "201":
+          description: Score created
+
+    get:
+      summary: Get All Scores (Admin)
+      tags:
+        - Score
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Scores retrieved
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Response"
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Score"
 
   /score/{round}:
     get:
-      summary: Get scores by round
-      description: Fetch scores for a specific round
-      tags: [Score]
+      summary: Get Scores by Round (Admin)
+      tags:
+        - Score
       parameters:
         - name: round
           in: path
           required: true
           schema:
             type: integer
+      security:
+        - bearerAuth: []
       responses:
         "200":
-          description: Scores for round
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Score"
-        "404":
-          description: Scores not found
+          description: Round scores retrieved
 
   /score/team/{team_id}:
     get:
-      summary: Get scores by team
-      description: Fetch all scores for a specific team
-      tags: [Score]
+      summary: Get Team Scores (Admin)
+      tags:
+        - Score
       parameters:
         - name: team_id
           in: path
@@ -447,23 +771,17 @@ paths:
           schema:
             type: string
             format: uuid
+      security:
+        - bearerAuth: []
       responses:
         "200":
-          description: Scores for team
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Score"
-        "404":
-          description: Scores not found
+          description: Team scores retrieved
 
   /score/{id}:
     patch:
-      summary: Update score
-      description: Update an existing score
-      tags: [Score]
+      summary: Update Score (Admin)
+      tags:
+        - Score
       parameters:
         - name: id
           in: path
@@ -471,6 +789,8 @@ paths:
           schema:
             type: string
             format: uuid
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -478,30 +798,16 @@ paths:
             schema:
               type: object
               properties:
-                design:
-                  type: integer
-                implementation:
-                  type: integer
-                presentation:
-                  type: integer
-                round:
-                  type: integer
-                panel:
-                  type: object
+                score:
+                  type: number
       responses:
         "200":
-          description: Score updated successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Score"
-        "404":
-          description: Score not found
+          description: Score updated
 
     delete:
-      summary: Delete score
-      description: Delete a score by ID
-      tags: [Score]
+      summary: Delete Score (Admin)
+      tags:
+        - Score
       parameters:
         - name: id
           in: path
@@ -509,194 +815,331 @@ paths:
           schema:
             type: string
             format: uuid
+      security:
+        - bearerAuth: []
       responses:
-        "204":
-          description: Score deleted successfully
-        "404":
-          description: Score not found
+        "200":
+          description: Score deleted
 
-  # comment routes
   /comments:
     post:
-      summary: Create comment
-      description: Create a new comment for a team
-      tags: [Comments]
+      summary: Create Comment (Admin)
+      tags:
+        - Comments
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required:
-                - team_id
-                - comment
               properties:
                 team_id:
                   type: string
                   format: uuid
                 comment:
-                  type: object
+                  type: string
+                round:
+                  type: integer
+                panel_no:
+                  type: integer
+              required:
+                - team_id
+                - comment
       responses:
         "201":
-          description: Comment created successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Comment"
-        "400":
-          description: Invalid request
+          description: Comment created
+
+    get:
+      summary: Get Comment (Admin)
+      tags:
+        - Comments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: team_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Comment retrieved
 
     patch:
-      summary: Update comment
-      description: Update an existing comment
-      tags: [Comments]
+      summary: Update Comment (Admin)
+      tags:
+        - Comments
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required:
-                - id
-                - comment
               properties:
                 id:
                   type: string
                   format: uuid
                 comment:
-                  type: object
+                  type: string
       responses:
         "200":
-          description: Comment updated successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Comment"
-        "404":
-          description: Comment not found
-
-    get:
-      summary: Get comment
-      description: Fetch a comment (by team or id depending on implementation)
-      tags: [Comments]
-      parameters:
-        - name: team_id
-          in: query
-          required: false
-          schema:
-            type: string
-            format: uuid
-        - name: id
-          in: query
-          required: false
-          schema:
-            type: string
-            format: uuid
-      responses:
-        "200":
-          description: Comment fetched successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Comment"
-        "404":
-          description: Comment not found
+          description: Comment updated
 
     delete:
-      summary: Delete comment
-      description: Delete a comment
-      tags: [Comments]
+      summary: Delete Comment (Admin)
+      tags:
+        - Comments
+      security:
+        - bearerAuth: []
       parameters:
         - name: id
           in: query
-          required: true
           schema:
             type: string
             format: uuid
       responses:
-        "204":
-          description: Comment deleted successfully
-        "404":
-          description: Comment not found
+        "200":
+          description: Comment deleted
 
-  # otp auth routes
-  /auth/request-otp:
+  /idea/team:
+    get:
+      summary: Get Team Idea
+      description: Retrieve team's submitted idea
+      tags:
+        - Ideas
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Idea retrieved
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Response"
+                  - properties:
+                      data:
+                        $ref: "#/components/schemas/Idea"
+
+  /idea/create:
     post:
-      summary: Request OTP
-      description: Send a one-time password (OTP) to the user's email
-      tags: [Auth]
+      summary: Create Idea (Leader)
+      description: Submit team idea
+      tags:
+        - Ideas
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [email]
               properties:
-                email:
+                title:
                   type: string
-                  format: email
+                description:
+                  type: string
+                track:
+                  type: string
+              required:
+                - title
+                - description
+                - track
       responses:
-        "200":
-          description: OTP sent successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    example: OTP sent successfully
-        "400":
-          description: Invalid email or OTP already sent
-        "404":
-          description: User not found
-        "500":
-          description: Failed to send OTP
+        "201":
+          description: Idea created
 
-  /auth/verify-otp:
-    post:
-      summary: Verify OTP
-      description: Verify OTP and authenticate the user
-      tags: [Auth]
+  /idea/update:
+    put:
+      summary: Update Idea (Leader)
+      description: Update team idea
+      tags:
+        - Ideas
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [email, otp]
               properties:
-                email:
+                title:
                   type: string
-                  format: email
-                otp:
+                description:
                   type: string
-                  example: "123456"
+                track:
+                  type: string
       responses:
         "200":
-          description: OTP verified successfully
+          description: Idea updated
+
+  /user/me:
+    get:
+      summary: Get User Profile
+      description: Retrieve current user profile
+      tags:
+        - User
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Profile retrieved
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  token:
-                    type: string
-                    description: JWT access token
-        "400":
-          description: Invalid OTP
-        "401":
-          description: OTP expired or invalid
-        "500":
-          description: Verification failed
+                allOf:
+                  - $ref: "#/components/schemas/Response"
+                  - properties:
+                      data:
+                        $ref: "#/components/schemas/User"
 
-  # admin routes
+  /user/completeprofile:
+    post:
+      summary: Complete Profile
+      description: Fill profile after OAuth signup
+      tags:
+        - User
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone_no:
+                  type: string
+                  maxLength: 10
+                gender:
+                  type: string
+                  maxLength: 1
+                residency:
+                  type: string
+                  enum: [hosteller, dayscholar]
+                hostel_block:
+                  type: string
+                room_no:
+                  type: string
+                github_profile:
+                  type: string
+              required:
+                - phone_no
+                - gender
+                - residency
+      responses:
+        "200":
+          description: Profile completed
+
+  /user/update:
+    post:
+      summary: Update Profile
+      description: Update user profile
+      tags:
+        - User
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone_no:
+                  type: string
+                  maxLength: 10
+                gender:
+                  type: string
+                  maxLength: 1
+                residency:
+                  type: string
+                  enum: [hosteller, dayscholar]
+                hostel_block:
+                  type: string
+                room_no:
+                  type: string
+                github_profile:
+                  type: string
+      responses:
+        "200":
+          description: Profile updated
+        "409":
+          description: Phone or registration number already in use
+
+  /user/submit:
+    get:
+      summary: Get Submission
+      tags:
+        - User
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Submission retrieved
+
+    post:
+      summary: Create Submission (Leader)
+      tags:
+        - User
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                submission_text:
+                  type: string
+      responses:
+        "201":
+          description: Submission created
+
+    patch:
+      summary: Update Submission (Leader)
+      tags:
+        - User
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                submission_text:
+                  type: string
+      responses:
+        "200":
+          description: Submission updated
+
+  /admin/ideas:
+    get:
+      summary: Get All Ideas (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Ideas retrieved
+
   /admin/ideas/filter:
     get:
-      summary: Get ideas by track
-      description: Fetch ideas filtered by track (admin / panel only)
-      tags: [Admin]
+      summary: Filter Ideas by Track (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
       parameters:
         - name: track
           in: query
@@ -705,92 +1148,194 @@ paths:
             type: string
       responses:
         "200":
-          description: Filtered ideas list
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Idea"
-        "400":
-          description: Invalid track
+          description: Filtered ideas retrieved
 
-  /admin/ideas:
+  /admin/ideas/{id}:
     get:
-      summary: Get all ideas
-      description: Fetch all submitted ideas (admin / panel only)
-      tags: [Admin]
+      summary: Get Idea Details (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
-          description: List of ideas
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Idea"
+          description: Idea details retrieved
+
+  /admin/team:
+    get:
+      summary: Get All Teams (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Teams retrieved
+
+  /admin/team/{id}:
+    get:
+      summary: Get Team Admin View (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Team details retrieved
+
+  /admin/team/export/csv:
+    get:
+      summary: Export Teams CSV (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: CSV file download
+
+  /admin/team/leader/{id}:
+    get:
+      summary: Get Team Leader (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Leader information retrieved
+
+  /admin/teams/track/{track}:
+    get:
+      summary: Get Teams by Track (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: track
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Teams retrieved
+
+  /admin/users:
+    get:
+      summary: Get All Users (Admin)
+      description: Paginated user list with filters
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: offset
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: name
+          in: query
+          schema:
+            type: string
+        - name: gender
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Users retrieved
+
+  /admin/user/{email}:
+    get:
+      summary: Get User by Email (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: email
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User retrieved
+
+  /admin/users/{gender}:
+    get:
+      summary: Get Users by Gender (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: gender
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Users retrieved
 
   /admin/leaderboard:
     get:
-      summary: Get leaderboard
-      description: Fetch leaderboard ranked by total score
-      tags: [Admin]
+      summary: Get Leaderboard (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
       responses:
         "200":
-          description: Leaderboard data
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    team_id:
-                      type: string
-                      format: uuid
-                    team_name:
-                      type: string
-                    total_score:
-                      type: integer
+          description: Leaderboard retrieved
 
   /admin/panels:
     get:
-      summary: Get all panels
-      description: Fetch all panels with their members (admin / panel only)
-      tags: [Admin]
+      summary: Get All Panels (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
       responses:
         "200":
-          description: List of panels
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    panel_no:
-                      type: integer
-                    panel_json:
-                      type: object
-                      properties:
-                        members:
-                          type: array
-                          items:
-                            type: object
-                            properties:
-                              name:
-                                type: string
-                              domains:
-                                type: array
-                                items:
-                                  type: string
-        "500":
-          description: Failed to fetch panels
+          description: Panels retrieved
 
     post:
-      summary: Upload panels CSV
-      description: Upload a CSV file to create or update panels (board only)
-      tags: [Admin]
+      summary: Upload Panels CSV (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -803,30 +1348,15 @@ paths:
                   format: binary
       responses:
         "200":
-          description: Panels uploaded successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: success
-                  message:
-                    type: string
-                    example: Panels uploaded successfully
-        "400":
-          description: Invalid file or CSV format
-        "409":
-          description: Panel is being modified by another admin
-        "500":
-          description: Failed to upload panels
+          description: Panels imported
 
   /admin/panels/{panel_no}:
     delete:
-      summary: Delete panel
-      description: Delete a panel by panel number (board only)
-      tags: [Admin]
+      summary: Delete Panel (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
       parameters:
         - name: panel_no
           in: path
@@ -835,576 +1365,101 @@ paths:
             type: integer
       responses:
         "200":
-          description: Panel deleted successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: success
-                  message:
-                    type: string
-                    example: panel deleted
-        "400":
-          description: Invalid panel number
-        "404":
-          description: Panel not found
-        "409":
-          description: Panel is being modified by another admin
-        "500":
-          description: Failed to delete panel
+          description: Panel deleted
 
   /admin/panels/add-member:
     post:
-      summary: Add panel member
-      description: Add a member to an existing panel (board only)
-      tags: [Admin]
+      summary: Add Panel Member (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required:
-                - panel_no
-                - name
-                - domains
               properties:
                 panel_no:
                   type: integer
-                name:
+                email:
                   type: string
-                domains:
-                  type: array
-                  items:
-                    type: string
       responses:
         "200":
-          description: Panel member added successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: success
-                  message:
-                    type: string
-                    example: Panel member added
-        "400":
-          description: Invalid payload or empty domains
-        "404":
-          description: Panel not found
-        "409":
-          description: Member already exists or panel is being modified
-        "500":
-          description: Failed to add panel member
+          description: Member added to panel
 
   /admin/panels/members:
     delete:
-      summary: Delete panel member
-      description: Remove a member from a panel (board only)
-      tags: [Admin]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - panel_no
-                - name
-              properties:
-                panel_no:
-                  type: integer
-                name:
-                  type: string
-      responses:
-        "200":
-          description: Panel member deleted successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: success
-                  message:
-                    type: string
-                    example: Panel member deleted
-        "400":
-          description: Invalid payload
-        "404":
-          description: Panel or member not found
-        "409":
-          description: Panel is being modified by another admin
-        "500":
-          description: Failed to delete panel member
-
-  /admin/logs:
-    get:
-      summary: Get logs
-      description: Fetch recent logs (limit 1000) (admin only)
-      tags: [Admin]
-      responses:
-        "200":
-          description: List of logs
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Log"
-        "500":
-          description: Failed to fetch logs
-
-  /admin/team/leader/{id}:
-    get:
-      summary: Get team leader by team ID
-      description: Fetch the team leader for a specific team (admin only)
-      tags: [Admin]
+      summary: Delete Panel Member (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      responses:
-        "200":
-          description: Team leader fetched successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: success
-                  message:
-                    type: string
-                    example: Team leader fetched successfully
-                  data:
-                    type: object
-                    properties:
-                      user:
-                        $ref: "#/components/schemas/User"
-        "400":
-          description: Invalid team ID format
-        "404":
-          description: Team leader not found
-        "500":
-          description: Failed to fetch team leader
-
-  /admin/teams/track/{track}:
-    get:
-      summary: Get teams by track
-      description: Fetch all teams filtered by track (admin only)
-      tags: [Admin]
-      parameters:
-        - name: track
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Teams fetched successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: success
-                  message:
-                    type: string
-                    example: Teams fetched successfully by track
-                  data:
-                    type: object
-                    properties:
-                      teams:
-                        type: array
-                        items:
-                          $ref: "#/components/schemas/Team"
-        "500":
-          description: Failed to fetch teams
-
-  /admin/users:
-    get:
-      summary: Get all users
-      description: Fetch all users with pagination and optional filters (admin only)
-      tags: [Admin]
-      parameters:
-        - name: limit
+        - name: panel_no
           in: query
-          required: false
           schema:
             type: integer
-            default: 20
-        - name: cursor
-          in: query
-          required: false
-          schema:
-            type: string
-            format: uuid
-        - name: name
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: gender
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [M, F, O]
-      responses:
-        "200":
-          description: Users fetched successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: success
-                  message:
-                    type: string
-                    example: Users fetched successfully
-                  data:
-                    type: object
-                    properties:
-                      users:
-                        type: array
-                        items:
-                          $ref: "#/components/schemas/User"
-                      next_cursor:
-                        type: string
-                        format: uuid
-        "400":
-          description: Invalid limit or cursor
-        "500":
-          description: Failed to fetch users
-
-  /admin/user/{email}:
-    get:
-      summary: Get user by email
-      description: Fetch a user by their email address (admin only)
-      tags: [Admin]
-      parameters:
         - name: email
-          in: path
-          required: true
+          in: query
           schema:
             type: string
-            format: email
       responses:
         "200":
-          description: User fetched successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: success
-                  message:
-                    type: string
-                    example: User fetched
-                  data:
-                    type: object
-                    properties:
-                      user:
-                        $ref: "#/components/schemas/User"
-        "404":
-          description: User not found
-        "500":
-          description: Failed to fetch user
-
-  /admin/users/{gender}:
-    get:
-      summary: Get users by gender
-      description: Fetch all users filtered by gender (admin only)
-      tags: [Admin]
-      parameters:
-        - name: gender
-          in: path
-          required: true
-          schema:
-            type: string
-            enum: [M, F, O]
-      responses:
-        "200":
-          description: Users fetched successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: success
-                  message:
-                    type: string
-                    example: Users fetched successfully
-                  data:
-                    type: object
-                    properties:
-                      users:
-                        type: array
-                        items:
-                          $ref: "#/components/schemas/User"
-        "400":
-          description: Invalid gender value (must be M, F, or O)
-        "500":
-          description: Failed to fetch users
-
-  /admin/team/{id}:
-    get:
-      summary: Get team details
-      description: Fetch comprehensive team information including members, idea, and scores (admin only)
-      tags: [Admin]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      responses:
-        "200":
-          description: Team fetched successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: success
-                  message:
-                    type: string
-                    example: Team fetched successfully
-                  data:
-                    type: object
-                    properties:
-                      team:
-                        $ref: "#/components/schemas/Team"
-                      team_members:
-                        type: array
-                        items:
-                          $ref: "#/components/schemas/User"
-                      idea:
-                        $ref: "#/components/schemas/Idea"
-                      scores:
-                        type: array
-                        items:
-                          $ref: "#/components/schemas/Score"
-        "400":
-          description: Invalid team ID format
-        "404":
-          description: Team not found
-        "500":
-          description: Failed to fetch team
+          description: Member removed
 
   /admin/ban:
     post:
-      summary: Ban user
-      description: Ban a user by email address (admin only)
-      tags: [Admin]
+      summary: Ban User (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required:
-                - email
               properties:
                 email:
                   type: string
-                  format: email
+              required:
+                - email
       responses:
         "200":
-          description: User banned successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: success
-                  message:
-                    type: string
-                    example: User banned successfully
-                  data:
-                    type: object
-        "400":
-          description: Invalid email format
-        "404":
-          description: User does not exist
-        "500":
-          description: Failed to ban user
+          description: User banned
 
   /admin/unban:
     post:
-      summary: Unban user
-      description: Unban a user by email address (admin only)
-      tags: [Admin]
+      summary: Unban User (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required:
-                - email
               properties:
                 email:
                   type: string
-                  format: email
+              required:
+                - email
       responses:
         "200":
-          description: User unbanned successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: success
-                  message:
-                    type: string
-                    example: User unbanned successfully
-                  data:
-                    type: object
-        "400":
-          description: Invalid email format
-        "404":
-          description: User does not exist
-        "500":
-          description: Failed to unban user
-  
-  /admin/logs/all:
-    get:
-      summary: Get recent logs
-      description: |
-        Returns the most recent application logs (up to 1000).
-        Logs include request metadata and optional request body.
+          description: User unbanned
+
+  /admin/team/{id}/ban:
+    patch:
+      summary: Toggle Team Ban (Admin)
       tags:
-        - Logs
         - Admin
-      responses:
-        "200":
-          description: Successfully retrieved logs
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Log"
-        "500":
-          description: Failed to fetch logs
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                    example: failed to fetch logs
-
-  /admin/logs/search:
-    get:
-      summary: Search logs
-      description: Search application logs using a keyword across URL, user agent, and type fields.
-      tags:
-        - Logs
-        - Admin
-      parameters:
-        - name: q
-          in: query
-          description: Keyword to search logs (e.g. "docs", "GET", "Mozilla")
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Logs matching the search query
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Log'
-
-        '400':
-          description: Missing search query
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                status: fail
-                message: The search query is required to search the logs!
-
-        '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-
-  # idea routes
-  /idea:
-    get:
-      summary: Get all ideas for team
-      description: Retrieve all ideas for the authenticated user's team with pagination support
-      tags: [Ideas]
       security:
         - bearerAuth: []
-      parameters:
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            default: 10
-          description: Maximum number of ideas to return (default 10)
-      responses:
-        "200":
-          description: List of ideas retrieved successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  ideas:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/Idea"
-        "401":
-          description: Unauthorized - invalid or missing JWT token
-        "404":
-          description: User must join or create a team first
-        "500":
-          description: Failed to fetch ideas
-
-  /idea/{id}:
-    get:
-      summary: Get idea by ID
-      description: Retrieve a specific idea using its UUID
-      tags: [Ideas]
       parameters:
         - name: id
           in: path
@@ -1412,300 +1467,84 @@ paths:
           schema:
             type: string
             format: uuid
-          description: The UUID of the idea to retrieve
       responses:
         "200":
-          description: Idea retrieved successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  idea:
-                    $ref: "#/components/schemas/Idea"
-        "400":
-          description: Invalid idea ID format
-        "404":
-          description: Idea not found
-        "500":
-          description: Failed to fetch idea
+          description: Team ban toggled
 
-  /idea/team:
+  /admin/logs/all:
     get:
-      summary: Get team's idea
-      description: Retrieve the idea submitted by the authenticated user's team
-      tags: [Ideas]
+      summary: Get All Logs (Admin)
+      tags:
+        - Admin
       security:
         - bearerAuth: []
       responses:
         "200":
-          description: Team idea retrieved successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  idea:
-                    $ref: "#/components/schemas/Idea"
-        "401":
-          description: Unauthorized - invalid or missing JWT token
-        "404":
-          description: User must join a team or idea not found for this team
-        "500":
-          description: Failed to fetch idea
+          description: Logs retrieved
 
-  /idea/create:
-    post:
-      summary: Create a new idea
-      description: Create a new idea for the team. Only team leaders can create ideas.
-      tags: [Ideas]
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                title:
-                  type: string
-                  description: Title of the idea
-                description:
-                  type: string
-                  description: Detailed description of the idea
-                track:
-                  type: string
-                  description: Track/category of the idea
-                is_selected:
-                  type: boolean
-                  default: false
-                  description: Whether the idea is selected
-              required:
-                - title
-                - description
-                - track
-      responses:
-        "200":
-          description: Idea created successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    example: "Idea created successfully!"
-        "400":
-          description: Invalid request - validation errors
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: array
-                    items:
-                      type: string
-        "401":
-          description: Unauthorized - invalid or missing JWT token
-        "403":
-          description: Forbidden - only team leaders can create ideas
-        "404":
-          description: User not found or user not in a team
-        "409":
-          description: Conflict - idea already exists for this team
-        "500":
-          description: Failed to create idea
-
-  /idea/update:
-    put:
-      summary: Update existing idea
-      description: Update an idea for the team. Only team leaders can update ideas.
-      tags: [Ideas]
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id:
-                  type: string
-                  format: uuid
-                  description: UUID of the idea to update
-                title:
-                  type: string
-                  description: Updated title of the idea
-                description:
-                  type: string
-                  description: Updated description of the idea
-                track:
-                  type: string
-                  description: Updated track/category of the idea
-                is_selected:
-                  type: boolean
-                  description: Whether the idea is selected
-              required:
-                - id
-                - title
-                - description
-                - track
-      responses:
-        "200":
-          description: Idea updated successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    example: "Idea updated successfully"
-        "400":
-          description: Invalid request - validation errors
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: array
-                    items:
-                      type: string
-        "401":
-          description: Unauthorized - invalid or missing JWT token
-        "403":
-          description: Forbidden - only team leaders can update ideas
-        "404":
-          description: User not found, user not in a team, or idea does not exist
-        "409":
-          description: Conflict - idea does not exist for this team
-        "500":
-          description: Failed to update idea
-
-  # user routes
-  /user/submit:
-    post:
-      summary: Create or submit a team submission
-      tags: [Teams]
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Submission'
-      responses:
-        "201":
-          description: Submission created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Submission'
-        "400": { description: Invalid request }
-        "401": { description: Unauthorized }
-
-    patch:
-      summary: Update an existing submission
-      tags: [Teams]
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id:
-                  type: string
-                  format: uuid
-                title: { type: string }
-                description: { type: string }
-                track: { type: string }
-                github_link: { type: string }
-                figma_link: { type: string }
-                other_link: { type: string }
-              required:
-                - id
-      responses:
-        "200":
-          description: Submission updated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Submission'
-        "400": { description: Invalid request }
-        "401": { description: Unauthorized }
-        "404": { description: Submission not found }
-
-  /user/join:
-    post:
-      summary: Send a join-team request
-      tags: [Teams]
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/JoinTeamRequest'
-      responses:
-        "200":
-          description: Join request sent
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message: { type: string }
-        "400": { description: Bad request / already have a pending request }
-        "401": { description: Unauthorized }
-        "404": { description: Team not found }
-
-  /user/cancel:
-    post:
-      summary: Cancel a pending join request
-      tags: [Teams]
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Join request cancelled
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message: { type: string }
-        "400": { description: No pending join request found }
-        "401": { description: Unauthorized }
-
-  /user/requests:
+  /admin/logs/search:
     get:
-      summary: Get pending join requests for the caller's team
-      tags: [Teams]
+      summary: Search Logs (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: query
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Search results retrieved
+
+  /admin/submission/team/{team_id}:
+    get:
+      summary: Get Team Submission (Admin)
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: team_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Submission retrieved
+
+  /admin/submissions:
+    get:
+      summary: Get All Submissions (Admin)
+      tags:
+        - Admin
       security:
         - bearerAuth: []
       responses:
         "200":
-          description: List of pending requests
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserRequestsResponse'
-        "401": { description: Unauthorized }
-        "404": { description: User or team not found }
+          description: Submissions retrieved
 
-  /user/accept:
+  /seed/users:
+    get:
+      summary: Seed Users (Dev)
+      description: Create mock users (development only)
+      tags:
+        - Seed
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Users created
+
+  /seed/signup-bulk:
     post:
-      summary: Accept a user's join request (adds user to team)
-      tags: [Teams]
+      summary: Bulk Signup (Dev)
+      description: Bulk create users (development only)
+      tags:
+        - Seed
       security:
         - bearerAuth: []
       requestBody:
@@ -1713,17 +1552,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AcceptRequest'
+              type: object
+              properties:
+                count:
+                  type: integer
       responses:
         "200":
-          description: User added to team
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message: { type: string }
-        "400": { description: Bad request / user already in a team / team full }
-        "401": { description: Unauthorized }
-        "404": { description: User not found }
-        "500": { description: Internal server error }
+          description: Users created
