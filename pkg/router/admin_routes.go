@@ -48,8 +48,11 @@ func AdminRoutes(api *echo.Group) {
 
 	admin.GET("/logs/all", controllers.GetLogs)
 	admin.GET("/logs/search", controllers.GetLog)
+	admin.POST("/whylastminute", controllers.IncrementTeamRound)
 
 	// submission routes
 	admin.GET("/submission/team/:team_id", controllers.GetSubmissionByTeam)
 	admin.GET("/submissions", controllers.GetAllSubmissions)
+    
+	
 }

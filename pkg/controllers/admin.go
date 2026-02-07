@@ -962,6 +962,58 @@ func DownloadTeamsCSV(c echo.Context) error {
 	return c.Blob(http.StatusOK, "text/csv", csvData)
 }
 
+func IncrementTeamRound(c echo.Context) error {
+	ctx := c.Request().Context()
+
+	var req dto.IncrementTeamRound
+
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "invalid request body",
+			Data:    map[string]string{"error": err.Error()},
+		})
+	}
+	if len(req.TeamIDs) == 0 {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "team_ids cannot be empty",
+		})
+	}
+
+	teamUUIDs := make([]pgtype.UUID, len(req.TeamIDs))
+	for i, teamIDStr := range req.TeamIDs {
+		teamID, err := uuid.Parse(teamIDStr)
+		if err != nil {
+			return c.JSON(http.StatusBadRequest, &models.Response{
+				Success: false,
+				Message: "invalid team ID format",
+				Data:    map[string]string{"team_id": teamIDStr},
+			})
+		}
+		teamUUIDs[i] = pgtype.UUID{Bytes: teamID, Valid: true}
+	}
+
+	for _, teamUUID := range teamUUIDs {
+		if err := db.Queries.UpdateRoundQualified(ctx, teamUUID); err != nil {
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Success: false,
+				Message: "failed to update teams",
+				Data:    map[string]string{"error": err.Error()},
+			})
+		}
+	}
+
+	return c.JSON(http.StatusOK, &models.Response{
+		Success: true,
+		Message: "round qualified updated successfully",
+		Data: map[string]interface{}{
+			"count": len(req.TeamIDs),
+		},
+	})
+
+}
+
 // generateTeamsCSV builds CSV bytes for all teams (headers + one row per team).
 func generateTeamsCSV(ctx context.Context, teams []sqlc.Team) ([]byte, error) {
 	var buf bytes.Buffer
