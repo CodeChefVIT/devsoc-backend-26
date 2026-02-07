@@ -255,23 +255,23 @@ func GetallIdeas(c echo.Context) error {
 func GetIdea(c echo.Context) error {
 	ctx := c.Request().Context()
 
-	ideaIDStr := c.Param("id")
-	if ideaIDStr == "" {
+	teamIDStr := c.Param("id")
+	if teamIDStr == "" {
 		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
 			Message: "Idea ID is required",
 		})
 	}
 
-	var ideaID pgtype.UUID
-	if err := ideaID.Scan(ideaIDStr); err != nil {
+	var teamID pgtype.UUID
+	if err := teamID.Scan(teamIDStr); err != nil {
 		return c.JSON(http.StatusBadRequest, &models.Response{
 			Success: false,
 			Message: "Invalid Idea ID",
 		})
 	}
 
-	idea, err := db.Queries.GetIdea(ctx, ideaID)
+	idea, err := db.Queries.GetIdeasByTeamID(ctx, teamID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return c.JSON(http.StatusNotFound, &models.Response{

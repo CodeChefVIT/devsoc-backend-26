@@ -190,3 +190,10 @@ updated AS (
   RETURNING *
 )
 SELECT * FROM updated;
+
+-- name: UpdateRegNo :exec
+UPDATE users
+SET
+  reg_no = $2,
+  updated_at = now()
+WHERE email = $1;
