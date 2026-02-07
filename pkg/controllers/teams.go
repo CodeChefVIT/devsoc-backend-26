@@ -337,19 +337,6 @@ func JoinTeam(c echo.Context) error {
 		})
 	}
 
-	teamSize, err := db.Queries.GetTeamSizeByID(ctx, teamKey)
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, &models.Response{
-			Success: false,
-			Message: "failed to verify team",
-		})
-	}
-	if teamSize == 0 {
-		return c.JSON(http.StatusBadRequest, &models.Response{
-			Success: false,
-			Message: "cannot join a team that has no members",
-		})
-	}
 
 	teamKeyStr := teamKey.String()
 
