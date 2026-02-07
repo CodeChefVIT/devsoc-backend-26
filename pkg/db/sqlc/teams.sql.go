@@ -69,6 +69,16 @@ func (q *Queries) DecrementSize(ctx context.Context, id pgtype.UUID) error {
 	return err
 }
 
+const deleteTeam = `-- name: DeleteTeam :exec
+DELETE FROM teams
+WHERE id = $1
+`
+
+func (q *Queries) DeleteTeam(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteTeam, id)
+	return err
+}
+
 const getAllTeams = `-- name: GetAllTeams :many
 SELECT id, name, team_size, round_qualified, code, is_banned, total_score
 FROM teams
@@ -364,14 +374,5 @@ type UpdateTeamNameParams struct {
 
 func (q *Queries) UpdateTeamName(ctx context.Context, arg UpdateTeamNameParams) error {
 	_, err := q.db.Exec(ctx, updateTeamName, arg.Name, arg.ID)
-	return err
-}
-const deleteTeam = `-- name: DeleteTeam :exec
-DELETE FROM teams
-WHERE id = $1
-`
-
-func (q *Queries) DeleteTeam(ctx context.Context, id pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, deleteTeam, id)
 	return err
 }

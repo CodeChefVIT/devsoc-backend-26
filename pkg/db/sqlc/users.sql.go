@@ -112,23 +112,6 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
 	return err
 }
 
-const updateRegNo = `UPDATE users
-SET
-  reg_no = $2,
-  updated_at = now()
-WHERE email = $1
-`
-
-type UpdateRegNoParams struct {
-	Email string
-	RegNo *string
-}
-
-func (q *Queries) UpdateRegNo(ctx context.Context, arg UpdateRegNoParams) error {
-	_, err := q.db.Exec(ctx, updateRegNo, arg.Email, arg.RegNo)
-	return err
-}
-
 const getAllUsers = `-- name: GetAllUsers :many
 SELECT
   u.id,
@@ -308,6 +291,39 @@ SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
 	row := q.db.QueryRow(ctx, getUserByEmail, email)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.TeamID,
+		&i.Name,
+		&i.Email,
+		&i.PhoneNo,
+		&i.RegNo,
+		&i.Gender,
+		&i.HostelBlock,
+		&i.RoomNo,
+		&i.GithubProfile,
+		&i.Residency,
+		&i.Role,
+		&i.IsLeader,
+		&i.IsBanned,
+		&i.IsProfileComplete,
+		&i.GoogleID,
+		&i.GoogleProfilePic,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getUserByPhoneNo = `-- name: GetUserByPhoneNo :one
+ SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, residency, role, is_leader, is_banned, is_profile_complete, google_id, google_profile_pic, created_at, updated_at
+FROM users
+WHERE phone_no = $1
+`
+
+func (q *Queries) GetUserByPhoneNo(ctx context.Context, phoneNo *string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByPhoneNo, phoneNo)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -537,6 +553,7 @@ updated AS (
     AND EXISTS (SELECT 1 FROM new_leader)
   RETURNING id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, residency, role, is_leader, is_banned, is_profile_complete, google_id, google_profile_pic, created_at, updated_at
 )
+
 SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, residency, role, is_leader, is_banned, is_profile_complete, google_id, google_profile_pic, created_at, updated_at FROM updated
 `
 
@@ -597,6 +614,24 @@ WHERE email = $1
 
 func (q *Queries) UnbanUser(ctx context.Context, email string) error {
 	_, err := q.db.Exec(ctx, unbanUser, email)
+	return err
+}
+
+const updateRegNo = `-- name: UpdateRegNo :exec
+UPDATE users
+SET
+  reg_no = $2,
+  updated_at = now()
+WHERE email = $1
+`
+
+type UpdateRegNoParams struct {
+	Email string
+	RegNo *string
+}
+
+func (q *Queries) UpdateRegNo(ctx context.Context, arg UpdateRegNoParams) error {
+	_, err := q.db.Exec(ctx, updateRegNo, arg.Email, arg.RegNo)
 	return err
 }
 

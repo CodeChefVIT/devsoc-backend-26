@@ -3,6 +3,7 @@ package controllers
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/db"
@@ -49,6 +50,13 @@ func CreateTeam(c echo.Context) error {
 		team sqlc.Team
 		err  error
 	)
+	if len(strings.TrimSpace(req.Name)) < 5 || len(req.Name) > 50 {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "team name should be in between 5 to 50 characters",
+		})
+	}
+
 	ctx := c.Request().Context()
 	exists, err := db.Queries.NameExists(ctx, req.Name)
 	if err != nil {
@@ -63,7 +71,7 @@ func CreateTeam(c echo.Context) error {
 			Message: "team name already taken TwT",
 		})
 	}
-	for attempts := 0; attempts < 5; attempts++ {
+	for range 5 {
 		code, genErr := utils.GenerateTeamCode(6)
 		if genErr != nil {
 			return c.JSON(http.StatusInternalServerError, &models.Response{
@@ -242,7 +250,6 @@ func UpdateTeam(c echo.Context) error {
 		ID:   id,
 		Name: name,
 	})
-
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
@@ -285,7 +292,6 @@ func ToggleTeamBan(c echo.Context) error {
 		IsBanned:       newBanStatus,
 		TotalScore:     existing.TotalScore,
 	})
-
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
@@ -339,7 +345,6 @@ func JoinTeam(c echo.Context) error {
 		teamKeyStr,
 		30*time.Minute,
 	).Result()
-
 	if err != nil {
 		fmt.Printf("Rediserror: %v\n", err)
 		return c.JSON(http.StatusInternalServerError, &models.Response{
