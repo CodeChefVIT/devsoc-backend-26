@@ -524,79 +524,63 @@ func DeletePanelMember(c echo.Context) error {
 	})
 }
 
-func GetAllUsers(ec echo.Context) error {
-	ctx := ec.Request().Context()
-	limitParam := ec.QueryParam("limit")
-	cursor := ec.QueryParam("cursor")
-	name := ec.QueryParam("name")
-	gender := ec.QueryParam("gender")
+func GetAllUsers(c echo.Context) error {
+	ctx := c.Request().Context()
+	limitParam := c.QueryParam("limit")
+	cursor := c.QueryParam("cursor")
+	name := c.QueryParam("name")
+	gender := c.QueryParam("gender")
 
-	limit := 20
-	if limitParam != "" {
-		lt, err := strconv.Atoi(limitParam)
-		if err != nil || lt <= 0 {
-			return ec.JSON(http.StatusBadRequest, &models.Response{
-				Success: false,
-				Message: "limit must be a valid positive integer",
-			})
-		}
-		limit = lt
+	limit, err := strconv.Atoi(limitParam)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, &models.Response{
+			Success: false,
+			Message: "Invalid limit parameter",
+			Data:    map[string]string{"error": err.Error()},
+		})
 	}
 
-	var nameText pgtype.Text
-	if name == "" {
-		nameText = pgtype.Text{Valid: false}
-	} else {
-		nameText = pgtype.Text{String: name, Valid: true}
-	}
-
-	var genderText pgtype.Text
-	if gender == "" {
-		genderText = pgtype.Text{Valid: false}
-	} else {
-		genderText = pgtype.Text{String: gender, Valid: true}
-	}
-
-	var cursorUUID pgtype.UUID
+	var cursorUUID uuid.UUID
 	if cursor == "" {
-		cursorUUID = pgtype.UUID{Valid: false}
+		cursorUUID = uuid.Nil
 	} else {
-		if err := cursorUUID.Scan(cursor); err != nil {
-			return ec.JSON(http.StatusBadRequest, &models.Response{
-				Success: false,
-				Message: "Invalid UUID for cursor",
+		cursorUUID, err = uuid.Parse(cursor)
+		if err != nil {
+			return c.JSON(http.StatusBadRequest, map[string]string{
+				"error": "Invalid UUID for cursor",
 			})
 		}
 	}
 
 	users, err := db.Queries.GetAllUsers(ctx, sqlc.GetAllUsersParams{
-		Column1: nameText,
-		Column2: cursorUUID,
-		Limit:   int32(limit + 1),
-		Column4: genderText,
+		Limit:   int32(limit),
+		ID:      pgtype.UUID{Bytes: cursorUUID, Valid: true},
+		Column1: &name,
+		Column4: gender,
 	})
 	if err != nil {
-		return ec.JSON(http.StatusInternalServerError, &models.Response{
+		return c.JSON(http.StatusInternalServerError, &models.Response{
 			Success: false,
-			Message: err.Error(),
+			Message: "Failed to fetch users",
+			Data:    map[string]string{"error": err.Error()},
 		})
 	}
 
-	var nextCursorStr string
-	if len(users) > int(limit) {
-		nextCursor := users[len(users)-1].ID
-		nextCursorStr = nextCursor.String()
-		users = users[:limit]
-	} else {
-		nextCursorStr = ""
+	var nextCursor uuid.NullUUID
+
+	for _, user := range users {
+		nextCursor = uuid.NullUUID{
+			UUID:  uuid.UUID(user.ID.Bytes),
+			Valid: true,
+		}
 	}
 
-	return ec.JSON(http.StatusOK, &models.Response{
+	return c.JSON(http.StatusOK, &models.Response{
 		Success: true,
 		Message: "Users fetched successfully",
 		Data: map[string]interface{}{
 			"users":       users,
-			"next_cursor": nextCursorStr,
+			"next_cursor": nextCursor.UUID.String(),
 		},
 	})
 }

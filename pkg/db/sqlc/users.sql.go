@@ -113,49 +113,21 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
 }
 
 const getAllUsers = `-- name: GetAllUsers :many
-SELECT
-  u.id,
-  u.team_id,
-  u.name,
-  u.email,
-  u.phone_no,
-  u.reg_no,
-  u.gender,
-  u.residency,
-  u.hostel_block,
-  u.room_no,
-  u.github_profile,
-  u.google_id,
-  u.google_profile_pic,
-  u.role,
-  u.is_leader,
-  u.is_banned,
-  u.is_profile_complete,
-  t.round_qualified
+SELECT u.id, u.team_id, u.name, u.email, u.phone_no, u.reg_no, u.gender, u.hostel_block, u.room_no, u.github_profile, u.residency, u.role, u.is_leader, u.is_banned, u.is_profile_complete, u.google_id, u.google_profile_pic, u.created_at, u.updated_at, t.round_qualified
 FROM users u
-JOIN teams t
-  ON t.id = u.team_id
-WHERE (
-      $1 IS NULL 
-   OR u.name ILIKE '%' || $1 || '%'
-   OR u.reg_no ILIKE '%' || $1 || '%'
-   OR u.email ILIKE '%' || $1 || '%'
-)
-AND (
-      $2 IS NULL
-   OR u.id > $2
-)
-AND (
-      $4 IS NULL
-   OR u.gender = $4
-)
+JOIN teams t ON t.id = u.team_id
+WHERE (u.first_name LIKE '%' || $1 || '%'
+       OR u.reg_no LIKE '%' || $1 || '%'
+       OR u.email LIKE '%' || $1 || '%')
+  AND u.id > $2
+  AND ($4 = '' OR u.gender = $4)
 ORDER BY u.id
 LIMIT $3
 `
 
 type GetAllUsersParams struct {
-	Column1 interface{}
-	Column2 interface{}
+	Column1 *string
+	ID      pgtype.UUID
 	Limit   int32
 	Column4 interface{}
 }
@@ -168,23 +140,25 @@ type GetAllUsersRow struct {
 	PhoneNo           *string
 	RegNo             *string
 	Gender            *string
-	Residency         *string
 	HostelBlock       *string
 	RoomNo            *string
 	GithubProfile     *string
-	GoogleID          *string
-	GoogleProfilePic  *string
+	Residency         *string
 	Role              string
 	IsLeader          bool
 	IsBanned          bool
 	IsProfileComplete bool
+	GoogleID          *string
+	GoogleProfilePic  *string
+	CreatedAt         pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
 	RoundQualified    *int32
 }
 
 func (q *Queries) GetAllUsers(ctx context.Context, arg GetAllUsersParams) ([]GetAllUsersRow, error) {
 	rows, err := q.db.Query(ctx, getAllUsers,
 		arg.Column1,
-		arg.Column2,
+		arg.ID,
 		arg.Limit,
 		arg.Column4,
 	)
@@ -203,16 +177,18 @@ func (q *Queries) GetAllUsers(ctx context.Context, arg GetAllUsersParams) ([]Get
 			&i.PhoneNo,
 			&i.RegNo,
 			&i.Gender,
-			&i.Residency,
 			&i.HostelBlock,
 			&i.RoomNo,
 			&i.GithubProfile,
-			&i.GoogleID,
-			&i.GoogleProfilePic,
+			&i.Residency,
 			&i.Role,
 			&i.IsLeader,
 			&i.IsBanned,
 			&i.IsProfileComplete,
+			&i.GoogleID,
+			&i.GoogleProfilePic,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 			&i.RoundQualified,
 		); err != nil {
 			return nil, err

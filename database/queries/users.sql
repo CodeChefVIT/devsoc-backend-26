@@ -22,42 +22,14 @@ FROM users
 WHERE email = $1;
 
 -- name: GetAllUsers :many
-SELECT
-  u.id,
-  u.team_id,
-  u.name,
-  u.email,
-  u.phone_no,
-  u.reg_no,
-  u.gender,
-  u.residency,
-  u.hostel_block,
-  u.room_no,
-  u.github_profile,
-  u.google_id,
-  u.google_profile_pic,
-  u.role,
-  u.is_leader,
-  u.is_banned,
-  u.is_profile_complete,
-  t.round_qualified
+SELECT u.*, t.round_qualified
 FROM users u
-JOIN teams t
-  ON t.id = u.team_id
-WHERE (
-      $1 IS NULL 
-   OR u.name ILIKE '%' || $1 || '%'
-   OR u.reg_no ILIKE '%' || $1 || '%'
-   OR u.email ILIKE '%' || $1 || '%'
-)
-AND (
-      $2 IS NULL
-   OR u.id > $2
-)
-AND (
-      $4 IS NULL
-   OR u.gender = $4
-)
+JOIN teams t ON t.id = u.team_id
+WHERE (u.first_name LIKE '%' || $1 || '%'
+       OR u.reg_no LIKE '%' || $1 || '%'
+       OR u.email LIKE '%' || $1 || '%')
+  AND u.id > $2
+  AND ($4 = '' OR u.gender = $4)
 ORDER BY u.id
 LIMIT $3;
 
