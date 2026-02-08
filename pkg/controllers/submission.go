@@ -130,11 +130,12 @@ func UpdateSubmission(c echo.Context) error {
 	}
 
 	submission, err := db.Queries.UpdateSubmission(ctx, sqlc.UpdateSubmissionParams{
-		TeamID:     teamID,
-		Title:      req.Title,
-		GithubLink: req.GithubLink,
-		FigmaLink:  req.FigmaLink,
-		OtherLink:  req.OtherLink,
+		TeamID:      teamID,
+		Title:       req.Title,
+		Description: req.Description,
+		GithubLink:  req.GithubLink,
+		FigmaLink:   req.FigmaLink,
+		OtherLink:   req.OtherLink,
 	})
 	if err != nil {
 		log.Println("Error while updating submission on db: ", err)

@@ -25,8 +25,9 @@ SET
     title = $1,
     github_link = $2,
     figma_link = $3,
-    other_link = $4
-WHERE team_id = $5
+    other_link = $4,
+    description = $5
+WHERE team_id = $6
 RETURNING *;
 
 -- name: GetSubmissionByTeamID :one
