@@ -64,14 +64,29 @@ func (q *Queries) CreateScore(ctx context.Context, arg CreateScoreParams) (Score
 
 const deleteScore = `-- name: DeleteScore :one
 DELETE FROM score
-WHERE id = $1
-RETURNING id
+WHERE id = $1 AND round = $2
+RETURNING id, team_id, team_name, design, implementation, presentation, round, panel
 `
 
-func (q *Queries) DeleteScore(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, deleteScore, id)
-	err := row.Scan(&id)
-	return id, err
+type DeleteScoreParams struct {
+	ID    pgtype.UUID
+	Round int32
+}
+
+func (q *Queries) DeleteScore(ctx context.Context, arg DeleteScoreParams) (Score, error) {
+	row := q.db.QueryRow(ctx, deleteScore, arg.ID, arg.Round)
+	var i Score
+	err := row.Scan(
+		&i.ID,
+		&i.TeamID,
+		&i.TeamName,
+		&i.Design,
+		&i.Implementation,
+		&i.Presentation,
+		&i.Round,
+		&i.Panel,
+	)
+	return i, err
 }
 
 const getAllScores = `-- name: GetAllScores :many

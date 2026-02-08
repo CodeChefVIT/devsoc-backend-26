@@ -49,8 +49,8 @@ RETURNING *;
 
 -- name: DeleteScore :one
 DELETE FROM score
-WHERE id = $1
-RETURNING id;
+WHERE id = $1 AND round = $2
+RETURNING *;
 
 -- name: GetLeaderboard :many
 WITH TotalScores AS (
