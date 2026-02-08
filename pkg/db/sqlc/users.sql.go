@@ -116,7 +116,7 @@ const getAllUsers = `-- name: GetAllUsers :many
 SELECT u.id, u.team_id, u.name, u.email, u.phone_no, u.reg_no, u.gender, u.hostel_block, u.room_no, u.github_profile, u.residency, u.role, u.is_leader, u.is_banned, u.is_profile_complete, u.google_id, u.google_profile_pic, u.created_at, u.updated_at, t.round_qualified
 FROM users u
 JOIN teams t ON t.id = u.team_id
-WHERE (u.first_name LIKE '%' || $1 || '%'
+WHERE (u.name LIKE '%' || $1 || '%'
        OR u.reg_no LIKE '%' || $1 || '%'
        OR u.email LIKE '%' || $1 || '%')
   AND u.id > $2

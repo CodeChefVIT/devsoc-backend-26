@@ -3,13 +3,12 @@ package router
 import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/controllers"
 	"github.com/labstack/echo/v4"
-	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
 )
 
 func AdminRoutes(api *echo.Group) {
 	admin := api.Group("/admin")
 	// admin.Use(middlewares.JWTAuth)
-	admin.Use(middlewares.JWTAuth, middlewares.RoleCheck("admin"))
+	// admin.Use(middlewares.JWTAuth, middlewares.RoleCheck("admin"))
 
 	// ideas
 	admin.GET("/ideas/filter", controllers.GetIdeasByTrack)
@@ -53,6 +52,5 @@ func AdminRoutes(api *echo.Group) {
 	// submission routes
 	admin.GET("/submission/team/:team_id", controllers.GetSubmissionByTeam)
 	admin.GET("/submissions", controllers.GetAllSubmissions)
-    
-	
+
 }

@@ -25,7 +25,7 @@ WHERE email = $1;
 SELECT u.*, t.round_qualified
 FROM users u
 JOIN teams t ON t.id = u.team_id
-WHERE (u.first_name LIKE '%' || $1 || '%'
+WHERE (u.name LIKE '%' || $1 || '%'
        OR u.reg_no LIKE '%' || $1 || '%'
        OR u.email LIKE '%' || $1 || '%')
   AND u.id > $2
