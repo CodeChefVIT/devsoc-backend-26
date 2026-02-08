@@ -1002,6 +1002,17 @@ func IncrementTeamRound(c echo.Context) error {
 				Data:    map[string]string{"error": err.Error()},
 			})
 		}
+		
+		if err := db.Queries.SetIsSelectedByTeamID(ctx, sqlc.SetIsSelectedByTeamIDParams{
+			TeamID: teamUUID,
+			IsSelected: true,
+		}); err != nil {
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Success: false,
+				Message: "failed to update team selection status",
+				Data:    map[string]string{"team_id": teamUUID.String(), "error": err.Error()},
+			})
+		}
 	}
 
 	return c.JSON(http.StatusOK, &models.Response{

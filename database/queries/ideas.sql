@@ -18,6 +18,10 @@ SELECT EXISTS (
     WHERE team_id = $1
 );
 
+-- name: SetIsSelectedByTeamID :exec
+UPDATE ideas SET is_selected = $2
+WHERE team_id = $1;
+
 -- name: GetIdeasByTeamID :one
 SELECT * from ideas WHERE team_id  = $1;
 
