@@ -121,7 +121,19 @@ func SetScore(c echo.Context) error {
 			Message: "Failed to create score",
 		})
 	}
-
+	total := design + implementation + presentation
+	if total > 0 {
+		err := db.Queries.UpdateTeamScore(ctx, sqlc.UpdateTeamScoreParams{
+			TotalScore: total,
+			ID:         teamUUID,
+		})
+		if err != nil {
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Success: false,	
+				Message: "Failed to update team total score",
+			})
+		}
+	}
 	return c.JSON(http.StatusOK, &models.Response{
 		Success: true,
 		Message: "Score set successfully",
