@@ -12,6 +12,6 @@ func IdeaRoutes(api *echo.Group) {
 
 	//idea.GET("/", controllers.GetallIdeas)
 	idea.GET("/team", controllers.GetIdeaByTeamID,)
-	idea.POST("/create", controllers.CreateIdea, middlewares.RoleCheck("leader"))
-	idea.PUT("/update", controllers.UpdateIdea, middlewares.RoleCheck("leader"))
+	// idea.POST("/create", controllers.CreateIdea, middlewares.RoleCheck("leader"))
+	// idea.PUT("/update", controllers.UpdateIdea, middlewares.RoleCheck("leader"))
 }
