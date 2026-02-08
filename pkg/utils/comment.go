@@ -27,7 +27,7 @@ func ValidateTeamAndRound(
 		return pgtype.UUID{}, ErrInvalidTeamID
 	}
 
-	if round == nil || *round > 0 {
+	if round == nil {
 		//fmt.Println("Round: ", *round)
 		return pgtype.UUID{}, ErrInvalidRound
 		
