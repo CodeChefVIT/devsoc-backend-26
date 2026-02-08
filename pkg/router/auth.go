@@ -13,4 +13,5 @@ func authRoutes(api *echo.Group) {
 	auth.POST("/google", controllers.GoogleOAuth)
 	auth.POST("/logout", controllers.Logout)
 	auth.POST("/refresh", controllers.RefreshToken)
+	
 }

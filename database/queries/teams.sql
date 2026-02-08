@@ -96,3 +96,9 @@ SELECT EXISTS (
 -- name: DeleteTeam :exec
 DELETE FROM teams
 WHERE id = $1;
+
+-- name: UpdateRoundQualified :exec
+UPDATE teams
+SET round_qualified = round_qualified + 1
+WHERE id = $1;
+

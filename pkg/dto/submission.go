@@ -11,6 +11,7 @@ type Create struct {
 
 type Update struct {
 	Title       string `json:"title"`
+	Description string `json:"description"`
 	GithubLink string `json:"github_link"`
 	FigmaLink string `json:"figma_link"`
 	OtherLink string `json:"other_link"`

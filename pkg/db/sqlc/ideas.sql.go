@@ -264,6 +264,21 @@ func (q *Queries) ListIdeas(ctx context.Context, arg ListIdeasParams) ([]Idea, e
 	return items, nil
 }
 
+const setIsSelectedByTeamID = `-- name: SetIsSelectedByTeamID :exec
+UPDATE ideas SET is_selected = $2
+WHERE team_id = $1
+`
+
+type SetIsSelectedByTeamIDParams struct {
+	TeamID     pgtype.UUID
+	IsSelected bool
+}
+
+func (q *Queries) SetIsSelectedByTeamID(ctx context.Context, arg SetIsSelectedByTeamIDParams) error {
+	_, err := q.db.Exec(ctx, setIsSelectedByTeamID, arg.TeamID, arg.IsSelected)
+	return err
+}
+
 const updateIdea = `-- name: UpdateIdea :one
 UPDATE ideas
 SET

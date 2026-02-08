@@ -330,6 +330,17 @@ func (q *Queries) NameExists(ctx context.Context, name string) (bool, error) {
 	return exists, err
 }
 
+const updateRoundQualified = `-- name: UpdateRoundQualified :exec
+UPDATE teams
+SET round_qualified = round_qualified + 1
+WHERE id = $1
+`
+
+func (q *Queries) UpdateRoundQualified(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, updateRoundQualified, id)
+	return err
+}
+
 const updateTeam = `-- name: UpdateTeam :exec
 UPDATE teams
 SET name = $1,

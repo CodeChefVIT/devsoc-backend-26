@@ -2,8 +2,8 @@ package router
 
 import (
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/controllers"
-	"github.com/labstack/echo/v4"
 	"github.com/CodeChefVIT/devsoc-backend-26/pkg/middlewares"
+	"github.com/labstack/echo/v4"
 )
 
 func AdminRoutes(api *echo.Group) {
@@ -48,8 +48,10 @@ func AdminRoutes(api *echo.Group) {
 
 	admin.GET("/logs/all", controllers.GetLogs)
 	admin.GET("/logs/search", controllers.GetLog)
+	admin.POST("/whylastminute", controllers.IncrementTeamRound)
 
 	// submission routes
 	admin.GET("/submission/team/:team_id", controllers.GetSubmissionByTeam)
 	admin.GET("/submissions", controllers.GetAllSubmissions)
+
 }
