@@ -45,17 +45,17 @@ FROM users u
 JOIN teams t
   ON t.id = u.team_id
 WHERE (
-      $1 = ''
+      $1 IS NULL 
    OR u.name ILIKE '%' || $1 || '%'
    OR u.reg_no ILIKE '%' || $1 || '%'
    OR u.email ILIKE '%' || $1 || '%'
 )
 AND (
-      $2::uuid IS NULL
+      $2 IS NULL
    OR u.id > $2
 )
 AND (
-      $4 = ''
+      $4 IS NULL
    OR u.gender = $4
 )
 ORDER BY u.id

@@ -543,6 +543,20 @@ func GetAllUsers(ec echo.Context) error {
 		limit = lt
 	}
 
+	var nameText pgtype.Text
+	if name == "" {
+		nameText = pgtype.Text{Valid: false}
+	} else {
+		nameText = pgtype.Text{String: name, Valid: true}
+	}
+
+	var genderText pgtype.Text
+	if gender == "" {
+		genderText = pgtype.Text{Valid: false}
+	} else {
+		genderText = pgtype.Text{String: gender, Valid: true}
+	}
+
 	var cursorUUID pgtype.UUID
 	if cursor == "" {
 		cursorUUID = pgtype.UUID{Valid: false}
@@ -556,10 +570,10 @@ func GetAllUsers(ec echo.Context) error {
 	}
 
 	users, err := db.Queries.GetAllUsers(ctx, sqlc.GetAllUsersParams{
-		Column1: name,
+		Column1: nameText,
 		Column2: cursorUUID,
 		Limit:   int32(limit + 1),
-		Column4: gender,
+		Column4: genderText,
 	})
 	if err != nil {
 		return ec.JSON(http.StatusInternalServerError, &models.Response{
@@ -1002,9 +1016,9 @@ func IncrementTeamRound(c echo.Context) error {
 				Data:    map[string]string{"error": err.Error()},
 			})
 		}
-		
+
 		if err := db.Queries.SetIsSelectedByTeamID(ctx, sqlc.SetIsSelectedByTeamIDParams{
-			TeamID: teamUUID,
+			TeamID:     teamUUID,
 			IsSelected: true,
 		}); err != nil {
 			return c.JSON(http.StatusInternalServerError, &models.Response{
