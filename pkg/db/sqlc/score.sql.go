@@ -19,9 +19,10 @@ INSERT INTO score (
     design,
     implementation,
     presentation,
-    round
+    round,
+    panel
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+VALUES ($1, $2, $3, $4, $5, $6, $7,$8)
 RETURNING id, team_id, team_name, design, implementation, presentation, round, panel
 `
 
@@ -33,6 +34,7 @@ type CreateScoreParams struct {
 	Implementation int32
 	Presentation   int32
 	Round          int32
+	Panel          []byte
 }
 
 func (q *Queries) CreateScore(ctx context.Context, arg CreateScoreParams) (Score, error) {
@@ -44,6 +46,7 @@ func (q *Queries) CreateScore(ctx context.Context, arg CreateScoreParams) (Score
 		arg.Implementation,
 		arg.Presentation,
 		arg.Round,
+		arg.Panel,
 	)
 	var i Score
 	err := row.Scan(
