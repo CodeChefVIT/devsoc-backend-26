@@ -11,7 +11,7 @@ func teamRoutes(api *echo.Group) {
 	teams.Use(middlewares.JWTAuth, middlewares.CheckUserBan,)
 	teams.POST("", controllers.CreateTeam)
 	teams.PATCH("/:id", controllers.UpdateTeam,middlewares.RoleCheck("leader"))
-	teams.POST("/join", controllers.JoinTeam)
+	// teams.POST("/join", controllers.JoinTeam)
 	teams.POST("/cancel", controllers.CancelRequest)
 	teams.GET("/requests", controllers.GetRequests,middlewares.RoleCheck("leader"))
 	teams.POST("/accept", controllers.AcceptRequest,middlewares.RoleCheck("leader"))
