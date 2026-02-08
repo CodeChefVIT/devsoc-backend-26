@@ -44,12 +44,12 @@ func SetScore(c echo.Context) error {
 		})
 	}
 	roundVal := *req.Round
-	// if len(req.Panel) == 0 {
-	// 	return c.JSON(http.StatusBadRequest, &models.Response{
-	// 		Success: false,
-	// 		Message: "Panel is required",
-	// 	})
-	// }
+	if len(req.Panel) == 0 {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "Panel is required",
+		})
+	}
 	team, err := db.Queries.GetTeamById(ctx, teamUUID)
 	if err != nil {
 		return c.JSON(http.StatusNotFound, &models.Response{
@@ -111,7 +111,7 @@ func SetScore(c echo.Context) error {
 		Implementation: implementation,
 		Presentation:   presentation,
 		Round:          roundVal,
-		// Panel:          req.Panel,
+		Panel:          req.Panel,
 	}
 
 	score, err := db.Queries.CreateScore(ctx, params)
