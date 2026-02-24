@@ -44,12 +44,12 @@ func SetScore(c echo.Context) error {
 		})
 	}
 	roundVal := *req.Round
-	// if len(req.Panel) == 0 {
-	// 	return c.JSON(http.StatusBadRequest, &models.Response{
-	// 		Success: false,
-	// 		Message: "Panel is required",
-	// 	})
-	// }
+	if len(req.Panel) == 0 {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "Panel is required",
+		})
+	}
 	team, err := db.Queries.GetTeamById(ctx, teamUUID)
 	if err != nil {
 		return c.JSON(http.StatusNotFound, &models.Response{
@@ -111,7 +111,7 @@ func SetScore(c echo.Context) error {
 		Implementation: implementation,
 		Presentation:   presentation,
 		Round:          roundVal,
-		// Panel:          req.Panel,
+		Panel:          req.Panel,
 	}
 
 	score, err := db.Queries.CreateScore(ctx, params)
@@ -121,7 +121,19 @@ func SetScore(c echo.Context) error {
 			Message: "Failed to create score",
 		})
 	}
-
+	total := design + implementation + presentation
+	if total > 0 {
+		err := db.Queries.UpdateTeamScore(ctx, sqlc.UpdateTeamScoreParams{
+			TotalScore: total,
+			ID:         teamUUID,
+		})
+		if err != nil {
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Success: false,
+				Message: "Failed to update team total score",
+			})
+		}
+	}
 	return c.JSON(http.StatusOK, &models.Response{
 		Success: true,
 		Message: "Score set successfully",
@@ -277,9 +289,21 @@ func DeleteScore(c echo.Context) error {
 		})
 	}
 
-	_, err = db.Queries.DeleteScore(ctx, pgtype.UUID{
-		Bytes: scoreIDRaw,
-		Valid: true,
+	round, err := strconv.Atoi(c.Param("round"))
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, &models.Response{
+			Success: false,
+			Message: "Invalid round",
+			Data:    err,
+		})
+	}
+
+	score, err := db.Queries.DeleteScore(ctx, sqlc.DeleteScoreParams{
+		ID: pgtype.UUID{
+			Bytes: scoreIDRaw,
+			Valid: true,
+		},
+		Round: int32(round),
 	})
 	if err != nil {
 		if err == pgx.ErrNoRows {
@@ -296,8 +320,24 @@ func DeleteScore(c echo.Context) error {
 		})
 	}
 
+	negativeTotal := -(score.Design + score.Implementation + score.Presentation)
+	if negativeTotal != 0 {
+		err := db.Queries.UpdateTeamScore(ctx, sqlc.UpdateTeamScoreParams{
+			TotalScore: negativeTotal,
+			ID:         score.TeamID,
+		})
+		if err != nil {
+			return c.JSON(http.StatusInternalServerError, &models.Response{
+				Success: false,
+				Message: "Failed to update team total score",
+				Data:    err,
+			})
+		}
+	}
+
 	return c.JSON(http.StatusOK, &models.Response{
 		Success: true,
 		Message: "Score successfully deleted",
+		Data:    utils.ToScoreResponse(score),
 	})
 }

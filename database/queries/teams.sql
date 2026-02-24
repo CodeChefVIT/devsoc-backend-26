@@ -102,3 +102,7 @@ UPDATE teams
 SET round_qualified = round_qualified + 1
 WHERE id = $1;
 
+-- name: UpdateTeamScore :exec
+UPDATE teams
+SET total_score = total_score + $1
+WHERE id = $2;

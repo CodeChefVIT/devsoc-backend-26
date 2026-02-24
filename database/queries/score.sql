@@ -6,9 +6,10 @@ INSERT INTO score (
     design,
     implementation,
     presentation,
-    round
+    round,
+    panel
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+VALUES ($1, $2, $3, $4, $5, $6, $7,$8)
 RETURNING *;
 
 -- name: GetScoreByTeamAndRound :one
@@ -48,8 +49,8 @@ RETURNING *;
 
 -- name: DeleteScore :one
 DELETE FROM score
-WHERE id = $1
-RETURNING id;
+WHERE id = $1 AND round = $2
+RETURNING *;
 
 -- name: GetLeaderboard :many
 WITH TotalScores AS (
