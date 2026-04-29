@@ -13,7 +13,7 @@
 
 ## Overview
 
-The official Backend API for **<a href="https://www.devsoc.codechefvit.com">DEVSOC'26</a> Hackathon Portal** by [CodeChef-VIT](https://www.codechefvit.com). A robust, scalable RESTful API powering team formation, idea submissions, scoring, admin panels, and more for the annual developer society hackathon.
+The official Backend API for **<a href="https://www.devsoc.codechefvit.com">DEVSOC'26</a> Hackathon Portal** by [CodeChef-VIT](https://www.codechefvit.com). A robust, scalable RESTful API powering team formation, idea submissions, scoring, admin panels, and more. 
 
 ### Key Features
 
@@ -22,7 +22,7 @@ The official Backend API for **<a href="https://www.devsoc.codechefvit.com">DEVS
 - **Ideas**: Submit/update project ideas with tracks
 - **Scoring**: Round-wise scores, leaderboards, admin score management
 - **Comments**: Panelist feedback on teams per round/panel
-- **Users**: Complete profiles (phone, gender, hostel, GitHub), submissions
+- **Users**: Complete profiles, submissions
 - **Admin Dashboard**: User/team management, CSV exports, panels, logs search (Elasticsearch), bans
 - **Rate Limiting**: Redis-based request management
 - **Monitoring**: Health checks, request logging
