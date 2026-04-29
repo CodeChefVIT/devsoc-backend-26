@@ -95,7 +95,7 @@ make run
 go run cmd/api/main.go
 ```
 
-## 🤝 Contributors
+##  Contributors
 
 <table>
 <tr align="center" style="font-weight:bold">
