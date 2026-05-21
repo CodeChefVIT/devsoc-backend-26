@@ -292,6 +292,39 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 	return i, err
 }
 
+const getUserByPhoneNo = `-- name: GetUserByPhoneNo :one
+ SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, residency, role, is_leader, is_banned, is_profile_complete, google_id, google_profile_pic, created_at, updated_at
+FROM users
+WHERE phone_no = $1
+`
+
+func (q *Queries) GetUserByPhoneNo(ctx context.Context, phoneNo *string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByPhoneNo, phoneNo)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.TeamID,
+		&i.Name,
+		&i.Email,
+		&i.PhoneNo,
+		&i.RegNo,
+		&i.Gender,
+		&i.HostelBlock,
+		&i.RoomNo,
+		&i.GithubProfile,
+		&i.Residency,
+		&i.Role,
+		&i.IsLeader,
+		&i.IsBanned,
+		&i.IsProfileComplete,
+		&i.GoogleID,
+		&i.GoogleProfilePic,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getUserByRegNo = `-- name: GetUserByRegNo :one
 SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, residency, role, is_leader, is_banned, is_profile_complete, google_id, google_profile_pic, created_at, updated_at
 FROM users
@@ -496,6 +529,7 @@ updated AS (
     AND EXISTS (SELECT 1 FROM new_leader)
   RETURNING id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, residency, role, is_leader, is_banned, is_profile_complete, google_id, google_profile_pic, created_at, updated_at
 )
+
 SELECT id, team_id, name, email, phone_no, reg_no, gender, hostel_block, room_no, github_profile, residency, role, is_leader, is_banned, is_profile_complete, google_id, google_profile_pic, created_at, updated_at FROM updated
 `
 

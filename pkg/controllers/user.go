@@ -131,6 +131,16 @@ func CompleteProfile(c echo.Context) error {
 		})
 	}
 
+	if req.PhoneNo != "" {
+		existingPhone, err := db.Queries.GetUserByPhoneNo(ctx, &req.PhoneNo)
+		if err == nil && existingPhone.ID != user.ID {
+			return c.JSON(http.StatusConflict, models.Response{
+				Success: false,
+				Message: "Phone number already in use",
+			})
+		}
+	}
+
 	phone := req.PhoneNo
 	gender := req.Gender
 	ghub := req.GithubProfile
@@ -239,6 +249,16 @@ func UpdateProfile(c echo.Context) error {
 			Success: false,
 			Message: "Registration number already in use",
 		})
+	}
+
+	if req.PhoneNo != "" {
+		existingPhone, err := db.Queries.GetUserByPhoneNo(ctx, &req.PhoneNo)
+		if err == nil && existingPhone.ID != user.ID {
+			return c.JSON(http.StatusConflict, models.Response{
+				Success: false,
+				Message: "Phone number already in use",
+			})
+		}
 	}
 
 	phone := req.PhoneNo

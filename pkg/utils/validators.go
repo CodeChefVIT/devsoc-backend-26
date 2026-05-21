@@ -77,6 +77,11 @@ func FormatValidationErrors(err error) []string {
 }
 
 func ValSub(t, d, g, f, o string) string {
+	chk := func(v string) bool {
+		u, err := url.ParseRequestURI(v)
+		return err == nil && (u.Scheme == "http" || u.Scheme == "https")
+	}
+
 	t = strings.TrimSpace(t)
 	if t == "" {
 		return "title is required"
@@ -93,14 +98,14 @@ func ValSub(t, d, g, f, o string) string {
 		return "description too long"
 	}
 
-	chk := func(v string) bool {
-		u, err := url.ParseRequestURI(v)
-		return err == nil && (u.Scheme == "http" || u.Scheme == "https")
+	g = strings.TrimSpace(g)
+	if g == "" {
+		return "github link is required"
 	}
-
-	if strings.TrimSpace(g) != "" && !chk(g) {
+	if !chk(g) {
 		return "invalid github url"
 	}
+
 	if strings.TrimSpace(f) != "" && !chk(f) {
 		return "invalid figma url"
 	}
